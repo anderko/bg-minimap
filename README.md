@@ -22,6 +22,8 @@ Serve the folder with any static server (for example `python3 -m http.server`) a
 - Live detail from OpenStreetMap: when the page is allowed to fetch from the internet (for example on GitHub Pages), real buildings, streets and named places load for any town or village in the country as you zoom in
 - City centres of Sofia, Varna, Burgas and Veliko Tarnovo with real buildings and landmark models, loaded on demand
 - Optional ambient sound synthesised in the browser (wind, water, birds, crickets, church bells, gulls, sheep bells) and stars at night; sounds follow the season
+- School grade selector (all, 1–4, 5–7, 8–12) that adapts tools, text size and question difficulty
+- Map challenge: a place is named and the player taps where it is on the map; points by distance, five rounds, best score per grade, shareable result
 - For primary-school children: “Heroes of Bulgaria” – 16 collectible cards on the map (Levski, Botev, Vazov, Paisiy, Tsar Simeon, Rayna Knyaginya, Dr Grigorov, Valya Balkanska and others) with an album, a guessing game and sharing; and “History in 60 seconds”, a flight through ten moments from the Varna gold to the Unification of 1885
 - Travel diary with places in five languages (EN, BG, CS, SK, DE), photos, "Did you know?" facts and visitor tips
 - Search, layers (churches, schools, ruins, restaurants, wineries...), hiking trails with elevation profiles
