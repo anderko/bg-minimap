@@ -1,6 +1,8 @@
-# Rodopi 3D
+# Bulgaria 3D
 
-Interactive 3D map of Rodopi municipality, Plovdiv, Stara Zagora province and Bulgarian mountain resorts, in the browser (three.js r128, no build step).
+Interactive 3D map of Bulgaria in the browser (three.js r128, no build step): detailed Plovdiv and Rodopi municipality, Plovdiv and Stara Zagora provinces, mountain resorts, big cities, and every town and village of the country. Formerly called Rodopi 3D.
+
+Live: https://anderko.github.io/bg-minimap/
 
 ## Run
 
@@ -19,7 +21,8 @@ Serve the folder with any static server (for example `python3 -m http.server`) a
 
 - Live detail from OpenStreetMap: when the page is allowed to fetch from the internet (for example on GitHub Pages), real buildings, streets and named places load for any town or village in the country as you zoom in
 - City centres of Sofia, Varna, Burgas and Veliko Tarnovo with real buildings and landmark models, loaded on demand
-- Optional ambient sound synthesised in the browser (wind, water, birds, crickets, church bells) and stars at night
+- Optional ambient sound synthesised in the browser (wind, water, birds, crickets, church bells, gulls, sheep bells) and stars at night; sounds follow the season
+- Optional folk-style music composed on the fly for the folklore region under the camera (Rhodopes, Thrace, Shopluk, Pirin, Dobrudzha, Northern Bulgaria, Strandzha), varied by season
 - Travel diary with places in five languages (EN, BG, CS, SK, DE), photos, "Did you know?" facts and visitor tips
 - Search, layers (churches, schools, ruins, restaurants, wineries...), hiking trails with elevation profiles
 - Kids / Students modes, quests with badges, area-specific quiz, timeline that changes the world by era
