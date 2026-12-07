@@ -2198,15 +2198,20 @@ function horizLower(m, on){ const b = m.bbox; if (on) { const sv = []; for (let 
 async function loadTown(m){
  TLOAD[m.key] = 'loading';
  try { const r = await fetch('towns/' + m.key + '.json'); if (!r.ok) throw 0; const T = await r.json(); if (TLOAD[m.key] !== 'loading') return;
+  installTown(m, T);
+ } catch (e) { TLOAD[m.key] = null; }
+}
+function installTown(m, T){
+ {
   T.key = m.key; PATCHES.unshift(T.dem); if (window._provLower) window._provLower(m.key, true); horizLower(m, true);
   const h = buildTown(T);
-  if (m.island && BGC) { const b = m.bbox, ax = [], az = [], M_ = 140, st_ = 20; const axis = (a0, a1, out) => { for (let v = a0 - M_; v < a0 - .01; v += st_) out.push(v); const n = Math.max(1, Math.round((a1 - a0)/st_)); for (let k = 0; k <= n; k++) out.push(a0 + (a1 - a0)*k/n); for (let v = a1 + st_; v < a1 + M_ + .01; v += st_) out.push(v); };
-   axis(b[0], b[1], ax); axis(b[2], b[3], az); const AP = [], hy = (x, z) => { const cx = Math.min(b[1] - .01, Math.max(b[0] + .01, x)), cz = Math.min(b[3] - .01, Math.max(b[2] + .01, z)), d = Math.hypot(x - cx, z - cz), e = patchH(T.dem, cx, cz), c = triH(BGC.dem, x, z); if (c <= -15.95 && e <= -15.95) return -17; const t = sm(0, 40, d); return e + (c - e)*t + .25*t; };
+  if (m.island && BGC) { const BASE = m.base || BGC.dem; const b = m.bbox, ax = [], az = [], M_ = 140, st_ = 20; const axis = (a0, a1, out) => { for (let v = a0 - M_; v < a0 - .01; v += st_) out.push(v); const n = Math.max(1, Math.round((a1 - a0)/st_)); for (let k = 0; k <= n; k++) out.push(a0 + (a1 - a0)*k/n); for (let v = a1 + st_; v < a1 + M_ + .01; v += st_) out.push(v); };
+   axis(b[0], b[1], ax); axis(b[2], b[3], az); const AP = [], hy = (x, z) => { const cx = Math.min(b[1] - .01, Math.max(b[0] + .01, x)), cz = Math.min(b[3] - .01, Math.max(b[2] + .01, z)), d = Math.hypot(x - cx, z - cz), e = patchH(T.dem, cx, cz), c = triH(BASE, x, z); if (c <= -15.95 && e <= -15.95) return -17; const t = sm(0, 40, d); return e + (c - e)*t + .25*t; };
    const inn = (x, z) => x > b[0] - .01 && x < b[1] + .01 && z > b[2] - .01 && z < b[3] + .01;
    for (let i = 0; i < ax.length - 1; i++) for (let j = 0; j < az.length - 1; j++) { const x0 = ax[i], x1 = ax[i+1], z0 = az[j], z1 = az[j+1]; if (inn(x0, z0) && inn(x1, z1)) continue; const q = [[x0, z0], [x0, z1], [x1, z0], [x1, z0], [x0, z1], [x1, z1]]; q.forEach(([x, z]) => AP.push(x, hy(x, z), z)); }
    const ag = new THREE.BufferGeometry(); ag.setAttribute('position', new THREE.Float32BufferAttribute(AP, 3)); ag.computeVertexNormals(); const apron = new THREE.Mesh(ag, new THREE.MeshLambertMaterial({ color: '#b9c98a' })); apron.receiveShadow = true; h.cg.add(apron); h.apron = apron; }
-  const MAPm = toFlat(h.cg); if (h.apron) { const am = h.apron.material, p0 = h.paint; h.paint = (P, snow) => { p0(P, snow); am.color.set(snow ? '#eef2f4' : P.field || '#b9c98a'); }; } h.mats = h.mats.map(x => MAPm.get(x) || x); if (window._lastPaint) h.paint(...window._lastPaint); TLOAD[m.key] = h;
- } catch (e) { TLOAD[m.key] = null; }
+  const MAPm = toFlat(h.cg); if (h.apron) { const am = h.apron.material, p0 = h.paint; h.paint = (P, snow) => { p0(P, snow); am.color.set(snow ? '#eef2f4' : P.field || '#b9c98a'); }; } h.mats = h.mats.map(x => MAPm.get(x) || x); if (window._lastPaint) h.paint(...window._lastPaint); TLOAD[m.key] = h; return h;
+ }
 }
 function unloadTown(m){
  const h = TLOAD[m.key]; TLOAD[m.key] = null; if (!h || h === 'loading') return;
@@ -2236,6 +2241,8 @@ function buildRegion(PROV, subName){
  const seaY = h => D.dx >= 100 && h <= -15.95 ? -19 : h; const gp = g.attributes.position, TIDX = {}; for (let i = 0; i < gp.count; i++) { const x = gp.getX(i), z = gp.getZ(i); gp.setY(i, seaY(patchH(D, x, z)) - (underT(x, z) ? 40 : 0)); for (const m of TOWN_MAN) if (x >= m.bbox[0] && x <= m.bbox[1] && z >= m.bbox[2] && z <= m.bbox[3]) (TIDX[m.key] = TIDX[m.key] || []).push(i); }
  const DROP = D.dx >= 100 ? 45 : 3; if (COARSE) { for (const m of BOXES) for (let i = 0; i < gp.count; i++) { const x = gp.getX(i), z = gp.getZ(i); if (x >= m.bbox[0] && x <= m.bbox[1] && z >= m.bbox[2] && z <= m.bbox[3]) (TIDX[m.key] = TIDX[m.key] || []).push(i); } }
  PROVSTEP.lower = (key, on) => { (TIDX[key] || []).forEach(i => { const x = gp.getX(i), z = gp.getZ(i); gp.setY(i, seaY(patchH(D, x, z)) - (underT(x, z) ? 40 : on ? DROP : 0)); }); gp.needsUpdate = true; };
+ PROVSTEP.addBox = (key, b) => { if (TIDX[key]) return; const a = []; if (b[1] > D.x0 && b[0] < D.x0 + PW && b[3] > D.z0 && b[2] < D.z0 + PD) for (let i = 0; i < gp.count; i++) { const x = gp.getX(i), z = gp.getZ(i); if (x >= b[0] && x <= b[1] && z >= b[2] && z <= b[3]) a.push(i); } TIDX[key] = a; };
+ PROVSTEP.dropBox = (key) => { delete TIDX[key]; };
  if (COARSE) ['pamporovo', 'chepelare'].forEach(k => PROVSTEP.lower(k, true));
  g.computeVertexNormals(); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(gp.count*3), 3));
  const ter = new THREE.Mesh(g, lowpoly(D.dx)); if (COARSE) { const sea = new THREE.Mesh(new THREE.PlaneGeometry(PW, PD).rotateX(-Math.PI/2).translate(D.x0 + PW/2, -15.9, D.z0 + PD/2), new THREE.MeshPhongMaterial({ color: '#6fb1cf', shininess: 50 })); pv.add(sea); const known = new Set(); REGIONS.forEach(r => r.places.forEach(q => known.add(q[3]))); PROV.places = PROV.places.filter(q => !known.has(q[3])); } ter.receiveShadow = true; pv.add(ter);
@@ -2664,6 +2671,7 @@ function frameBody(){
  if (window._resMgr) window._resMgr(dt);
  if (window._eduStep) window._eduStep();
  if (window._sndStep) window._sndStep(dt);
+ if (window._liveStep) window._liveStep(dt);
  renderer.render(scene, camera);
 }
 /* ---------- ambient sound (synthesised in the browser, off until the visitor turns it on) and night stars ---------- */
@@ -2694,6 +2702,53 @@ function frameBody(){
  const SN = 900, sp = new Float32Array(SN*3); for (let i = 0; i < SN; i++) { const y = .04 + .96*Math.random(), a = Math.random()*6.283, r = Math.sqrt(1 - y*y); sp[i*3] = Math.cos(a)*r*18000; sp[i*3+1] = y*18000; sp[i*3+2] = Math.sin(a)*r*18000; }
  const sgm = new THREE.BufferGeometry(); sgm.setAttribute('position', new THREE.BufferAttribute(sp, 3)); const stars = new THREE.Points(sgm, new THREE.PointsMaterial({ color: '#ffffff', size: 1.7, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false })); stars.frustumCulled = false; stars.visible = false; scene.add(stars);
  const snd0 = window._sndStep; window._sndStep = (dt) => { const day = sm(-.12, .25, Math.sin((st.time - 6)/12*Math.PI)), clear = st.weather === 'jasno' ? 1 : st.weather === 'oblacno' ? .3 : 0, o = Math.max(0, 1 - day*2.5)*clear; stars.visible = o > .01; if (stars.visible) { stars.material.opacity = o; stars.position.set(camera.position.x, camera.position.y, camera.position.z); } snd0(dt); };
+}
+/* ---------- live detail from OpenStreetMap: real buildings, streets and named places for any spot in the country.
+   It needs permission to fetch from the internet (e.g. on GitHub Pages); where that is blocked it switches itself off. ---------- */
+{ const TS = 240, LIVE = new Map(), EMPTY = new Set(), DEMT = new Map(); let busy = false, okNet = null, cool = 0, tk = 0, fails = 0;
+ const EPS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
+ const LON = x => 24.749 + x/8257, LAT = z => 42.142 - z/11132, PX = lon => Math.round((lon - 24.749)*82570)/10, PZ = lat => Math.round((42.142 - lat)*111320)/10;
+ const LT_ = { load: ['Loading details from OpenStreetMap…','Зареждане на детайли от OpenStreetMap…','Načítám detaily z OpenStreetMap…','Načítavam detaily z OpenStreetMap…','Lade Details von OpenStreetMap…'], busy: ['The map server is busy, trying again soon.','Сървърът е зает, нов опит след малко.','Mapový server je vytížený, zkusím to znovu.','Mapový server je vyťažený, skúsim to znova.','Der Kartenserver ist ausgelastet, neuer Versuch folgt.'] };
+ const say = (m, ms) => { const t = $('toast'); if (!t) return; t.textContent = m; t.classList.add('show'); clearTimeout(say.t); say.t = setTimeout(() => t.classList.remove('show'), ms || 2500); };
+ const fetchT = async (url, opt, ms) => { const c = new AbortController(), t = setTimeout(() => c.abort(), ms); try { return await fetch(url, Object.assign({ signal: c.signal }, opt)); } finally { clearTimeout(t); } };
+ const getOSM = async (b) => { const q = `[out:json][timeout:25][bbox:${LAT(b[3]).toFixed(5)},${LON(b[0]).toFixed(5)},${LAT(b[2]).toFixed(5)},${LON(b[1]).toFixed(5)}];(way[building];way[highway];way[waterway];way[natural~"^(water|wood|beach)$"];way[landuse];way[leisure~"^(park|garden|pitch|stadium)$"];way[railway=rail];node[name][~"^(amenity|tourism|historic|place)$"~"."];);out geom qt;`;
+  let net = 0; for (let k = 0; k < EPS.length; k++) { try { const r = await fetchT(EPS[(k + fails) % EPS.length], { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }, 30000); net++; if (!r.ok) continue; const j = await r.json(); if (j && j.elements) return j.elements; } catch (e) { if (e && e.name === 'AbortError') net++; } }
+  if (!net && okNet === null) okNet = false; return null; };
+ const demTile = (tx, ty) => { const k = tx + '/' + ty; if (DEMT.has(k)) return DEMT.get(k); const pr = new Promise((res) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => { try { const cv = document.createElement('canvas'); cv.width = cv.height = 256; const c2 = cv.getContext('2d'); c2.drawImage(im, 0, 0); res(c2.getImageData(0, 0, 256, 256).data); } catch (e) { res(null); } }; im.onerror = () => res(null); im.src = `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/12/${tx}/${ty}.png`; }); DEMT.set(k, pr); if (DEMT.size > 24) DEMT.delete(DEMT.keys().next().value); return pr; };
+ const getDEM = async (b) => { const n = 4096, l2x = lo => (lo + 180)/360*n, l2y = la => (1 - Math.log(Math.tan(la*Math.PI/180) + 1/Math.cos(la*Math.PI/180))/Math.PI)/2*n, nx = TS/5 + 1, el = new Array(nx*nx), T = {};
+  for (let tx = Math.floor(l2x(LON(b[0]))); tx <= Math.floor(l2x(LON(b[1]))); tx++) for (let ty = Math.floor(l2y(LAT(b[2]))); ty <= Math.floor(l2y(LAT(b[3]))); ty++) T[tx + '/' + ty] = await demTile(tx, ty);
+  for (let j = 0; j < nx; j++) for (let i = 0; i < nx; i++) { const fx = l2x(LON(b[0] + i*5)), fy = l2y(LAT(b[2] + j*5)), tx = Math.floor(fx), ty = Math.floor(fy), d = T[tx + '/' + ty]; if (!d) return null; const k = (Math.min(255, Math.floor((fy - ty)*256))*256 + Math.min(255, Math.floor((fx - tx)*256)))*4; el[j*nx + i] = Math.round(d[k]*256 + d[k+1] + d[k+2]/256 - 32768); }
+  return { x0: b[0], z0: b[2], dx: 5, nx, nz: nx, el }; };
+ const LUK = { residential: 'r', industrial: 'i', commercial: 'c', retail: 'c', cemetery: 'cm', grass: 'g', meadow: 'g', forest: 'w', railway: 'i', construction: 'i', religious: 'c', vineyard: 'v', orchard: 'o', farmland: 'f' };
+ const AM = ['restaurant', 'cafe', 'bar', 'pub', 'fast_food', 'theatre', 'library', 'place_of_worship', 'townhall', 'university', 'school', 'cinema', 'marketplace', 'fountain', 'pharmacy', 'hospital', 'community_centre'], TO = ['museum', 'hotel', 'guest_house', 'attraction', 'viewpoint', 'artwork', 'gallery'];
+ const parse = (els, b) => { const ins = (x, z, m) => x >= b[0] - m && x <= b[1] + m && z >= b[2] - m && z <= b[3] + m, T = { name: '', nameEn: '', place: 'village', bld: [], roads: [], wl: [], water: [], lu: [], rail: [], named: [] }, seen = new Set();
+  const runs = (p) => { const out = []; let cur = []; p.forEach(q => { if (ins(q[0], q[1], 0)) cur.push(q); else { if (cur.length > 1) out.push(cur); cur = []; } }); if (cur.length > 1) out.push(cur); return out; };
+  const clampP = (p) => p.map(q => [Math.min(b[1], Math.max(b[0], q[0])), Math.min(b[3], Math.max(b[2], q[1]))]);
+  const addN = (x, z, t) => { const c = t.historic || (TO.includes(t.tourism) && t.tourism) || (AM.includes(t.amenity) && t.amenity) || (t.leisure === 'park' && 'park') || ((t.place === 'town' || t.place === 'village' || t.place === 'city') && 'town'); if (!c || !t.name || seen.has(t.name) || !ins(x, z, 0)) return; seen.add(t.name); T.named.push([x, z, c, t.name, t['name:en'] || '', t.religion || '']); if (c === 'town' && !T.name) { T.name = t.name; T.nameEn = t['name:en'] || ''; } };
+  els.forEach(e => { const t = e.tags || {}; if (e.type === 'node') { addN(PX(e.lon), PZ(e.lat), t); return; } if (e.type !== 'way' || !e.geometry) return; const p = e.geometry.filter(Boolean).map(g => [PX(g.lon), PZ(g.lat)]); if (p.length < 2) return;
+   if (t.name) addN(Math.round(p.reduce((a, q) => a + q[0], 0)/p.length*10)/10, Math.round(p.reduce((a, q) => a + q[1], 0)/p.length*10)/10, t);
+   if (t.building) { if (ins(p[0][0], p[0][1], 0) && p.every(q => ins(q[0], q[1], -.5))) T.bld.push({ p, lv: +(t['building:levels'] || 0) || 0, t: t.building, a: t.amenity || t.historic || t.tourism || '' }); }
+   else if (t.highway) { if (!['footway', 'path', 'steps', 'cycleway', 'service', 'track', 'corridor', 'elevator', 'platform', 'proposed', 'construction'].includes(t.highway)) runs(p).forEach(r => T.roads.push({ t: t.highway, p: r })); }
+   else if (t.waterway) runs(p).forEach(r => T.wl.push({ t: t.waterway, p: r, n: t.name || '' }));
+   else if (t.railway === 'rail') runs(p).forEach(r => T.rail.push(r));
+   else if (p.length > 2 && p.some(q => ins(q[0], q[1], 0))) { const c = clampP(p); if (t.natural === 'water') T.water.push(c); else if (t.landuse && LUK[t.landuse]) T.lu.push([LUK[t.landuse], c]); else if (t.leisure === 'park' || t.leisure === 'garden') T.lu.push(['p', c]); else if (t.leisure === 'pitch' || t.leisure === 'stadium') T.lu.push(['s', c]); else if (t.natural === 'wood') T.lu.push(['w', c]); else if (t.natural === 'beach') T.lu.push(['r', c]); } });
+  return T; };
+ const hideInst = (b) => { const sv = []; REGIONS.forEach(r => r.pv.traverse(o => { if (!o.isInstancedMesh || !o.instanceMatrix) return; const a = o.instanceMatrix.array; let ch = false; for (let i = 0; i < o.count; i++) { const k = i*16, x = a[k+12], z = a[k+14]; if (x > b[0] && x < b[1] && z > b[2] && z < b[3] && (a[k] || a[k+5] || a[k+10])) { sv.push([o, i, a.slice(k, k + 12)]); for (let n = 0; n < 12; n++) a[k+n] = 0; ch = true; } } if (ch) o.instanceMatrix.needsUpdate = true; })); return sv; };
+ const showInst = (sv) => { const touched = new Set(); sv.forEach(([o, i, m]) => { o.instanceMatrix.array.set(m, i*16); touched.add(o); }); touched.forEach(o => { o.instanceMatrix.needsUpdate = true; }); };
+ const blocked = (b) => (b[1] > -1900 && b[0] < 880 && b[3] > -480 && b[2] < 2660) || TOWN_MAN.concat(RES_MAN).some(m => b[1] > m.bbox[0] && b[0] < m.bbox[1] && b[3] > m.bbox[2] && b[2] < m.bbox[3]) || [PAMP, CHEP].filter(Boolean).some(j => { const D = j.dem; return b[1] > D.x0 && b[0] < D.x0 + (D.nx-1)*D.dx && b[3] > D.z0 && b[2] < D.z0 + (D.nz-1)*D.dx; });
+ const loadTile = async (i, j) => { const key = 'live' + i + '_' + j, b = [i*TS, i*TS + TS, j*TS, j*TS + TS]; busy = true; say(LT_.load[LI()], 20000);
+  try { const [els, dem] = await Promise.all([getOSM(b), getDEM(b)]); if (!els || !dem) { if (okNet !== false) { fails++; cool = performance.now() + 15000; say(LT_.busy[LI()]); } else $('toast').classList.remove('show'); return; } okNet = true;
+   const T = parse(els, b); T.dem = dem; if (T.bld.length + T.roads.length < 3) { EMPTY.add(key); $('toast').classList.remove('show'); return; }
+   const fineR = [PROV, EAST].filter(Boolean).find(q => { const D = q.dem; return b[0] > D.x0 && b[1] < D.x0 + (D.nx-1)*D.dx && b[2] > D.z0 && b[3] < D.z0 + (D.nz-1)*D.dx; });
+   const m = { key, bbox: b, island: !fineR, named: [], name: T.name, nameEn: T.nameEn, live: true }; REGIONS.forEach(r => r.addBox(key, b));
+   const h = installTown(m, T); h.sv = hideInst(b); LIVE.set(key, { m, h, cx: b[0] + TS/2, cz: b[2] + TS/2 }); $('toast').classList.remove('show');
+  } catch (e) { EMPTY.add(key); showErr(e); } finally { busy = false; } };
+ const dropTile = (key) => { const L = LIVE.get(key); LIVE.delete(key); showInst(L.h.sv || []); unloadTown(L.m); REGIONS.forEach(r => r.dropBox(key)); };
+ window._liveStep = (dt) => { tk += dt; if (tk < .5) return; tk = 0; if (okNet === false || !BGC) return; const tg = controls.target, cp = camera.position, dist = Math.hypot(cp.x - tg.x, cp.y - tg.y, cp.z - tg.z);
+  LIVE.forEach((L, key) => { if (Math.hypot(L.cx - tg.x, L.cz - tg.z) > 1100 + Math.min(600, dist)) dropTile(key); });
+  if (busy || flight || dist > 420 || performance.now() < cool) return; const D = BGC.dem; if (tg.x < D.x0 || tg.x > D.x0 + (D.nx-1)*D.dx || tg.z < D.z0 || tg.z > D.z0 + (D.nz-1)*D.dx) return;
+  const ci = Math.floor(tg.x/TS), cj = Math.floor(tg.z/TS); let best = null, bd = 1e9; for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) { const i = ci + a, j = cj + c, key = 'live' + i + '_' + j; if (LIVE.has(key) || EMPTY.has(key)) continue; const d = Math.hypot((i + .5)*TS - tg.x, (j + .5)*TS - tg.z); if (d < bd && (a === 0 && c === 0 || d < 250)) { const b = [i*TS, i*TS + TS, j*TS, j*TS + TS]; if (blocked(b) || patchH(D, (i + .5)*TS, (j + .5)*TS) <= -15.95) { EMPTY.add(key); continue; } bd = d; best = [i, j]; } }
+  if (best) loadTile(best[0], best[1]); };
 }
 $('load').remove();
 frame();
