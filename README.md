@@ -46,3 +46,4 @@ Serve the folder with any static server (for example `python3 -m http.server`) a
 - Map data © OpenStreetMap contributors, ODbL
 - Terrain: Terrain Tiles (Mapzen, AWS Open Data)
 - Photos: Wikimedia Commons, credits and licences in `photos/credits.json`
+- Music: recordings listed in `music/manifest.json` with author, licence and source (currently “Цалапишко криво хоро” by Gerganov, CC BY-SA 3.0, Wikimedia Commons). To add a real recording for a region, put the file in `music/` and add it to the manifest under the region key (`rod`, `thr`, `shop`, `pir`, `dob`, `nor`, `str`); regions without a recording use generated music.
