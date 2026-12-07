@@ -32,6 +32,7 @@ Serve the folder with any static server (for example `python3 -m http.server`) a
 | `osm-rodopi.json`, `dem.json`, `poi.json`, `schools.json`, `more.json` | Main map: OSM data, terrain grid, points of interest, schools, trails and food |
 | `province-sz.json`, `province-plovdiv.json` | Provinces: terrain, roads, rivers, settlements |
 | `bulgaria.json` | Country base layer: terrain, main roads, rivers, towns, cycle routes |
+| `bg-villages.json` | Every town, village and hamlet of Bulgaria (name, type, population) for labels, house clusters and search |
 | `towns.json`, `towns/*.json` | Town manifest and per-town detail, loaded on demand |
 | `pamporovo.json`, `resorts.json`, `resorts/*.json` | Resorts |
 | `photos/` | Photos with credits in `photos/credits.json` |

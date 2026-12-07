@@ -72,7 +72,7 @@ body,button,input{font-family:'Nunito',ui-rounded,'SF Pro Rounded','Sofia Sans',
 body.picking #gl{cursor:crosshair}
 #edu .wpad{display:grid;grid-template-columns:repeat(3,48px);gap:6px;justify-content:center;margin:8px 0}#edu .wpad button{height:44px;border-radius:12px;border:2px solid #16291f;border-bottom-width:4px;background:#f4f1e6;color:#1d2b25;font-size:18px;touch-action:none}
 body.walking #labels .lbl:not(.vil),body.walking #nav{display:none!important}
-.vtx{position:absolute;left:0;top:0;display:none;pointer-events:none;white-space:nowrap;color:#fff;font-weight:900;font-size:15px;text-shadow:-1.5px -1.5px 0 #1d2b25,1.5px -1.5px 0 #1d2b25,-1.5px 1.5px 0 #1d2b25,1.5px 1.5px 0 #1d2b25,0 3px 4px rgba(0,0,0,.35)}.vtx.big{font-size:20px}
+.vtx{position:absolute;left:0;top:0;display:none;pointer-events:none;white-space:nowrap;color:#fff;font-weight:900;font-size:15px;text-shadow:-1.5px -1.5px 0 #1d2b25,1.5px -1.5px 0 #1d2b25,-1.5px 1.5px 0 #1d2b25,1.5px 1.5px 0 #1d2b25,0 3px 4px rgba(0,0,0,.35)}.vtx.big{font-size:20px}.vtx.sm{font-size:12px;font-weight:800}
 .lbl.vil .dot{width:16px;height:16px;font-size:10px;text-shadow:none;border:1.5px solid #fff}
 .sg span,.plbl{background:#fff;color:#1d2b25;border:2px solid #1d2b25;border-radius:9px;font-weight:800;box-shadow:0 2px 0 rgba(29,43,37,.3)}
 .ic{border:2px solid #1d2b25}
@@ -2675,6 +2675,35 @@ function addCountry(j){
  const far = (x, z) => x < -1899 || x > 879 || z < -479 || z > 2659;
  POI.forEach(p => { if (far(p.x, p.z)) p.y = poiY(p); }); SG.forEach(q => { if (far(q.x, q.z)) q.y = sgY(q); });
  horizon.visible = false; SIDX = null;
+ fetch('bg-villages.json').then(q => q.ok ? q.json() : null).then(V => { try { if (V) addVillages(V, r); } catch (e) { showErr(e); } }).catch(() => {});
+}
+/* every town, village and hamlet of the country: house clusters in map chunks and labels created only near the camera */
+function addVillages(V, RG){
+ const known = new Map(); REGIONS.forEach(q => q.places.forEach(p => { if (p[3]) (known.get(p[3]) || known.set(p[3], []).get(p[3])).push(p); }));
+ const inMain = (x, z) => x > -1899 && x < 879 && z > -479 && z < 2659, box = P => [P.x0, P.x0 + (P.nx-1)*P.dx, P.z0, P.z0 + (P.nz-1)*P.dx], FB = [PROV, EAST].filter(Boolean).map(j => box(j.dem));
+ const inFine = (x, z) => FB.some(b => x > b[0] && x < b[1] && z > b[2] && z < b[3]) || TOWN_MAN.some(m => x > m.bbox[0] - 30 && x < m.bbox[1] + 30 && z > m.bbox[2] - 30 && z < m.bbox[3] + 30);
+ const CS = 4000, CH = new Map(), chunk = (x, z) => { const k = Math.floor(x/CS) + ',' + Math.floor(z/CS); let c = CH.get(k); if (!c) { c = { cx: (Math.floor(x/CS) + .5)*CS, cz: (Math.floor(z/CS) + .5)*CS, H: [], L: [], on: false }; CH.set(k, c); } return c; };
+ let sd = 7; const rnd = () => { sd = (sd*1664525 + 1013904223) % 4294967296; return sd/4294967296; };
+ const WALL = ['#f4efe4', '#efe6d2', '#f7f3ea', '#e9dfc9'].map(c => new THREE.Color(c)), ROOF = ['#b5533a', '#a8482f', '#c06a4a', '#9c4a36'].map(c => new THREE.Color(c));
+ V.forEach(([x, z, t, n, ne, pop]) => { if (inMain(x, z)) return; const dup = (known.get(n) || []).some(p => Math.hypot(p[0] - x, p[1] - z) < 150); if (dup && (t === 'v' || t === 'h' || inFine(x, z))) return;
+  const y0 = H(x, z); if (y0 < -15.9) return; const c = chunk(x, z);
+  if (!dup) { c.L.push({ x, z, y: y0 + 3, n, ne, far: t === 'h' ? 700 : 1500, el: null, vis: false, sm: t === 'h' }); RG.places.push([x, z, t === 'h' ? 'hamlet' : t === 'v' ? 'village' : 'town', n, ne, pop]); }
+  if (inFine(x, z) && (t === 't' || t === 'c')) return;
+  const cnt = t === 'c' ? 110 : t === 't' ? 45 : t === 'h' ? 4 : Math.max(6, Math.min(26, Math.round((pop || 500)/45))), Rr = 5 + Math.sqrt(cnt)*3.4, ang = rnd()*3.14, P = [];
+  for (let k = 0, tr = 0; k < cnt && tr < cnt*6; tr++) { const a = rnd()*6.283, d = Math.sqrt(rnd())*Rr, hx = x + Math.cos(a)*d, hz = z + Math.sin(a)*d*.8; if (P.some(q => Math.abs(q[0] - hx) < 1.7 && Math.abs(q[1] - hz) < 1.5)) continue; const hy = H(hx, hz); if (hy < -15.9) continue; P.push([hx, hz]); c.H.push([hx, hy, hz, ang + (rnd() < .3 ? 1.57 : 0), Math.floor(rnd()*4), .85 + rnd()*.4]); k++; } });
+ const vg = new THREE.Group(); RG.pv.add(vg); const wallG = new THREE.BoxGeometry(1.2, .75, .95).translate(0, .37, 0), roofG = new THREE.ConeGeometry(.92, .6, 4).rotateY(Math.PI/4).scale(1, 1, .8).translate(0, 1.05, 0), wM = new THREE.MeshLambertMaterial(), rM = new THREE.MeshLambertMaterial(), M = new THREE.Object3D();
+ CH.forEach(c => { if (!c.H.length) return; const a = new THREE.InstancedMesh(wallG, wM, c.H.length), b = new THREE.InstancedMesh(roofG, rM, c.H.length);
+  c.H.forEach((h, i) => { M.position.set(h[0], h[1] - .05, h[2]); M.rotation.set(0, h[3], 0); M.scale.set(h[5], h[5], h[5]); M.updateMatrix(); a.setMatrixAt(i, M.matrix); b.setMatrixAt(i, M.matrix); a.setColorAt(i, WALL[h[4]]); b.setColorAt(i, ROOF[h[4]]); });
+  a.frustumCulled = b.frustumCulled = false; a.visible = b.visible = false; vg.add(a); vg.add(b); c.m = [a, b]; c.H = null; });
+ toFlat(vg);
+ const v3 = new THREE.Vector3(), CL = [...CH.values()]; let tk = 1;
+ const hide = l => { if (l.vis) { l.el.style.display = 'none'; l.vis = false; } };
+ const tick0 = RG.tick; RG.tick = (dt, et) => { tick0(dt, et); const cp = camera.position, tg = controls.target, W = innerWidth, Hh = innerHeight;
+  tk += dt || .016; if (tk > .4) { tk = 0; CL.forEach(c => { const on = Math.hypot(c.cx - tg.x, c.cz - tg.z) < 7500 && cp.y < 6000; if (c.m) c.m[0].visible = c.m[1].visible = on; const lon = on && Math.hypot(c.cx - cp.x, c.cz - cp.z) < 4400; if (c.on && !lon) c.L.forEach(hide); c.on = lon; }); }
+  CL.forEach(c => { if (!c.on) return; c.L.forEach(l => { const d = Math.hypot(l.x - cp.x, l.z - cp.z, l.y - cp.y); let vis = d < l.far; if (vis) { v3.set(l.x, l.y, l.z).project(camera); vis = v3.z < 1 && Math.abs(v3.x) < 1.05 && Math.abs(v3.y) < 1.05; }
+   if (vis) { if (!l.el) { l.el = document.createElement('div'); l.el.className = 'vtx' + (l.sm ? ' sm' : ''); l.el.textContent = bgName(l.n, l.ne); $('labels').appendChild(l.el); } l.el.style.transform = `translate(${(v3.x*.5+.5)*W}px, ${(-v3.y*.5+.5)*Hh}px) translate(-50%,-50%)`; if (!l.vis) { l.el.style.display = 'block'; l.vis = true; } } else if (l.el) hide(l); }); }); };
+ const rl0 = RG.relabel; RG.relabel = () => { rl0(); CL.forEach(c => c.L.forEach(l => { if (l.el) l.el.textContent = bgName(l.n, l.ne); })); };
+ SIDX = null; window._vilN = V.length;
 }
 BGP.then(j => setTimeout(() => { try { addCountry(j); } catch (e) { showErr(e); } }, 400));
 })();
