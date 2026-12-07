@@ -12,6 +12,13 @@ Jazyky: angličtina (predvolená), bulharčina, čeština, slovenčina, nemčina
 - Premávka, vtáky, mraky, čas dňa, ročné obdobia, počasie
 - Denník výletov – 53 miest v skupinách (Plovdiv, obec Rodopi, príroda a história), zbaliteľný a skryteľný, režim voľného letu; fotky z Wikimedia Commons
 
+## Pre deti a študentov
+- Prepínač režimu: Všetko / Deti / Študenti
+- Výpravy s odznakmi (vodopády, trácke pevnosti, dediny, Plovdiv, hory, zvieratá, kostoly, kvíz, epochy)
+- Kvíz po objavení miesta (cyrilika, vodopády, nadmorská výška, najbližšia dedina, epochy)
+- Časová os: Tráci, Rimania, stredovek, osmanská doba, obrodenie a dnešok
+- Zvieratá v Rodopoch: medvede, jelene, bociany
+
 ## Spustenie
 Cez web server (GitHub Pages alebo `python3 -m http.server`). Pri otvorení cez `file://` sa dáta nenačítajú a použije sa zjednodušený model.
 

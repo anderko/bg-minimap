@@ -62,6 +62,21 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--ochre);outline-
 .sg{position:absolute;left:0;top:0;pointer-events:auto;display:none;align-items:center;gap:4px;border:0;background:none;padding:0;cursor:pointer}
 .sg span{background:rgba(255,255,255,.92);color:#14202e;font-size:12px;font-weight:700;padding:1px 7px;border-radius:9px;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.25)}
 body.clean #sights{display:none}
+#qsec,#tlsec{border-top:1px solid var(--line);margin-top:6px;padding-top:4px}
+#qsec summary,#tlsec summary{cursor:pointer;font-weight:800;font-size:15px;padding:6px 4px;list-style:none;display:flex;justify-content:space-between}
+#qsec summary::-webkit-details-marker,#tlsec summary::-webkit-details-marker{display:none}
+#qlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+#qlist li{display:flex;gap:8px;align-items:center;font-size:13px;padding:3px 2px}
+#qlist li .ic{opacity:.35;filter:grayscale(1)}#qlist li.done .ic{opacity:1;filter:none;box-shadow:0 0 0 2px #e3a21a}
+#qlist li div{flex:1}#qlist li b{display:block;font-size:14px}#qlist li em{font-style:normal;color:var(--mut)}
+#qlist .pb{height:5px;border-radius:3px;background:var(--line);margin-top:3px;overflow:hidden}#qlist .pb i{display:block;height:100%;background:#e3a21a}
+#era{width:100%;accent-color:#a04000}#eralab{font-weight:800;font-size:14px}#eratxt{font-size:13px;margin:4px 0 6px;color:var(--mut)}
+body.m-kids #tlsec{display:none}
+#quiz{left:50%;top:50%;transform:translate(-50%,-50%);width:min(380px,calc(100% - 28px));padding:16px;z-index:8}
+#quiz[hidden]{display:none}#quiz b{color:#a5730a}#quiz p{margin:6px 0 10px;font-size:16px}
+#qzo{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}#qzo button{min-height:44px;border:1px solid var(--line);border-radius:10px;background:none;font-size:15px;text-align:left;padding:8px 12px}
+#qzo button.ok{background:#d9f2df;border-color:#2f7d4a;color:#14202e}#qzo button.bad{background:#fbe0dc;border-color:#c0533a;color:#14202e}
+#qzr{font-weight:700}
 #list ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
 #list button{width:100%;display:flex;gap:8px;align-items:center;text-align:left;background:none;border:0;border-radius:8px;padding:6px 8px;min-height:36px;font-size:15px}
 #list button:hover{background:var(--line)}
@@ -124,6 +139,7 @@ body.clean #nav{display:grid!important}
   <h1 id="ttl">Rodopi 3D</h1>
   <p id="tag"></p>
   <div class="seg lang" id="lang" aria-label="Language"></div>
+  <div class="seg lang" id="mode" aria-label="Mode"></div>
   <small id="hint"></small>
  </div>
  <button id="dtoggle" class="btn" aria-expanded="false">Diary</button>
@@ -132,6 +148,8 @@ body.clean #nav{display:grid!important}
   <div class="rank"><span><span id="rlab"></span>: <b id="rank"></b></span><span id="cnt"></span></div>
   <div class="bar"><i id="prog"></i></div>
   <div id="dbody"><div id="list"></div>
+  <details id="qsec" open><summary><span id="qttl"></span><span id="qcnt"></span></summary><ul id="qlist"></ul><button id="qask" class="btn ghost" style="width:100%;margin:4px 0 6px"></button></details>
+  <details id="tlsec" open><summary><span id="tlttl"></span></summary><input id="era" type="range" min="0" max="5" step="1" value="0" aria-labelledby="tlttl"><div id="eralab"></div><p id="eratxt"></p></details>
   <details id="layers"><summary><span id="lttl"></span></summary><div id="lchips"></div></details>
   <button id="reset" class="btn ghost" style="margin-top:10px"></button></div>
  </section>
@@ -154,6 +172,7 @@ body.clean #nav{display:grid!important}
   <div class="grp"><span id="lseason">Season</span><div class="seg" id="season"></div></div>
   <div class="grp"><span id="lweather">Weather</span><div class="seg" id="weather"></div></div>
  </div>
+ <section id="quiz" class="pnl" aria-live="polite" hidden><b id="qzt"></b><p id="qzq"></p><div id="qzo"></div><p id="qzr"></p><button id="qzc" class="btn ghost"></button></section>
  <div id="toast"></div>
  <div id="fps" aria-hidden="true"></div>
  <div id="load">Loading landscape…</div>
@@ -238,7 +257,8 @@ const POI = [
  [51,-737,1789,['Dakeritsa Rocks','Скали „Дакерица“','Skály Dakerica','Skaly Dakerica','Felsen Dakeriza'],['Rock formation with a viewpoint near Dedovo.','Скални образувания с гледка край Дедово.','Skalní útvar s vyhlídkou u Dedova.','Skalný útvar s vyhliadkou pri Dedove.','Felsformation mit Aussichtspunkt bei Dedowo.']],
  [52,-706,2607,['Garvanitsa Cave','Пещера „Гарваница“','Jeskyně Garvanica','Jaskyňa Garvanica','Höhle Garwaniza'],['Cave in the forests deep in the Rhodopes.','Пещера в горите дълбоко в Родопите.','Jeskyně v lesích hluboko v Rodopech.','Jaskyňa v lesoch hlboko v Rodopoch.','Höhle in den Wäldern tief in den Rhodopen.']],
  [53,-1691,1943,['Varhovrah Hut','Хижа „Върховръх“','Chata Varhovrah','Chata Varhovrah','Hütte Warhowrah'],['Mountain hut in the Rhodopes, a base for hiking.','Планинска хижа в Родопите, база за преходи.','Horská chata v Rodopech, výchozí bod pro túry.','Horská chata v Rodopoch, východisko pre túry.','Berghütte in den Rhodopen, Ausgangspunkt für Wanderungen.']],
- [54,-812,1683,['Ravnishta','Равнища','Ravništa','Ravništa','Rawnischta'],['Small hamlet next to Dedovo, high in the Rhodopes.','Малка махала до Дедово, високо в Родопите.','Malá osada vedle Dedova, vysoko v Rodopech.','Malá osada vedľa Dedova, vysoko v Rodopoch.','Kleiner Weiler neben Dedowo, hoch in den Rhodopen.']]
+ [54,-812,1683,['Ravnishta','Равнища','Ravništa','Ravništa','Rawnischta'],['Small hamlet next to Dedovo, high in the Rhodopes.','Малка махала до Дедово, високо в Родопите.','Malá osada vedle Dedova, vysoko v Rodopech.','Malá osada vedľa Dedova, vysoko v Rodopoch.','Kleiner Weiler neben Dedowo, hoch in den Rhodopen.']],
+ [55,-810,1690,['Factory for Food and Dances','Фабрика за храна и танци','Továrna na jídlo a tanec','Fabrika na jedlo a tance','Fabrik für Essen und Tanz'],['Guesthouse in Ravnishta near Dedovo, across the river.','Къща за гости в Равнища край Дедово, отвъд реката.','Penzion v Ravništi u Dedova, za řekou.','Penzión v Ravništi pri Dedove, za riekou.','Gästehaus in Rawnischta bei Dedowo, jenseits des Flusses.']]
 ].map(([id,x,z,names,descs]) => ({ id, x, z: z === null ? riverZ(x) : z, names, descs }));
 
 const NP = POI.length;
@@ -276,24 +296,73 @@ const CFACTS = {
  mu: ['Small local museums often keep traditional costumes, tools and crafts of the region.','Малките местни музеи често пазят носии, сечива и занаяти от региона.','Malá místní muzea často uchovávají kroje, nářadí a řemesla kraje.','Malé miestne múzeá často uchovávajú kroje, náradie a remeslá kraja.','Kleine Heimatmuseen bewahren oft Trachten, Werkzeuge und Handwerk der Region.'],
  at: ['The Rhodopes are rich in legends – many rocks and springs have their own story.','Родопите са богати на легенди – много скали и извори имат своя история.','Rodopy jsou bohaté na pověsti – mnoho skal a pramenů má svůj příběh.','Rodopy sú bohaté na povesti – mnoho skál a prameňov má svoj príbeh.','Die Rhodopen sind reich an Sagen – viele Felsen und Quellen haben ihre eigene Geschichte.']
 };
+/* ---------- learning features: modes, quests, quiz, timeline, animals ---------- */
+const MODES = ['all','kids','students'];
+const LT = {
+ mode: [['All','Kids','Students'],['Всички','Деца','Ученици'],['Vše','Děti','Studenti'],['Všetko','Deti','Študenti'],['Alle','Kinder','Schüler']],
+ quests: ['Quests','Мисии','Výpravy','Výpravy','Aufgaben'],
+ badge: ['Badge earned','Нова значка','Nový odznak','Nový odznak','Abzeichen erhalten'],
+ ask: ['Ask me a question','Задай ми въпрос','Polož mi otázku','Polož mi otázku','Stell mir eine Frage'],
+ quiz: ['Quiz','Викторина','Kvíz','Kvíz','Quiz'],
+ qBg: ['How is "{n}" written in Bulgarian (Cyrillic)?','Как се изписва „{n}“ на латиница?','Jak se píše „{n}“ bulharsky (cyrilicí)?','Ako sa píše „{n}“ po bulharsky (cyrilikou)?','Wie schreibt man „{n}“ auf Bulgarisch (kyrillisch)?'],
+ qWf: ['Which of these is a waterfall?','Кое от тези е водопад?','Co z toho je vodopád?','Čo z toho je vodopád?','Was davon ist ein Wasserfall?'],
+ qHigh: ['Which of these places lies highest?','Кое от тези места е най-високо?','Které z těchto míst leží nejvýš?','Ktoré z týchto miest leží najvyššie?','Welcher dieser Orte liegt am höchsten?'],
+ qNear: ['Which village is closest to {n}?','Кое село е най-близо до {n}?','Která vesnice je nejblíž k {n}?','Ktorá dedina je najbližšie k {n}?','Welches Dorf liegt {n} am nächsten?'],
+ qEra: ['Which era does "{n}" come from?','От коя епоха е „{n}“?','Z jakého období pochází „{n}“?','Z akého obdobia pochádza „{n}“?','Aus welcher Epoche stammt „{n}“?'],
+ ok: ['Correct!','Правилно!','Správně!','Správne!','Richtig!'],
+ no: ['Not quite – the answer is: ','Не съвсем – верният отговор е: ','Ne tak docela – správně je: ','Nie celkom – správne je: ','Nicht ganz – richtig ist: '],
+ tl: ['Timeline','Времева линия','Časová osa','Časová os','Zeitleiste'],
+ eras: [['All eras','Thracians','Romans','Middle Ages','Ottoman era','Revival & today'],['Всички епохи','Траки','Римляни','Средновековие','Османски период','Възраждане и днес'],['Všechna období','Thrákové','Římané','Středověk','Osmanská doba','Obrození a dnešek'],['Všetky obdobia','Trákovia','Rimania','Stredovek','Osmanská doba','Obrodenie a dnešok'],['Alle Epochen','Thraker','Römer','Mittelalter','Osmanische Zeit','Wiedergeburt & heute']],
+ eraTxt: [
+  ['','Until the 1st century: Thracian tribes lived here. Plovdiv was the Thracian town Eumolpias, and burial mounds and rock fortresses dot the land.','1st–4th century: Philippopolis became a major Roman city with a theatre, stadium, forum and aqueduct.','5th–14th century: Byzantines and Bulgarians fought over the region, and fortresses guarded the Rhodope passes.','14th–19th century: under Ottoman rule Plovdiv (Filibe) grew into a trade centre with mosques, a clock tower and craft quarters.','From the 19th century: merchants built colourful Revival houses, and schools and chitalishta spread to the villages.'],
+  ['','До I век: тук живеят тракийски племена. Пловдив е тракийският град Евмолпия, а могили и скални крепости осейват земята.','I–IV век: Филипопол става голям римски град с театър, стадион, форум и акведукт.','V–XIV век: Византия и България воюват за региона, а крепости пазят родопските проходи.','XIV–XIX век: под османска власт Пловдив (Филибе) става търговски център с джамии, часовникова кула и занаятчийски квартали.','От XIX век: търговци строят цветни възрожденски къщи, а училища и читалища се появяват и в селата.'],
+  ['','Do 1. století: žily zde thrácké kmeny. Plovdiv byl thráckým městem Eumolpias a krajinu posévají mohyly a skalní pevnosti.','1.–4. století: Philippopolis se stal velkým římským městem s divadlem, stadionem, fórem a akvaduktem.','5.–14. století: o kraj bojovali Byzantinci a Bulhaři a pevnosti střežily průsmyky Rodop.','14.–19. století: pod osmanskou vládou se Plovdiv (Filibe) stal obchodním centrem s mešitami, hodinovou věží a řemeslnými čtvrtěmi.','Od 19. století: obchodníci stavěli barevné obrozenecké domy a do vesnic se šířily školy a čitalište.'],
+  ['','Do 1. storočia: žili tu trácke kmene. Plovdiv bol tráckym mestom Eumolpias a krajinu posievajú mohyly a skalné pevnosti.','1.–4. storočie: Philippopolis sa stal veľkým rímskym mestom s divadlom, štadiónom, fórom a akvaduktom.','5.–14. storočie: o kraj bojovali Byzantínci a Bulhari a pevnosti strážili priesmyky Rodopov.','14.–19. storočie: pod osmanskou vládou sa Plovdiv (Filibe) stal obchodným centrom s mešitami, hodinovou vežou a remeselníckymi štvrťami.','Od 19. storočia: obchodníci stavali farebné obrodenecké domy a do dedín sa šírili školy a čitalištia.'],
+  ['','Bis zum 1. Jahrhundert: Hier lebten thrakische Stämme. Plowdiw war die thrakische Stadt Eumolpias; Grabhügel und Felsfestungen prägen das Land.','1.–4. Jahrhundert: Philippopolis wurde eine bedeutende römische Stadt mit Theater, Stadion, Forum und Aquädukt.','5.–14. Jahrhundert: Byzantiner und Bulgaren kämpften um die Region; Festungen bewachten die Rhodopenpässe.','14.–19. Jahrhundert: Unter osmanischer Herrschaft wuchs Plowdiw (Filibe) zum Handelszentrum mit Moscheen, Uhrturm und Handwerkervierteln.','Ab dem 19. Jahrhundert: Kaufleute bauten bunte Häuser der Wiedergeburt, Schulen und Tschitalischta kamen in die Dörfer.']
+ ],
+ animals: ['Animals','Животни','Zvířata','Zvieratá','Tiere']
+};
+const lt = (k) => LT[k][LI()];
+const ERA = { 1:1, 47:1, 48:1, 2:2, 5:2, 8:2, 18:2, 17:3, 4:4, 7:4, 3:5, 9:5, 10:5, 13:5 };
+const ANIM = {
+ bear: { names: ['Brown bear','Кафява мечка','Medvěd hnědý','Medveď hnedý','Braunbär'], fact: ['Brown bears live in the Rhodope forests. They are most active at dusk and usually avoid people.','Кафявите мечки живеят в родопските гори. Най-активни са привечер и обикновено избягват хората.','Medvědi hnědí žijí v rodopských lesích. Nejaktivnější jsou za soumraku a lidem se většinou vyhýbají.','Medvede hnedé žijú v rodopských lesoch. Najaktívnejšie sú za súmraku a ľuďom sa väčšinou vyhýbajú.','Braunbären leben in den Wäldern der Rhodopen. Sie sind meist in der Dämmerung aktiv und meiden Menschen.'] },
+ deer: { names: ['Red deer','Благороден елен','Jelen lesní','Jeleň lesný','Rothirsch'], fact: ['Red deer roam the Rhodope forests – males grow a new set of antlers every year.','Благородни елени бродят из родопските гори – мъжките сменят рогата си всяка година.','Rodopskými lesy se toulají jeleni – samcům každý rok narostou nové parohy.','Rodopskými lesmi sa túlajú jelene – samcom každý rok narastú nové parohy.','Rothirsche durchstreifen die Rhodopenwälder – Männchen bekommen jedes Jahr ein neues Geweih.'] },
+ stork: { names: ['White stork','Бял щъркел','Čáp bílý','Bocian biely','Weißstorch'], fact: ['White storks return to Bulgarian villages every spring and build big nests on poles and chimneys.','Белите щъркели се връщат в българските села всяка пролет и вият големи гнезда по стълбове и комини.','Čápi bílí se každé jaro vracejí do bulharských vesnic a stavějí velká hnízda na sloupech a komínech.','Bociany biele sa každú jar vracajú do bulharských dedín a stavajú veľké hniezda na stĺpoch a komínoch.','Weißstörche kehren jeden Frühling in bulgarische Dörfer zurück und bauen große Nester auf Masten und Schornsteinen.'] }
+};
+/* quests: id, icon, modes, names [en,bg,cs,sk,de] [name, desc], goal */
+const QUESTS = [
+ ['wf','wf',['all','kids','students'],[['Waterfall hunter','Find 2 waterfalls'],['Ловец на водопади','Открий 2 водопада'],['Lovec vodopádů','Najdi 2 vodopády'],['Lovec vodopádov','Nájdi 2 vodopády'],['Wasserfalljäger','Finde 2 Wasserfälle']],2],
+ ['ru','ru',['all','kids','students'],[['Thracian explorer','Visit 3 ruins or fortresses'],['Изследовател на траките','Посети 3 руини или крепости'],['Badatel Thráků','Navštiv 3 zříceniny nebo pevnosti'],['Bádateľ Trákov','Navštív 3 zrúcaniny alebo pevnosti'],['Thraker-Forscher','Besuche 3 Ruinen oder Festungen']],3],
+ ['vil','hu',['all','kids','students'],[['Village hopper','Visit 6 villages of Rodopi'],['Обиколка на селата','Посети 6 села от община Родопи'],['Po vesnicích','Navštiv 6 vesnic obce Rodopi'],['Po dedinách','Navštív 6 dedín obce Rodopi'],['Dorfhüpfer','Besuche 6 Dörfer der Gemeinde Rodopi']],6],
+ ['plv','mu',['all','kids','students'],[['Plovdiv walker','Visit 5 places in Plovdiv'],['Разходка из Пловдив','Посети 5 места в Пловдив'],['Procházka Plovdivem','Navštiv 5 míst v Plovdivu'],['Prechádzka Plovdivom','Navštív 5 miest v Plovdive'],['Plowdiw-Spaziergang','Besuche 5 Orte in Plowdiw']],5],
+ ['mtn','pk',['all','kids','students'],[['Mountain climber','Reach a place above 800 m'],['Планинар','Стигни до място над 800 м'],['Horolezec','Dostaň se na místo nad 800 m'],['Horolezec','Dostaň sa na miesto nad 800 m'],['Bergsteiger','Erreiche einen Ort über 800 m']],1],
+ ['an','an',['all','kids'],[['Animal spotter','Find 3 animals'],['Следотърсач','Открий 3 животни'],['Stopař','Najdi 3 zvířata'],['Stopár','Nájdi 3 zvieratá'],['Tierspürer','Finde 3 Tiere']],3],
+ ['ch','ch',['all','kids'],[['Bell ringer','Find 3 churches'],['Звънар','Открий 3 църкви'],['Zvoník','Najdi 3 kostely'],['Zvonár','Nájdi 3 kostoly'],['Glöckner','Finde 3 Kirchen']],3],
+ ['qz','at',['all','kids','students'],[['Quiz master','Answer 5 questions correctly'],['Шампион по викторина','Отговори правилно на 5 въпроса'],['Mistr kvízu','Odpověz správně na 5 otázek'],['Majster kvízu','Odpovedz správne na 5 otázok'],['Quizmeister','Beantworte 5 Fragen richtig']],5],
+ ['era','vp',['all','students'],[['Time traveller','Visit places from 3 different eras'],['Пътешественик във времето','Посети места от 3 различни епохи'],['Cestovatel časem','Navštiv místa ze 3 různých období'],['Cestovateľ v čase','Navštív miesta z 3 rôznych období'],['Zeitreisender','Besuche Orte aus 3 Epochen']],3]
+];
+
 const PCAT = { 45:'wf', 46:'wf', 47:'ru', 48:'ru', 49:'ru', 50:'ru', 51:'vp', 52:'cv', 53:'hu' };
 
-const CATS = {"ch": ["Churches", "Църкви", "Kostely", "Kostoly", "Kirchen"], "th": ["Town halls", "Кметства", "Obecní úřady", "Obecné úrady", "Rathäuser"], "cc": ["Community centres", "Читалища", "Kulturní domy", "Kultúrne domy", "Kulturhäuser"], "mu": ["Museums", "Музеи", "Muzea", "Múzeá", "Museen"], "mo": ["Monuments", "Паметници", "Pomníky", "Pamätníky", "Denkmäler"], "ru": ["Ruins & fortresses", "Руини и крепости", "Zříceniny a pevnosti", "Zrúcaniny a pevnosti", "Ruinen & Festungen"], "wf": ["Waterfalls", "Водопади", "Vodopády", "Vodopády", "Wasserfälle"], "vp": ["Viewpoints", "Гледки", "Vyhlídky", "Vyhliadky", "Aussichtspunkte"], "cv": ["Caves", "Пещери", "Jeskyně", "Jaskyne", "Höhlen"], "hu": ["Huts", "Хижи", "Chaty", "Chaty", "Hütten"], "pk": ["Peaks", "Върхове", "Vrcholy", "Vrcholy", "Gipfel"], "sp": ["Springs", "Извори", "Prameny", "Pramene", "Quellen"], "at": ["Attractions", "Забележителности", "Zajímavosti", "Zaujímavosti", "Sehenswürdigkeiten"]};
-const CATC = { ch:'#8e44ad', th:'#d4a017', cc:'#2e86c1', mu:'#b9770e', mo:'#7f8c8d', ru:'#a04000', wf:'#1f9bd1', vp:'#16a085', cv:'#5d4037', hu:'#6d8b3a', pk:'#455a64', sp:'#29b6f6', at:'#c0392b' };
-const ICON = { ch:'<path d="M12 3v18M7 8h10"/>', th:'<path d="M6 21V4M6 4h11l-2 4 2 4H6"/>', cc:'<path d="M4 5h7v14H4zM13 5h7v14h-7z"/>', mu:'<path d="M3 21h18M5 21V10M10 21V10M14 21V10M19 21V10M2 10l10-6 10 6z"/>', mo:'<path d="M10 21l1-16h2l1 16zM7 21h10"/>', ru:'<path d="M3 21h18M5 21v-9h3v-3h3v6h3v-8h3v14"/>', wf:'<path d="M8 3v10M12 3v14M16 3v10M5 21c3-2 11-2 14 0"/>', vp:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', cv:'<path d="M3 20c0-9 4-15 9-15s9 6 9 15M9 20c0-4 1-7 3-7s3 3 3 7"/>', hu:'<path d="M3 12l9-8 9 8M6 10v10h12V10"/>', pk:'<path d="M2 20L9 7l4 6 2-3 7 10z"/>', sp:'<path d="M12 3c4 6 6 9 6 12a6 6 0 0 1-12 0c0-3 2-6 6-12z"/>', at:'<path d="M12 3l2.7 6 6.3.6-4.8 4.2 1.4 6.2L12 17l-5.6 3 1.4-6.2L3 9.6 9.3 9z"/>' };
+const CATS = { an: LT.animals,
+ "ch": ["Churches", "Църкви", "Kostely", "Kostoly", "Kirchen"], "th": ["Town halls", "Кметства", "Obecní úřady", "Obecné úrady", "Rathäuser"], "cc": ["Community centres", "Читалища", "Kulturní domy", "Kultúrne domy", "Kulturhäuser"], "mu": ["Museums", "Музеи", "Muzea", "Múzeá", "Museen"], "mo": ["Monuments", "Паметници", "Pomníky", "Pamätníky", "Denkmäler"], "ru": ["Ruins & fortresses", "Руини и крепости", "Zříceniny a pevnosti", "Zrúcaniny a pevnosti", "Ruinen & Festungen"], "wf": ["Waterfalls", "Водопади", "Vodopády", "Vodopády", "Wasserfälle"], "vp": ["Viewpoints", "Гледки", "Vyhlídky", "Vyhliadky", "Aussichtspunkte"], "cv": ["Caves", "Пещери", "Jeskyně", "Jaskyne", "Höhlen"], "hu": ["Huts", "Хижи", "Chaty", "Chaty", "Hütten"], "pk": ["Peaks", "Върхове", "Vrcholy", "Vrcholy", "Gipfel"], "sp": ["Springs", "Извори", "Prameny", "Pramene", "Quellen"], "at": ["Attractions", "Забележителности", "Zajímavosti", "Zaujímavosti", "Sehenswürdigkeiten"]};
+const CATC = { an:'#e67e22', ch:'#8e44ad', th:'#d4a017', cc:'#2e86c1', mu:'#b9770e', mo:'#7f8c8d', ru:'#a04000', wf:'#1f9bd1', vp:'#16a085', cv:'#5d4037', hu:'#6d8b3a', pk:'#455a64', sp:'#29b6f6', at:'#c0392b' };
+const ICON = { an:'<circle cx="8" cy="8" r="2"/><circle cx="16" cy="8" r="2"/><circle cx="5" cy="13" r="2"/><circle cx="19" cy="13" r="2"/><path d="M12 13c-3 0-5 3-5 5s2 2 5 2 5 0 5-2-2-5-5-5z"/>', ch:'<path d="M12 3v18M7 8h10"/>', th:'<path d="M6 21V4M6 4h11l-2 4 2 4H6"/>', cc:'<path d="M4 5h7v14H4zM13 5h7v14h-7z"/>', mu:'<path d="M3 21h18M5 21V10M10 21V10M14 21V10M19 21V10M2 10l10-6 10 6z"/>', mo:'<path d="M10 21l1-16h2l1 16zM7 21h10"/>', ru:'<path d="M3 21h18M5 21v-9h3v-3h3v6h3v-8h3v14"/>', wf:'<path d="M8 3v10M12 3v14M16 3v10M5 21c3-2 11-2 14 0"/>', vp:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', cv:'<path d="M3 20c0-9 4-15 9-15s9 6 9 15M9 20c0-4 1-7 3-7s3 3 3 7"/>', hu:'<path d="M3 12l9-8 9 8M6 10v10h12V10"/>', pk:'<path d="M2 20L9 7l4 6 2-3 7 10z"/>', sp:'<path d="M12 3c4 6 6 9 6 12a6 6 0 0 1-12 0c0-3 2-6 6-12z"/>', at:'<path d="M12 3l2.7 6 6.3.6-4.8 4.2 1.4 6.2L12 17l-5.6 3 1.4-6.2L3 9.6 9.3 9z"/>' };
 const icon = (c) => `<i class="ic" style="background:${CATC[c] || '#555'}"><svg viewBox="0 0 24 24">${ICON[c] || ICON.at}</svg></i>`;
 const GROUPS = [
  { ids: (i) => i <= 20, name: ['Plovdiv','Пловдив','Plovdiv','Plovdiv','Plowdiw'] },
- { ids: (i) => (i > 20 && i <= 44) || i === 54, name: ['Rodopi municipality','Община Родопи','Obec Rodopi','Obec Rodopi','Gemeinde Rodopi'] },
- { ids: (i) => i > 44 && i !== 54, name: ['Nature & history','Природа и история','Příroda a historie','Príroda a história','Natur & Geschichte'] }
+ { ids: (i) => (i > 20 && i <= 44) || i >= 54, name: ['Rodopi municipality','Община Родопи','Obec Rodopi','Obec Rodopi','Gemeinde Rodopi'] },
+ { ids: (i) => i > 44 && i < 54, name: ['Nature & history','Природа и история','Příroda a historie','Príroda a história','Natur & Geschichte'] }
 ];
-const RANKS = [0, 3, 8, 18, 32, 54];
+const RANKS = [0, 3, 8, 18, 32, 55];
 const SEASONS = ['jaro','leto','podzim','zima'];
 const WEATHER = ['jasno','oblacno','mlha','dest','snih'];
 let st = { visited:{}, season:'leto', weather:'jasno', time:15, lang:'en' };
 try { Object.assign(st, JSON.parse(localStorage.getItem('rodopi3d') || localStorage.getItem('plovdiv3d') || '{}')); } catch(e) {}
 if (!LANGS.includes(st.lang)) st.lang = 'en';
-st.layers = Object.assign({ ch:1, th:1, cc:1, mu:1, mo:1, ru:1, wf:1, vp:1, cv:1, hu:1, pk:0, sp:0, at:1 }, st.layers || {});
+st.sv = st.sv || {}; st.an = st.an || {}; st.qok = st.qok || 0; st.badges = st.badges || {}; st.era = st.era || 0;
+if (!['all','kids','students'].includes(st.mode)) st.mode = 'all';
+st.layers = Object.assign({ an:1, ch:1, th:1, cc:1, mu:1, mo:1, ru:1, wf:1, vp:1, cv:1, hu:1, pk:0, sp:0, at:1 }, st.layers || {});
 const TT = () => TXT[st.lang], LI = () => LANGS.indexOf(st.lang);
 POI.forEach(p => { Object.defineProperty(p, 'name', { get: () => p.names[LI()] }); Object.defineProperty(p, 'desc', { get: () => p.descs[LI()] }); });
 const save = () => { try { localStorage.setItem('rodopi3d', JSON.stringify(st)); } catch(e) {} };
@@ -775,6 +844,23 @@ for (let k = 0; k < 4; k++) lm(new THREE.CylinderGeometry(.16,.16,1.1,8).transla
   lm(new THREE.BoxGeometry(tw, th, tw).translate(-L/2 + tw/2, th/2, 0), '#f3eee4', x, z, 0, ang);
   lm(new THREE.SphereGeometry(tw*.55, 12, 8, 0, Math.PI*2, 0, Math.PI/2).translate(-L/2 + tw/2, th, 0), '#8aa07a', x, z, 0, ang);
   lm(new THREE.BoxGeometry(.04, .35, .04).translate(-L/2 + tw/2, th + tw*.55 + .15, 0), '#d4af37', x, z, 0, ang); });
+/* ---------- animals (3D + clickable) ---------- */
+{
+ const sp = { bear: [], deer: [], stork: [] };
+ let tries = 0;
+ while ((sp.bear.length < 7 || sp.deer.length < 9) && tries++ < 4000) {
+  const x = -1850 + rnd()*2650, z = 900 + rnd()*1700, h = H(x, z);
+  if (VCORE.has(vck(x, z))) continue;
+  if (h > 70 && sp.bear.length < 7) sp.bear.push([x, z]); else if (h > 35 && h < 70 && sp.deer.length < 9) sp.deer.push([x, z]);
+ }
+ [21, 22, 28, 29, 34, 37, 40, 43].forEach(id => { const p = POI.find(q => q.id === id); if (p) sp.stork.push([p.x + 9, p.z + 7]); });
+ const bearG = merge([[new THREE.BoxGeometry(1.6,.9,.8).translate(0,.95,0), '#5b3a24'], [new THREE.BoxGeometry(.6,.55,.55).translate(.95,1.2,0), '#5b3a24'], [new THREE.BoxGeometry(.25,.2,.3).translate(1.3,1.1,0), '#3b2618'], ...[[.5,.25],[.5,-.25],[-.5,.25],[-.5,-.25]].map(([a,b]) => [new THREE.BoxGeometry(.3,.6,.3).translate(a,.3,b), '#4a2f1d'])]);
+ const deerG = merge([[new THREE.BoxGeometry(1.4,.6,.5).translate(0,1.1,0), '#9a6438'], [new THREE.BoxGeometry(.25,.7,.25).translate(.65,1.55,0).rotateZ(-.2), '#9a6438'], [new THREE.BoxGeometry(.45,.3,.3).translate(.95,1.95,0), '#8a5530'], [new THREE.BoxGeometry(.05,.5,.6).translate(.85,2.3,0), '#d9c7a8'], ...[[.5,.18],[.5,-.18],[-.5,.18],[-.5,-.18]].map(([a,b]) => [new THREE.BoxGeometry(.14,.85,.14).translate(a,.42,b), '#7a4a28'])]);
+ const storkG = merge([[new THREE.CylinderGeometry(.08,.1,3.2,6).translate(0,1.6,0), '#8a8f94'], [new THREE.CylinderGeometry(.7,.55,.3,10).translate(0,3.3,0), '#7a5a38'], [new THREE.BoxGeometry(.7,.35,.35).translate(0,3.75,0), '#f4f4f0'], [new THREE.BoxGeometry(.5,.12,.4).translate(-.15,3.85,0), '#222'], [new THREE.BoxGeometry(.12,.4,.12).translate(.4,4,0), '#f4f4f0'], [new THREE.BoxGeometry(.35,.06,.06).translate(.6,4.15,0), '#d9472b'], [new THREE.BoxGeometry(.05,.35,.05).translate(.05,3.5,.08), '#d9472b']]);
+ const mk = (geo, arr, k) => { const m = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true }), Math.max(1, arr.length)); arr.forEach(([x, z], i) => { M.position.set(x, H(x, z) - .05, z); M.rotation.set(0, (x*13 + z*7) % 6.28, 0); M.scale.set(k, k, k); M.updateMatrix(); m.setMatrixAt(i, M.matrix); }); m.count = arr.length; m.castShadow = true; scene.add(m); };
+ mk(bearG, sp.bear, .55); mk(deerG, sp.deer, .5); mk(storkG, sp.stork, .5);
+ for (const k in sp) sp[k].forEach(([x, z], i) => SIGHTS.push([x, z, 'an', '', '', 0, k, i]));
+}
 /* sights in 3D: ruins, monuments, waterfalls */
 {
  const RU = [], MO = [], WF = [];
@@ -924,6 +1010,8 @@ function applyLang(){
  $('dttl').textContent = t.diary; $('diary').setAttribute('aria-label', t.diary); $('rlab').textContent = t.rank; $('reset').textContent = t.reset;
  $('dcol').setAttribute('aria-label', t.col); $('dcol').title = t.col; $('dhide').setAttribute('aria-label', t.hide); $('dhide').title = t.hide; $('bclean').title = t.clean; $('bclean').setAttribute('aria-label', t.clean);
  $('lttl').textContent = t.layers; renderLayers();
+ seg($('mode'), MODES, LT.mode[LI()], 'mode', applyMode);
+ if (typeof renderQuests === 'function') { $('qttl').textContent = lt('quests'); $('qask').textContent = lt('ask'); $('tlttl').textContent = lt('tl'); renderQuests(); applyEra(); }
  $('cfly').textContent = t.fly; $('cclose').textContent = t.close; $('ltime').textContent = t.time; $('lseason').textContent = t.season; $('lweather').textContent = t.weather;
  seg($('season'), SEASONS, t.seasons, 'season', paint); seg($('weather'), WEATHER, t.wx, 'weather', paint);
  seg($('lang'), LANGS, LANGS.map(l => l.toUpperCase()), 'lang', applyLang);
@@ -957,8 +1045,8 @@ if (st.dHidden) document.body.classList.add('dh-off');
 if (st.clean) { document.body.classList.add('clean'); $('bclean').setAttribute('aria-pressed', true); }
 $('reset').onclick = () => { st.visited = {}; save(); renderDiary(); };
 /* points of interest layer */
-var SG = SIGHTS.filter(q => q[0] > -1900 && q[0] < 880 && q[1] > -480 && q[1] < 2660).map(([x, z, c, name, nameEn, ele]) => ({ x, z, c, name, nameEn, ele, y: 0, el: null }));
-SG.forEach(q => { q.y = H(q.x, q.z) + (q.c === 'wf' ? 7 : q.c === 'mo' ? 3.4 : 2.5); const b = document.createElement('button'); b.className = 'sg'; b.innerHTML = icon(q.c) + '<span></span>'; b.lastChild.textContent = q.name || ''; if (!q.name) b.lastChild.remove(); b.onclick = (e) => { e.stopPropagation(); selectSight(q, false); }; $('sights').appendChild(b); q.el = b; });
+var SG = SIGHTS.filter(q => q[0] > -1900 && q[0] < 880 && q[1] > -480 && q[1] < 2660).map(([x, z, c, name, nameEn, ele, civ, idx]) => (c === 'an' ? { x, z, c, sp: civ, i: idx, get name(){ return ANIM[civ].names[LI()]; }, nameEn: '', ele: 0, y: 0, el: null } : { x, z, c, name, nameEn, ele, civ, y: 0, el: null }));
+SG.forEach(q => { q.y = H(q.x, q.z) + (q.c === 'wf' ? 7 : q.c === 'mo' ? 3.4 : q.c === 'an' ? (q.sp === 'stork' ? 3.2 : 1.8) : 2.5); const b = document.createElement('button'); b.className = 'sg'; b.innerHTML = icon(q.c) + '<span></span>'; b.lastChild.textContent = q.name || ''; if (!q.name) b.lastChild.remove(); b.onclick = (e) => { e.stopPropagation(); selectSight(q, false); }; $('sights').appendChild(b); q.el = b; });
 function renderLayers(){
  const box = $('lchips'); if (!box || !SG) return;
  box.innerHTML = Object.keys(CATS).filter(c => SG.some(q => q.c === c)).map(c => `<button data-c="${c}" aria-pressed="${!!st.layers[c]}">${icon(c)}<span></span></button>`).join('');
@@ -972,7 +1060,8 @@ function selectSight(q, fly){
  $('cname').textContent = q.name || CATS[q.c][LI()];
  $('cbg').textContent = CATS[q.c][LI()] + (q.ele ? ` · ${q.ele} m` : '');
  $('cdesc').textContent = q.nameEn && q.nameEn !== q.name ? q.nameEn : '';
- showFact(CFACTS[q.c]);
+ showFact(q.c === 'an' ? ANIM[q.sp].fact : CFACTS[q.c]);
+ markSight(q);
  if (fly) flyTo({ x: q.x, y: q.y, z: q.z, id: 0, sight: true });
 }
 let sgTick = 0;
@@ -980,13 +1069,85 @@ function sightsStep(){
  if (++sgTick % 2) return;
  const W = innerWidth, Hh = innerHeight, cp = camera.position;
  for (const q of SG) {
-  const on = st.layers[q.c]; let vis = false;
+  const on = st.layers[q.c] && !(q.c === 'an' && st.mode === 'students'); let vis = false;
   if (on) { const dx = q.x - cp.x, dz = q.z - cp.z, dy = q.y - cp.y, d2 = dx*dx + dy*dy + dz*dz;
    if (d2 < 420*420) { v.set(q.x, q.y, q.z).project(camera); vis = v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05;
-    if (vis) { const d = Math.sqrt(d2); q.el.style.transform = `translate(${(v.x*.5+.5)*W - 11}px, ${(-v.y*.5+.5)*Hh - 11}px)`; q.el.style.zIndex = String(900 - Math.round(d/2)); const lab = q.el.children[1]; if (lab) lab.style.display = d < 170 ? '' : 'none'; q.el.style.opacity = d > 300 ? .75 : 1; } } }
+    if (vis) { const d = Math.sqrt(d2); const ef = st.era && q.c !== 'an' && sightEra(q) !== st.era; q.el.style.transform = `translate(${(v.x*.5+.5)*W - 11}px, ${(-v.y*.5+.5)*Hh - 11}px)`; q.el.style.zIndex = String(900 - Math.round(d/2)); const lab = q.el.children[1]; if (lab) lab.style.display = d < 170 ? '' : 'none'; q.el.style.opacity = ef ? .2 : d > 300 ? .75 : 1; } } }
   if (q.vis !== vis) { q.el.style.display = vis ? 'flex' : 'none'; q.vis = vis; }
  }
 }
+/* ---------- modes, quests, quiz, timeline ---------- */
+const sightEra = (q) => q.c === 'ru' ? (/thracian|tumulus|megalith/.test(q.civ || '') ? 1 : q.civ === 'palace' ? 5 : 0) : (q.c === 'mo' || q.c === 'cc') ? 5 : 0;
+function applyMode(){
+ document.body.classList.remove('m-all','m-kids','m-students'); document.body.classList.add('m-' + st.mode);
+ renderQuests();
+}
+function questProg(){
+ const vis = POI.filter(p => st.visited[p.id]), sv = Object.values(st.sv);
+ const eras = new Set([...vis.map(p => ERA[p.id]).filter(Boolean), ...sv.map(s => s.e).filter(Boolean)]);
+ return {
+  wf: sv.filter(s => s.c === 'wf').length + vis.filter(p => p.id === 45 || p.id === 46).length,
+  ru: sv.filter(s => s.c === 'ru').length + vis.filter(p => p.id >= 47 && p.id <= 50).length,
+  vil: vis.filter(p => GROUPS[1].ids(p.id)).length,
+  plv: vis.filter(p => GROUPS[0].ids(p.id)).length,
+  mtn: (vis.some(p => H(p.x, p.z) > 64) || sv.some(s => s.h > 64)) ? 1 : 0,
+  an: Object.keys(st.an).length,
+  ch: sv.filter(s => s.c === 'ch').length,
+  qz: st.qok,
+  era: eras.size
+ };
+}
+function renderQuests(){
+ if (!$('qlist')) return;
+ const pr = questProg(), list = QUESTS.filter(q => q[2].includes(st.mode));
+ let done = 0;
+ $('qlist').innerHTML = list.map(q => { const v = Math.min(q[4], pr[q[0]] || 0), ok = v >= q[4]; if (ok) done++; return `<li class="${ok ? 'done' : ''}">${icon(q[1])}<div><b></b><em></em><div class="pb"><i style="width:${v/q[4]*100}%"></i></div></div><span>${v}/${q[4]}</span></li>`; }).join('');
+ [...$('qlist').children].forEach((li, i) => { const nm = list[i][3][LI()]; li.querySelector('b').textContent = nm[0]; li.querySelector('em').textContent = nm[1]; });
+ $('qcnt').textContent = `${done}/${list.length}`;
+ list.forEach(q => { if ((pr[q[0]] || 0) >= q[4] && !st.badges[q[0]]) { st.badges[q[0]] = Date.now(); save(); const t = $('toast'); t.textContent = `${lt('badge')}: ${q[3][LI()][0]}`; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600); } });
+}
+function markSight(q){
+ if (q.c === 'an') { st.an[q.sp + q.i] = 1; } else st.sv[q.x + ',' + q.z] = { c: q.c, e: sightEra(q), h: q.y };
+ save(); renderQuests();
+}
+/* quiz */
+const pick = (arr, n) => { const a = arr.slice(), o = []; while (a.length && o.length < n) o.push(a.splice((Math.random()*a.length)|0, 1)[0]); return o; };
+const shuffle = (a) => a.sort(() => Math.random() - .5);
+const VILL = () => POI.filter(p => GROUPS[1].ids(p.id) && p.id < 54 && p.id !== 23 && p.id !== 24 && p.id !== 25);
+function makeQuestion(){
+ const kidsQ = [], stuQ = [], L = LI();
+ const base = POI.filter(p => p.id <= 44 || p.id === 54);
+ kidsQ.push(() => { const p = pick(base, 1)[0]; const opts = shuffle([p, ...pick(base.filter(q => q !== p), 2)]); const bg = L === 1; return { q: lt('qBg').replace('{n}', bg ? p.names[1] : p.name), o: opts.map(q => bg ? q.names[0] : q.names[1]), a: opts.indexOf(p) }; });
+ kidsQ.push(() => { const w = pick(POI.filter(p => p.id === 45 || p.id === 46), 1)[0]; const others = pick(VILL(), 2).map(p => p.name); const o = shuffle([w.name, ...others]); return { q: lt('qWf'), o, a: o.indexOf(w.name) }; });
+ stuQ.push(() => { const ps = pick(base, 3), hs = ps.map(p => H(p.x, p.z)), best = hs.indexOf(Math.max(...hs)); return { q: lt('qHigh'), o: ps.map(p => p.name), a: best }; });
+ stuQ.push(() => { const v = VILL(), p = pick(v, 1)[0], rest = v.filter(q => q !== p).sort((a, b) => Math.hypot(a.x-p.x, a.z-p.z) - Math.hypot(b.x-p.x, b.z-p.z)); const near = rest[0], o = shuffle([near, ...pick(rest.slice(3), 2)]); return { q: lt('qNear').replace('{n}', p.name), o: o.map(q => q.name), a: o.indexOf(near) }; });
+ stuQ.push(() => { const ps = POI.filter(p => ERA[p.id]); const p = pick(ps, 1)[0], e = ERA[p.id], names = LT.eras[L], wrong = pick([1,2,3,4,5].filter(x => x !== e), 2), o = shuffle([e, ...wrong]); return { q: lt('qEra').replace('{n}', p.name), o: o.map(x => names[x]), a: o.indexOf(e) }; });
+ const pool = st.mode === 'kids' ? kidsQ : st.mode === 'students' ? stuQ : kidsQ.concat(stuQ);
+ for (let k = 0; k < 6; k++) { const q = pick(pool, 1)[0](); if (q) return q; }
+ return null;
+}
+function showQuiz(){
+ const q = makeQuestion(); if (!q) return;
+ $('qzt').textContent = lt('quiz'); $('qzq').textContent = q.q; $('qzr').textContent = ''; $('qzc').textContent = TT().close;
+ $('qzo').innerHTML = q.o.map((_, i) => `<button data-i="${i}"></button>`).join('');
+ [...$('qzo').children].forEach((b, i) => { b.textContent = q.o[i]; b.onclick = () => {
+  if ($('qzo').dataset.done) return; $('qzo').dataset.done = 1;
+  const ok = i === q.a; b.classList.add(ok ? 'ok' : 'bad'); $('qzo').children[q.a].classList.add('ok');
+  $('qzr').textContent = ok ? lt('ok') : lt('no') + q.o[q.a];
+  if (ok) { st.qok++; save(); renderQuests(); }
+ }; });
+ delete $('qzo').dataset.done; $('quiz').hidden = false;
+}
+$('qzc').onclick = () => { $('quiz').hidden = true; };
+$('qask').onclick = showQuiz;
+/* timeline */
+function applyEra(){
+ const e = st.era; $('era').value = e; $('eralab').textContent = LT.eras[LI()][e]; $('eratxt').textContent = LT.eraTxt[LI()][e] || '';
+ POI.forEach(p => { if (p.el) p.el.style.filter = e && ERA[p.id] !== e ? 'opacity(.3) grayscale(1)' : ''; });
+}
+$('era').oninput = (ev) => { st.era = +ev.target.value; save(); applyEra(); };
+
+applyMode(); applyLang();
 function select(p, fly){
  cur = p; $('card').style.display = 'block';
  $('cname').textContent = p.name; $('cbg').textContent = st.lang === 'bg' ? p.names[0] : p.names[1]; $('cdesc').textContent = p.desc;
@@ -1010,6 +1171,7 @@ function collect(p){
  st.visited[p.id] = Date.now(); save(); renderDiary();
  const t = $('toast'); t.textContent = `${TT().found}: ${p.name}`; t.classList.add('show');
  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2200);
+ renderQuests(); setTimeout(showQuiz, 1400);
 }
 
 /* ---------- extra navigation: buttons, keys, ground following ---------- */
