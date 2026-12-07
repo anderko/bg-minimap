@@ -48,11 +48,23 @@ jobs:
         if: steps.need.outputs.build == '1'
         with:
           python-version: '3.12'
+      - name: Week number for the extract cache
+        id: week
+        if: steps.need.outputs.build == '1'
+        run: echo "w=$(date +%G-%V)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        if: steps.need.outputs.build == '1'
+        with:
+          path: bg.osm.pbf
+          key: bulgaria-pbf-${{ steps.week.outputs.w }}
       - name: Build tiles from OpenStreetMap (Geofabrik extract)
         if: steps.need.outputs.build == '1'
         run: |
           pip install osmium
-          curl -fL --retry 3 -o bg.osm.pbf https://download.geofabrik.de/europe/bulgaria-latest.osm.pbf
+          if [ ! -s bg.osm.pbf ]; then
+            curl -fL --retry 4 --retry-all-errors --retry-delay 30 --connect-timeout 30 -o bg.osm.pbf https://download.geofabrik.de/europe/bulgaria-latest.osm.pbf \
+              || curl -fL --retry 3 --retry-all-errors --retry-delay 30 --connect-timeout 30 -o bg.osm.pbf https://download.openstreetmap.fr/extracts/europe/bulgaria-latest.osm.pbf
+          fi
           rm -rf site/tiles
           python src/tools/make_tiles.py bg.osm.pbf site/tiles
           echo "${{ steps.need.outputs.want }}" > site/tiles/.generator
