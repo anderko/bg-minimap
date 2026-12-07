@@ -62,6 +62,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--ochre);outline-
 .seg button[aria-pressed=true]{background:var(--blue);color:#fff}
 #time{width:130px;accent-color:var(--ochre)}
 #tlab{font-variant-numeric:tabular-nums;font-weight:700;color:var(--ink);width:44px}
+#nav{right:14px;bottom:96px;display:grid;grid-template-columns:repeat(2,44px);gap:4px;padding:6px}
+#nav button{width:44px;height:44px;border:0;border-radius:10px;background:var(--line);font-size:20px;font-weight:700}
+#nav button:active{background:var(--ochre)}
+@media(max-width:700px){#nav{bottom:150px}}
 #toast{position:absolute;left:50%;top:16px;transform:translate(-50%,-80px);background:var(--ochre);color:#1d1404;font-weight:800;padding:10px 18px;border-radius:999px;transition:transform .35s;pointer-events:none;white-space:nowrap}
 #toast.show{transform:translate(-50%,0)}
 #labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
@@ -103,6 +107,11 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--ochre);outline-
   <a id="ccred" target="_blank" rel="noopener" hidden></a>
   <div class="row"><button class="btn" id="cfly"></button><button class="btn ghost" id="cclose"></button></div>
  </section>
+ <div id="nav" class="pnl" aria-label="View">
+  <button data-a="in" aria-label="Zoom in">+</button><button data-a="out" aria-label="Zoom out">−</button>
+  <button data-a="rl" aria-label="Rotate left">⟲</button><button data-a="rr" aria-label="Rotate right">⟳</button>
+  <button data-a="up" aria-label="Tilt">⤒</button><button data-a="home" aria-label="Reset view">⌂</button>
+ </div>
  <div id="ctl" class="pnl">
   <div class="grp"><label for="time" id="ltime">Time</label><input id="time" type="range" min="0" max="24" step="0.25" value="15"><span id="tlab">15:00</span></div>
   <div class="grp"><span id="lseason">Season</span><div class="seg" id="season"></div></div>
@@ -222,7 +231,8 @@ const urban = C('#cfc5ae'), sand = C('#c9b98f'), snowC = C('#f1f4f7'), rock = C(
 
 const scene = new THREE.Scene();
 const renderer = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: true });
-renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+let PR = Math.min(1.5, devicePixelRatio);
+renderer.setPixelRatio(PR);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const camera = new THREE.PerspectiveCamera(50, 1, 1, 3200);
@@ -517,7 +527,7 @@ if (OR.length) {
 /* vineyard rows */
 const vrMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1).translate(0,.5,0), new THREE.MeshLambertMaterial({ color: '#4f7a34' }), Math.max(1, OV.length));
 OV.forEach((q,i) => { M.position.set(q[0], H(q[0],q[1]) - .02, q[1]); M.rotation.set(0,0,0); M.scale.set(2.6, .22, .3); M.updateMatrix(); vrMesh.setMatrixAt(i, M.matrix); });
-vrMesh.castShadow = true; scene.add(vrMesh);
+scene.add(vrMesh);
 const SW = [], DASH = [];
 SEG.forEach(s => { const [x1,z1,x2,z2,w,minor] = s, L = Math.hypot(x2-x1,z2-z1), a = -Math.atan2(z2-z1, x2-x1), nx = -(z2-z1)/L, nz = (x2-x1)/L, mx = (x1+x2)/2, mz = (z1+z2)/2;
  const city = Math.hypot(mx, mz*1.15) < 300 || VIL.some(v => Math.hypot(mx-v[0], mz-v[1]) < v[2]);
@@ -543,7 +553,7 @@ const balMesh = new THREE.InstancedMesh(balG, new THREE.MeshLambertMaterial({ ve
 BAL.forEach((q,i) => { M.position.set(q[0], q[2], q[1]); M.rotation.set(0,q[3],0); M.scale.set(q[4],1,1); M.updateMatrix(); balMesh.setMatrixAt(i, M.matrix); });
 const ghMesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(1,1,1,12,1,true,0,Math.PI).rotateZ(Math.PI/2), new THREE.MeshLambertMaterial({ color: '#eef3f2', transparent: true, opacity: .78, side: THREE.DoubleSide }), Math.max(1, GH.length));
 GH.forEach((q,i) => { M.position.set(q[0], H(q[0],q[1]), q[1]); M.rotation.set(0,q[2],0); if (q[3]) M.scale.set(3.1, .32, .4); else M.scale.set(12, 1.25, 1.3); M.updateMatrix(); ghMesh.setMatrixAt(i, M.matrix); });
-[fenMesh, gardMesh, poolMesh, balMesh, ghMesh].forEach(m => { m.castShadow = m !== gardMesh; m.receiveShadow = true; scene.add(m); });
+[fenMesh, gardMesh, poolMesh, balMesh, ghMesh].forEach(m => { m.receiveShadow = true; scene.add(m); });
 /* street lamps: posts + glowing heads at night */
 const LP = [], POST = [];
 MAJOR.forEach(p => { for (let i = 0; i < p.length-1; i += 2) { const [x,z] = p[i], [x2,z2] = p[i+1], L = Math.hypot(x2-x,z2-z) || 1, nx = -(z2-z)/L, nz = (x2-x)/L, a = -Math.atan2(z2-z, x2-x); for (const sg of [1,-1]) { const px = x + nx*3.3*sg, pz = z + nz*3.3*sg; POST.push([px, pz, a + (sg > 0 ? Math.PI : 0)]); LP.push(px - nx*.6*sg, roadY(px,pz)+1.75, pz - nz*.6*sg); } } });
@@ -576,7 +586,7 @@ for (let i = 0; i < 42000 && T.length < 6500; i++) {
  if (ok) T.push([x,z,h, mt ? (DEM ? 1.2+rnd()*.9 : 2.5+rnd()*2) : 1.3+rnd()*1.3, rnd()*3|0, undefined, mt]);
 }
 VT.forEach(t => T.push(t));
-const decG = merge([[new THREE.CylinderGeometry(.09,.14,1,5).translate(0,.5,0), '#6b4a32'], [new THREE.IcosahedronGeometry(.75,1).scale(1,.9,1).translate(0,1.35,0), '#ffffff'], [new THREE.IcosahedronGeometry(.5,0).translate(.35,1.75,.15), '#f2f2f2'], [new THREE.IcosahedronGeometry(.45,0).translate(-.3,1.65,-.25), '#e8e8e8']]);
+const decG = merge([[new THREE.CylinderGeometry(.09,.14,1,5).translate(0,.5,0), '#6b4a32'], [new THREE.IcosahedronGeometry(.75,0).scale(1,.9,1).translate(0,1.35,0), '#ffffff'], [new THREE.IcosahedronGeometry(.5,0).translate(.35,1.75,.15), '#f2f2f2'], [new THREE.IcosahedronGeometry(.45,0).translate(-.3,1.65,-.25), '#e8e8e8']]);
 const conG = merge([[new THREE.CylinderGeometry(.08,.12,.6,5).translate(0,.3,0), '#5a3e2a'], [new THREE.ConeGeometry(.75,1.1,7).translate(0,1,0), '#ffffff'], [new THREE.ConeGeometry(.58,.95,7).translate(0,1.55,0), '#f0f0f0'], [new THREE.ConeGeometry(.38,.8,7).translate(0,2.05,0), '#e6e6e6']]);
 T.forEach(t => { t[5] = t[6] ? rnd() < .65 : t[1] > 250 && rnd() < .15; });
 const TD = T.filter(t => !t[5]), TC = T.filter(t => t[5]);
@@ -584,13 +594,13 @@ const tMat = new THREE.MeshLambertMaterial({ vertexColors: true });
 const tMesh = new THREE.InstancedMesh(decG, tMat, Math.max(1, TD.length)), cMesh = new THREE.InstancedMesh(conG, tMat, Math.max(1, TC.length));
 const putT = (mesh) => (t,i) => { M.position.set(t[0], t[2]-.1, t[1]); M.rotation.set(0, rnd()*6.28, 0); const k = t[3]*.85; M.scale.set(k, k*(1.1+rnd()*.3), k); M.updateMatrix(); mesh.setMatrixAt(i, M.matrix); };
 TD.forEach(putT(tMesh)); TC.forEach(putT(cMesh));
-tMesh.castShadow = cMesh.castShadow = true; scene.add(tMesh, cMesh);
+scene.add(tMesh, cMesh);
 /* vineyards and orchards around the villages */
 const VR = [];
 for (let i = 0; i < (OSM ? 0 : 160); i++) { const cx = -820 + rnd()*500, cz = 420 + rnd()*360; if (VIL.some(v => Math.hypot(cx-v[0], cz-v[1]) < v[2]+15) || strD(cx,cz) < 12 || onRoad(cx,cz,8)) continue; const a = Math.floor(rnd()*4)*Math.PI/4 * .25; for (let r = 0; r < 9; r++) VR.push([cx + Math.sin(a)*r*2.2, cz + Math.cos(a)*r*2.2, a]); }
 const vMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1).translate(0,.5,0), new THREE.MeshLambertMaterial({ color: '#4f7a34' }), Math.max(1, VR.length));
 VR.forEach((q,i) => { M.position.set(q[0], H(q[0],q[1])-.05, q[1]); M.rotation.set(0,q[2],0); M.scale.set(16, .7, .55); M.updateMatrix(); vMesh.setMatrixAt(i, M.matrix); });
-vMesh.castShadow = true; scene.add(vMesh);
+scene.add(vMesh);
 
 /* landmarks */
 const lm = (geo, color, x, z, y = 0, ry = 0) => { const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color })); m.position.set(x, H(x,z)+y, z); m.rotation.y = ry; m.castShadow = m.receiveShadow = true; scene.add(m); return m; };
@@ -677,12 +687,12 @@ busM.castShadow = true; scene.add(busM);
 const parkM = new THREE.InstancedMesh(carG, carMat, Math.max(1, PARK.length));
 const parkCols = ['#c8372b','#f2f2ee','#2b2f36','#2f5d8e','#9aa1a8','#d8d4cc','#4a6e3c','#7a1f2b'];
 PARK.forEach((q,i) => { M.position.set(q[0], H(q[0],q[1]), q[1]); M.rotation.set(0,q[2],0); M.scale.set(.5,.5,.5); M.updateMatrix(); parkM.setMatrixAt(i, M.matrix); parkM.setColorAt(i, C(parkCols[q[3]])); });
-parkM.castShadow = true; scene.add(parkM);
+scene.add(parkM);
 const cars = []; const carCols = ['#c8372b','#f2f2ee','#2b2f36','#2f5d8e','#9aa1a8','#d8d4cc','#4a6e3c','#7a1f2b'];
 const OCW = OCARS.flatMap(r => Array(r.w).fill(r));
 for (let i = 0; i < NC; i++) { const r = i >= 150 && OCW.length ? OCW[(rnd()*OCW.length)|0] : CARS[i % CARS.length]; cars.push({ r, s: rnd()*r.L[r.L.length-1], v: (6 + rnd()*7) * (rnd() < .5 ? 1 : -1) }); carM.setColorAt(i, C(carCols[i % 8])); }
 for (let j = 0; j < NBUS; j++) { const r = CARS[(j*5) % CARS.length]; cars.push({ r, s: rnd()*r.L[r.L.length-1], v: (5 + rnd()*2) * (j % 2 ? 1 : -1), bus: j }); }
-carM.castShadow = true; scene.add(carM);
+scene.add(carM);
 const carLG = new THREE.BufferGeometry(); carLG.setAttribute('position', new THREE.BufferAttribute(new Float32Array((NC+NBUS)*3), 3));
 const carLM = new THREE.PointsMaterial({ color: '#fff1c4', size: 1.2, transparent: true, opacity: 0, depthWrite: false });
 const carL = new THREE.Points(carLG, carLM); carL.frustumCulled = false; scene.add(carL);
@@ -705,8 +715,8 @@ const precip = new THREE.Points(pg, pMat); precip.frustumCulled = false; scene.a
 /* lights */
 const hemi = new THREE.HemisphereLight('#cfe6ff', '#6b5a3a', .6); scene.add(hemi);
 const sun = new THREE.DirectionalLight('#fff3dc', 1); sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
-Object.assign(sun.shadow.camera, { left:-170, right:170, top:170, bottom:-170, near:10, far:900 });
+sun.shadow.mapSize.set(1024, 1024);
+Object.assign(sun.shadow.camera, { left:-110, right:110, top:110, bottom:-110, near:10, far:900 });
 sun.shadow.bias = -.0008; scene.add(sun, sun.target);
 scene.fog = new THREE.Fog('#93c6ea', 400, 1200);
 
@@ -833,6 +843,41 @@ function collect(p){
  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2200);
 }
 
+/* ---------- extra navigation: buttons, keys, ground following ---------- */
+const HOME = { c: new THREE.Vector3(-500, 250, 500), t: new THREE.Vector3(-720, 30, 830) };
+const nav = { rot: 0, zoom: 0, pan: [0, 0], tilt: 0 };
+function zoomBy(f){ const d = camera.position.clone().sub(controls.target); const L = Math.min(controls.maxDistance, Math.max(controls.minDistance, d.length()*f)); camera.position.copy(controls.target).add(d.setLength(L)); }
+function rotBy(a){ const d = camera.position.clone().sub(controls.target); d.applyAxisAngle(new THREE.Vector3(0,1,0), a); camera.position.copy(controls.target).add(d); }
+function tiltBy(a){ const d = camera.position.clone().sub(controls.target), sph = new THREE.Spherical().setFromVector3(d); sph.phi = Math.min(controls.maxPolarAngle, Math.max(.15, sph.phi + a)); camera.position.copy(controls.target).add(new THREE.Vector3().setFromSpherical(sph)); }
+const held = {};
+$('nav').addEventListener('pointerdown', (e) => { const b = e.target.closest('button'); if (!b) return; e.preventDefault(); const a = b.dataset.a;
+ if (a === 'home') { flight = { t:0, ft: controls.target.clone(), fc: camera.position.clone(), tt: HOME.t.clone(), tc: HOME.c.clone(), p: null }; return; }
+ held.btn = a; });
+addEventListener('pointerup', () => { held.btn = null; }); addEventListener('pointercancel', () => { held.btn = null; });
+addEventListener('keydown', (e) => { if (e.target.closest && e.target.closest('input,textarea')) return; held[e.key.toLowerCase()] = true; });
+addEventListener('keyup', (e) => { held[e.key.toLowerCase()] = false; });
+addEventListener('blur', () => { for (const k in held) held[k] = false; });
+function navStep(dt){
+ const b = held.btn, k = held;
+ const zin = b === 'in' || k['+'] || k['='], zout = b === 'out' || k['-'], rl = b === 'rl' || k['q'], rr = b === 'rr' || k['e'], tu = b === 'up' || k['r'], td = k['f'];
+ if (zin) zoomBy(1 - 1.6*dt); if (zout) zoomBy(1 + 1.6*dt);
+ if (rl) rotBy(1.2*dt); if (rr) rotBy(-1.2*dt);
+ if (tu) tiltBy(-.8*dt); if (td) tiltBy(.8*dt);
+ const fwd = (k['w'] || k['arrowup']) ? 1 : (k['s'] || k['arrowdown']) ? -1 : 0, side = (k['d'] || k['arrowright']) ? 1 : (k['a'] || k['arrowleft']) ? -1 : 0;
+ if (fwd || side) { const dir = controls.target.clone().sub(camera.position); dir.y = 0; dir.normalize(); const rt = new THREE.Vector3(-dir.z, 0, dir.x), sp = camera.position.distanceTo(controls.target) * .9 * dt, mv = dir.multiplyScalar(fwd*sp).add(rt.multiplyScalar(side*sp)); controls.target.add(mv); camera.position.add(mv); }
+}
+function groundStep(dt){
+ const t = controls.target, gy = H(t.x, t.z);
+ const dy = (gy - t.y) * Math.min(1, dt*4); t.y += dy; camera.position.y += dy;
+ const cg = H(camera.position.x, camera.position.z) + 4; if (camera.position.y < cg) camera.position.y = cg;
+}
+/* adaptive quality: drop shadows / resolution if the frame rate is low */
+let fpsT = 0, fpsN = 0, quality = 2;
+function qualityStep(dt){
+ if (quality === 0) return; fpsT += dt; fpsN++;
+ if (fpsT > 2.5) { const fps = fpsN / fpsT; fpsT = 0; fpsN = 0;
+  if (fps < 28) { quality--; if (quality === 1) { renderer.shadowMap.enabled = false; scene.traverse(o => { if (o.material) o.material.needsUpdate = true; }); } else { PR = 1; renderer.setPixelRatio(1); resize(); } } else if (fps > 45) quality = 0; }
+}
 /* ---------- loop ---------- */
 function resize(){ const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w/h; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
@@ -844,8 +889,10 @@ function frame(){
   flight.t = Math.min(1, flight.t + dt/1.6); const e = flight.t < .5 ? 2*flight.t**2 : 1 - (-2*flight.t+2)**2/2;
   controls.target.lerpVectors(flight.ft, flight.tt, e); camera.position.lerpVectors(flight.fc, flight.tc, e);
   camera.position.y += Math.sin(e*Math.PI) * 40;
-  if (flight.t >= 1) { collect(flight.p); flight = null; }
+  if (flight.t >= 1) { if (flight.p) collect(flight.p); flight = null; }
  }
+ if (!flight) { navStep(dt); groundStep(dt); }
+ qualityStep(dt);
  controls.target.x = Math.max(-1430, Math.min(560, controls.target.x));
  controls.target.z = Math.max(-330, Math.min(1780, controls.target.z));
  controls.update();
@@ -886,6 +933,7 @@ function frame(){
   p.el.style.display = vis ? 'flex' : 'none';
   if (vis) { p.el.style.transform = `translate(${(v.x*.5+.5)*W - 10}px, ${(-v.y*.5+.5)*Hh - 38}px)`; p.el.style.opacity = d > 330 ? .7 : 1; p.el.style.zIndex = String(1000 - Math.round(d)); }
  }
+ const near = dist < 380; [vrMesh, postMesh, fenMesh, gardMesh, poolMesh, balMesh, swMesh, dMesh, chMesh, unitMesh, parkM].forEach(m => { if (m) m.visible = near; });
  renderer.render(scene, camera);
  requestAnimationFrame(frame);
 }
