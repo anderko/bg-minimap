@@ -237,7 +237,8 @@ const POI = [
  [50,-1840,1179,['Ustina Fortress','Крепост „Устина“','Pevnost Ustina','Pevnosť Ustina','Festung Ustina'],['Ruins of a fortress guarding the valley above Ustina.','Руини на крепост, пазила долината над Устина.','Zbytky pevnosti, která střežila údolí nad Ustinou.','Zvyšky pevnosti, ktorá strážila údolie nad Ustinou.','Ruinen einer Festung, die das Tal oberhalb von Ustina bewachte.']],
  [51,-737,1789,['Dakeritsa Rocks','Скали „Дакерица“','Skály Dakerica','Skaly Dakerica','Felsen Dakeriza'],['Rock formation with a viewpoint near Dedovo.','Скални образувания с гледка край Дедово.','Skalní útvar s vyhlídkou u Dedova.','Skalný útvar s vyhliadkou pri Dedove.','Felsformation mit Aussichtspunkt bei Dedowo.']],
  [52,-706,2607,['Garvanitsa Cave','Пещера „Гарваница“','Jeskyně Garvanica','Jaskyňa Garvanica','Höhle Garwaniza'],['Cave in the forests deep in the Rhodopes.','Пещера в горите дълбоко в Родопите.','Jeskyně v lesích hluboko v Rodopech.','Jaskyňa v lesoch hlboko v Rodopoch.','Höhle in den Wäldern tief in den Rhodopen.']],
- [53,-1691,1943,['Varhovrah Hut','Хижа „Върховръх“','Chata Varhovrah','Chata Varhovrah','Hütte Warhowrah'],['Mountain hut in the Rhodopes, a base for hiking.','Планинска хижа в Родопите, база за преходи.','Horská chata v Rodopech, výchozí bod pro túry.','Horská chata v Rodopoch, východisko pre túry.','Berghütte in den Rhodopen, Ausgangspunkt für Wanderungen.']]
+ [53,-1691,1943,['Varhovrah Hut','Хижа „Върховръх“','Chata Varhovrah','Chata Varhovrah','Hütte Warhowrah'],['Mountain hut in the Rhodopes, a base for hiking.','Планинска хижа в Родопите, база за преходи.','Horská chata v Rodopech, výchozí bod pro túry.','Horská chata v Rodopoch, východisko pre túry.','Berghütte in den Rhodopen, Ausgangspunkt für Wanderungen.']],
+ [54,-812,1683,['Ravnishta','Равнища','Ravništa','Ravništa','Rawnischta'],['Small hamlet next to Dedovo, high in the Rhodopes.','Малка махала до Дедово, високо в Родопите.','Malá osada vedle Dedova, vysoko v Rodopech.','Malá osada vedľa Dedova, vysoko v Rodopoch.','Kleiner Weiler neben Dedowo, hoch in den Rhodopen.']]
 ].map(([id,x,z,names,descs]) => ({ id, x, z: z === null ? riverZ(x) : z, names, descs }));
 
 const NP = POI.length;
@@ -283,10 +284,10 @@ const ICON = { ch:'<path d="M12 3v18M7 8h10"/>', th:'<path d="M6 21V4M6 4h11l-2 
 const icon = (c) => `<i class="ic" style="background:${CATC[c] || '#555'}"><svg viewBox="0 0 24 24">${ICON[c] || ICON.at}</svg></i>`;
 const GROUPS = [
  { ids: (i) => i <= 20, name: ['Plovdiv','Пловдив','Plovdiv','Plovdiv','Plowdiw'] },
- { ids: (i) => i > 20 && i <= 44, name: ['Rodopi municipality','Община Родопи','Obec Rodopi','Obec Rodopi','Gemeinde Rodopi'] },
- { ids: (i) => i > 44, name: ['Nature & history','Природа и история','Příroda a historie','Príroda a história','Natur & Geschichte'] }
+ { ids: (i) => (i > 20 && i <= 44) || i === 54, name: ['Rodopi municipality','Община Родопи','Obec Rodopi','Obec Rodopi','Gemeinde Rodopi'] },
+ { ids: (i) => i > 44 && i !== 54, name: ['Nature & history','Природа и история','Příroda a historie','Príroda a história','Natur & Geschichte'] }
 ];
-const RANKS = [0, 3, 8, 18, 32, 53];
+const RANKS = [0, 3, 8, 18, 32, 54];
 const SEASONS = ['jaro','leto','podzim','zima'];
 const WEATHER = ['jasno','oblacno','mlha','dest','snih'];
 let st = { visited:{}, season:'leto', weather:'jasno', time:15, lang:'en' };
