@@ -70,10 +70,12 @@ jobs:
           echo "${{ steps.need.outputs.want }}" > site/tiles/.generator
           du -sh site/tiles
       - name: Towns and villages across the border (Overpass API)
+        timeout-minutes: 8
+        continue-on-error: true
         if: steps.need.outputs.build == '1' || hashFiles('site/tiles/abroad.json') == ''
         run: |
           mkdir -p site/tiles
-          python3 src/tools/fetch_abroad.py site/tiles/abroad.json || echo "skipped: Overpass not reachable"
+          python3 src/tools/fetch_abroad.py site/tiles/abroad.json src/bg-villages.json || echo "skipped: Overpass not reachable"
       - name: Commit and push to gh-pages
         run: |
           cd site
