@@ -183,7 +183,7 @@ body.clean #nav{display:grid!important}
 #tlab{font-variant-numeric:tabular-nums;font-weight:700;color:var(--ink);width:44px}
 #nav{right:14px;bottom:96px;display:grid;grid-template-columns:repeat(2,44px);gap:4px;padding:6px}
 #nav button{width:44px;height:44px;border:0;border-radius:10px;background:var(--line);font-size:20px;font-weight:700}
-#nav button:active{background:var(--ochre)}
+#nav button:active{background:var(--ochre)}#ctlb{display:none}
 @media(max-width:1100px){#nav{bottom:160px}}
 #fps{position:absolute;left:8px;bottom:4px;font:11px/1.2 monospace;color:#fff;text-shadow:0 0 3px #000;pointer-events:none;opacity:.8}
 #toast{z-index:40;position:absolute;left:50%;top:16px;transform:translate(-50%,-80px);background:var(--ochre);color:#1d1404;font-weight:800;padding:10px 18px;border-radius:999px;transition:transform .35s;pointer-events:none;white-space:nowrap}
@@ -202,8 +202,11 @@ body.clean #nav{display:grid!important}
  #diary{display:none;top:70px;width:calc(100% - 28px);max-height:calc(100% - 260px)}
  #diary.open{display:flex}
  body.dh-off #diary.open{display:flex}
- #ctl{gap:8px;padding:8px}#time{width:100px}
- #card{bottom:150px}
+ #ctl{gap:8px;padding:8px;display:none}#time{width:100px}body.ctl-on #ctl{display:flex}
+ #card{bottom:14px;max-height:55%;overflow:auto}body.ctl-on #card{bottom:170px}
+ #nav{bottom:14px!important}body.ctl-on #nav{bottom:170px!important}#ctlb{display:block!important;grid-column:span 2;width:auto!important}
+ #brand h1{font-size:20px!important;white-space:nowrap}#brand .ib{width:32px;height:32px;font-size:17px}
+ #tstory{bottom:14px!important}#quiz{max-height:70%;overflow:auto}
 }
 </style>
 <div id="app">
@@ -245,7 +248,7 @@ body.clean #nav{display:grid!important}
   <button data-a="in" aria-label="Zoom in">+</button><button data-a="out" aria-label="Zoom out">−</button>
   <button data-a="rl" aria-label="Rotate left">⟲</button><button data-a="rr" aria-label="Rotate right">⟳</button>
   <button data-a="up" aria-label="Tilt">⤒</button><button data-a="home" aria-label="Reset view">⌂</button>
-  <button data-a="clean" id="bclean" aria-pressed="false" aria-label="Hide panels" style="font-size:14px">◱</button><button id="shr" aria-label="Share this view" style="font-size:16px">🔗</button>
+  <button data-a="clean" id="bclean" aria-pressed="false" aria-label="Hide panels" style="font-size:14px">◱</button><button id="shr" aria-label="Share this view" style="font-size:16px">🔗</button><button id="ctlb" aria-label="Time, season, weather" aria-expanded="false">🌤</button>
  </div>
  <div id="ctl" class="pnl">
   <div class="grp"><label for="time" id="ltime">Time</label><input id="time" type="range" min="0" max="24" step="0.25" value="15"><span id="tlab">15:00</span></div>
@@ -1779,7 +1782,7 @@ function collect(p){
  st.visited[p.id] = Date.now(); save(); renderDiary();
  const t = $('toast'); t.textContent = `${TT().found}: ${p.name}`; t.classList.add('show');
  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2200);
- renderQuests(); setTimeout(showQuiz, 1400);
+ renderQuests(); if ((st.mode === 'kids' || st.mode === 'students') && innerWidth > 700 && performance.now() > 20000) setTimeout(showQuiz, 1400);
 }
 
 /* ---------- extra navigation: buttons, keys, ground following ---------- */
@@ -2532,6 +2535,8 @@ function orderRender(){
  if ($('oundo')) $('oundo').onclick = () => { O.picked.pop(); orderRender(); }; if ($('oagain')) $('oagain').onclick = orderOpen; $('ex').onclick = eduClose;
 }
 $('hbtn').onclick = () => { const o = $('binfo').hidden; $('binfo').hidden = !o; $('hbtn').setAttribute('aria-expanded', o); };
+$('ctlb').onclick = () => { const o = document.body.classList.toggle('ctl-on'); $('ctlb').setAttribute('aria-expanded', o); };
+if (innerWidth <= 700) { $('brand').classList.add('min'); $('bmin').textContent = '▸'; $('bmin').setAttribute('aria-expanded', false); }
 $('bmin').onclick = () => { const m = $('brand').classList.toggle('min'); $('bmin').textContent = m ? '▸' : '▾'; $('bmin').setAttribute('aria-expanded', !m); };
 /* --- hiking and bike trails from OpenStreetMap route relations --- */
 EDT.cyc = ['Cycle routes (Bulgaria)','Веломаршрути (България)','Cyklotrasy (Bulharsko)','Cyklotrasy (Bulharsko)','Radrouten (Bulgarien)']; EDT.trails = ['Trails','Маршрути','Trasy','Trasy','Routen']; EDT.thint = ['Marked routes from OpenStreetMap. Pick one to see its length, ascent and elevation profile.','Маркирани маршрути от OpenStreetMap. Избери маршрут, за да видиш дължина, изкачване и профил.','Značené trasy z OpenStreetMap. Vyber trasu a uvidíš délku, stoupání a výškový profil.','Značené trasy z OpenStreetMap. Vyber trasu a uvidíš dĺžku, stúpanie a výškový profil.','Markierte Routen aus OpenStreetMap. Wähle eine für Länge, Anstieg und Höhenprofil.'];
