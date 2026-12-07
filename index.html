@@ -363,6 +363,7 @@ const POI = [
  [76,-528,4642,['Chepelare & Mechi Chal','Чепеларе и Мечи чал','Čepelare a Meči čal','Čepelare a Meči čal','Tschepelare & Metschi Tschal'],['A small Rhodope town right next to Pamporovo, with its own ski area on Mechi Chal ("Bear Peak", 1,873 m).','Малък родопски град точно до Пампорово, със собствена ски зона на връх Мечи чал (1873 м).','Malé rodopské město hned vedle Pamporova s vlastním lyžařským areálem na Meči čalu („Medvědí vrch“, 1 873 m).','Malé rodopské mesto hneď vedľa Pamporova s vlastným lyžiarskym areálom na Meči čale („Medvedí vrch“, 1 873 m).','Kleine Rhodopenstadt direkt neben Pamporovo mit eigenem Skigebiet am Metschi Tschal („Bärengipfel“, 1.873 m).']],
  [77,-9776,3584,['Dobrinishte','Добринище','Dobrinište','Dobrinište','Dobrinischte'],['A quiet spa town next to Bansko, known for mineral springs and a chairlift up to the Bezbog hut in Pirin.','Спокоен балнеоложки град до Банско, известен с минералните си извори и седалковия лифт до хижа Безбог в Пирин.','Klidné lázeňské město vedle Banska, známé minerálními prameny a sedačkovou lanovkou k chatě Bezbog v Pirinu.','Pokojné kúpeľné mesto vedľa Banska, známe minerálnymi prameňmi a sedačkovou lanovkou k chate Bezbog v Pirine.','Ruhiger Kurort neben Bansko, bekannt für Mineralquellen und den Sessellift zur Besbog-Hütte im Pirin.']],
  [78,1057,1492,['Asenovgrad','Асеновград','Asenovgrad','Asenovgrad','Assenowgrad'],['A town at the gate of the Rhodopes, where the Chepelarska river leaves the mountains. Known for wine and for its many churches and chapels.','Град пред вратите на Родопите, където Чепеларска река излиза от планината. Известен с виното и с многото си църкви и параклиси.','Město u brány Rodop, kde řeka Čepelarska opouští hory. Známé vínem a množstvím kostelů a kaplí.','Mesto pri bráne Rodopov, kde rieka Čepelarska opúšťa hory. Známe vínom a množstvom kostolov a kaplniek.','Stadt am Tor zu den Rhodopen, wo die Tschepelarska die Berge verlässt. Bekannt für Wein und ihre vielen Kirchen und Kapellen.']],
+ [79,1026,1730,['Asen’s Fortress','Асенова крепост','Asenova pevnost','Asenova pevnosť','Assen-Festung'],['A medieval fortress on a steep rock above the river. Its best-preserved building is the two-storey Church of the Holy Mother of God from the 12th–13th century.','Средновековна крепост на стръмна скала над реката. Най-добре запазена е двуетажната църква „Света Богородица Петричка“ от XII–XIII век.','Středověká pevnost na strmé skále nad řekou. Nejlépe zachovaný je dvoupatrový kostel Svaté Bohorodičky z 12.–13. století.','Stredoveká pevnosť na strmej skale nad riekou. Najlepšie zachovaný je dvojpodlažný kostol Svätej Bohorodičky z 12.–13. storočia.','Mittelalterliche Festung auf einem steilen Felsen über dem Fluss. Am besten erhalten ist die zweistöckige Muttergotteskirche aus dem 12.–13. Jahrhundert.']],
  [80,828,2223,['Bachkovo Monastery','Бачковски манастир','Bačkovský klášter','Bačkovský kláštor','Batschkowo-Kloster'],['One of the oldest and largest monasteries in Bulgaria, founded in 1083 in the valley of the Chepelarska river.','Един от най-старите и най-големите манастири в България, основан през 1083 г. в долината на Чепеларска река.','Jeden z nejstarších a největších klášterů v Bulharsku, založený roku 1083 v údolí řeky Čepelarska.','Jeden z najstarších a najväčších kláštorov v Bulharsku, založený v roku 1083 v údolí rieky Čepelarska.','Eines der ältesten und größten Klöster Bulgariens, 1083 im Tal der Tschepelarska gegründet.']]
 ].map(([id,x,z,names,descs]) => ({ id, x, z: z === null ? riverZ(x) : z, names, descs }));
 
@@ -2070,11 +2071,12 @@ function buildTown(T){
  const hT = { T, paint: paintT, step: stepT, relabel, cg, CL, mats: [roadsM.material] }; TOWNS.push(hT); return hT;
 }
 /* towns are built when you fly close and removed again when you leave, to keep the map fast */
-const TLOAD = {};
+const TLOAD = {}, HSAVE = {};
+function horizLower(m, on){ const b = m.bbox; if (on) { const sv = []; for (let i = 0; i < hp.count; i++) { const x = hp.getX(i), z = hp.getZ(i); if (x > b[0] - 90 && x < b[1] + 90 && z > b[2] - 90 && z < b[3] + 90) { sv.push([i, hp.getY(i)]); hp.setY(i, hp.getY(i) - 45); } } HSAVE[m.key] = sv; } else (HSAVE[m.key] || []).forEach(([i, y]) => hp.setY(i, y)); hp.needsUpdate = true; }
 async function loadTown(m){
  TLOAD[m.key] = 'loading';
  try { const r = await fetch('towns/' + m.key + '.json'); if (!r.ok) throw 0; const T = await r.json(); if (TLOAD[m.key] !== 'loading') return;
-  T.key = m.key; PATCHES.unshift(T.dem); if (window._provLower) window._provLower(m.key, true);
+  T.key = m.key; PATCHES.unshift(T.dem); if (window._provLower) window._provLower(m.key, true); horizLower(m, true);
   const h = buildTown(T), MAPm = toFlat(h.cg); h.mats = h.mats.map(x => MAPm.get(x) || x); if (window._lastPaint) h.paint(...window._lastPaint); TLOAD[m.key] = h;
  } catch (e) { TLOAD[m.key] = null; }
 }
@@ -2084,7 +2086,7 @@ function unloadTown(m){
  h.CL.forEach(l => l.el.remove()); const ti = TOWNS.indexOf(h); if (ti >= 0) TOWNS.splice(ti, 1);
  const di = PATCHES.indexOf(h.T.dem); if (di >= 0) PATCHES.splice(di, 1);
  h.mats.forEach(mt => { const k = ROADMATS.indexOf(mt); if (k >= 0) ROADMATS.splice(k, 1); });
- if (window._provLower) window._provLower(m.key, false);
+ if (window._provLower) window._provLower(m.key, false); horizLower(m, false);
 }
 let tmTick = 1;
 window._townMgr = (dt) => { tmTick += dt; if (tmTick < .5) return; tmTick = 0; const tg = controls.target, cp = camera.position, far = Math.max(0, cp.distanceTo(tg) - 600)*.5;
