@@ -184,7 +184,7 @@ body.clean #nav{display:grid!important}
 #nav{right:14px;bottom:96px;display:grid;grid-template-columns:repeat(2,44px);gap:4px;padding:6px}
 #nav button{width:44px;height:44px;border:0;border-radius:10px;background:var(--line);font-size:20px;font-weight:700}
 #nav button:active{background:var(--ochre)}
-@media(max-width:700px){#nav{bottom:150px}}
+@media(max-width:1100px){#nav{bottom:160px}}
 #fps{position:absolute;left:8px;bottom:4px;font:11px/1.2 monospace;color:#fff;text-shadow:0 0 3px #000;pointer-events:none;opacity:.8}
 #toast{z-index:40;position:absolute;left:50%;top:16px;transform:translate(-50%,-80px);background:var(--ochre);color:#1d1404;font-weight:800;padding:10px 18px;border-radius:999px;transition:transform .35s;pointer-events:none;white-space:nowrap}
 #toast.show{transform:translate(-50%,0)}
@@ -1412,7 +1412,7 @@ function renderDiary(){
  [...$('list').querySelectorAll('details')].forEach(d => { const gi = +d.dataset.g; d.querySelector('summary span').textContent = GROUPS[gi].name[LI()]; d.addEventListener('toggle', () => { st.grp[gi] = d.open; if (d.open) [...$('list').querySelectorAll('details')].forEach(o => { if (o !== d && o.open) { o.open = false; st.grp[+o.dataset.g] = false; } }); save(); }); });
  [...$('list').querySelectorAll('button[data-id]')].forEach(b => { const p = POI.find(q => q.id === +b.dataset.id); b.lastChild.textContent = p.name + (st.visited[p.id] ? ' ✓' : ''); b.onclick = () => select(p, true); });
  { const TL_ = { p: ['Places','Места','Místa','Miesta','Orte'], q: ['Quests','Мисии','Úkoly','Úlohy','Aufgaben'], m: ['Map','Карта','Mapa','Mapa','Karte'] }, db = $('dbody'), qc = ($('qcnt').textContent || '').trim(); if (!TL_[st.dtab]) st.dtab = 'p'; db.dataset.tab = st.dtab;
-  [...$('dtabs').children].forEach(b => { const k = b.dataset.t; b.textContent = (k === 'p' ? '📍 ' : k === 'q' ? '🏅 ' : '🗂 ') + TL_[k][LI()] + (k === 'q' && qc ? ' ' + qc : ''); b.setAttribute('aria-selected', st.dtab === k ? 'true' : 'false'); b.onclick = () => { st.dtab = k; save(); ['qsec', 'tlsec', 'layers'].forEach(id => { $(id).open = true; }); renderDiary(); }; }); ['qsec', 'tlsec', 'layers'].forEach(id => { $(id).open = true; }); }
+  [...$('dtabs').children].forEach(b => { const k = b.dataset.t; b.textContent = TL_[k][LI()] + (k === 'q' && qc ? ' ' + qc : ''); b.setAttribute('aria-selected', st.dtab === k ? 'true' : 'false'); b.onclick = () => { st.dtab = k; save(); ['qsec', 'tlsec', 'layers'].forEach(id => { $(id).open = true; }); renderDiary(); }; }); ['qsec', 'tlsec', 'layers'].forEach(id => { $(id).open = true; }); }
  POI.forEach(p => p.el.classList.toggle('on', !!st.visited[p.id]));
  $('ovw').lastChild.textContent = ['Whole Bulgaria from above','Цяла България отгоре','Celé Bulharsko shora','Celé Bulharsko zhora','Ganz Bulgarien von oben'][LI()];
  $('ovw').onclick = () => { const to = new THREE.Vector3(6150, 0, -6600); flight = { t: 0, ft: controls.target.clone(), fc: camera.position.clone(), tt: to, tc: new THREE.Vector3(6150, 27000, 9000), p: null, dur: 4 }; };
