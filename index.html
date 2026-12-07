@@ -50,6 +50,18 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--ochre);outline-
 #list summary::before{content:"▸";margin-right:6px;color:var(--mut);transition:transform .2s}
 #list details[open] summary::before{transform:rotate(90deg)}
 #list summary span:first-child{flex:1}#list summary span:last-child{font-weight:600;color:var(--mut);font-size:13px}
+#layers{border-top:1px solid var(--line);margin-top:6px;padding-top:4px}
+#layers summary{cursor:pointer;font-weight:800;font-size:15px;padding:6px 4px;list-style:none}
+#layers summary::-webkit-details-marker{display:none}#layers summary::before{content:"▸";margin-right:6px;color:var(--mut)}#layers[open] summary::before{content:"▾"}
+#lchips{display:flex;flex-wrap:wrap;gap:4px;padding:4px 0 6px}
+#lchips button{display:flex;align-items:center;gap:5px;border:1px solid var(--line);background:none;border-radius:999px;padding:4px 9px 4px 4px;min-height:32px;font-size:13px;opacity:.45}
+#lchips button[aria-pressed=true]{opacity:1;background:var(--line)}
+.ic{width:22px;height:22px;flex:none;border-radius:50%;display:grid;place-items:center;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.ic svg{width:13px;height:13px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#sights{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.sg{position:absolute;left:0;top:0;pointer-events:auto;display:none;align-items:center;gap:4px;border:0;background:none;padding:0;cursor:pointer}
+.sg span{background:rgba(255,255,255,.92);color:#14202e;font-size:12px;font-weight:700;padding:1px 7px;border-radius:9px;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+body.clean #sights{display:none}
 #list ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
 #list button{width:100%;display:flex;gap:8px;align-items:center;text-align:left;background:none;border:0;border-radius:8px;padding:6px 8px;min-height:36px;font-size:15px}
 #list button:hover{background:var(--line)}
@@ -67,6 +79,9 @@ body.clean #nav{display:grid!important}
 #card p{margin:8px 0 10px;font-size:15px}
 #cimg{display:block;width:calc(100% + 32px);margin:-14px -16px 10px;height:170px;object-fit:cover;border-radius:14px 14px 0 0}
 #cimg[hidden],#ccred[hidden]{display:none}
+#dyk{background:light-dark(#fff6df,#3a3020);border:1px solid #e3a21a;border-radius:10px;padding:8px 10px;margin:0 0 10px;font-size:14px}
+#dyk[hidden]{display:none}
+#dyk b{display:block;color:#a5730a;font-size:13px;margin-bottom:2px}
 #ccred{display:block;font-size:12px;color:var(--mut);margin:-4px 0 10px;text-decoration:none}
 .row{display:flex;gap:8px;flex-wrap:wrap}
 .btn{border:0;border-radius:10px;padding:10px 14px;min-height:44px;font-weight:700;background:var(--blue);color:#fff}
@@ -103,6 +118,7 @@ body.clean #nav{display:grid!important}
 </style>
 <div id="app">
  <canvas id="gl" aria-label="Rodopi 3D map"></canvas>
+ <div id="sights"></div>
  <div id="labels"></div>
  <div id="brand" class="pnl">
   <h1 id="ttl">Rodopi 3D</h1>
@@ -116,12 +132,14 @@ body.clean #nav{display:grid!important}
   <div class="rank"><span><span id="rlab"></span>: <b id="rank"></b></span><span id="cnt"></span></div>
   <div class="bar"><i id="prog"></i></div>
   <div id="dbody"><div id="list"></div>
+  <details id="layers"><summary><span id="lttl"></span></summary><div id="lchips"></div></details>
   <button id="reset" class="btn ghost" style="margin-top:10px"></button></div>
  </section>
  <section id="card" class="pnl" aria-live="polite">
   <img id="cimg" alt="" hidden>
   <h3 id="cname"></h3><div class="bg" id="cbg"></div>
   <p id="cdesc"></p>
+  <div id="dyk" hidden><b id="dykt"></b><span id="dykx"></span></div>
   <a id="ccred" target="_blank" rel="noopener" hidden></a>
   <div class="row"><button class="btn" id="cfly"></button><button class="btn ghost" id="cclose"></button></div>
  </section>
@@ -146,8 +164,9 @@ body.clean #nav{display:grid!important}
 (async () => {
 const $ = (id) => document.getElementById(id);
 let OSM = null;
-let DEM = null, PHOTOS = {};
+let DEM = null, PHOTOS = {}, SIGHTS = [];
 await Promise.all([
+ fetch('poi.json').then(r => r.ok ? r.json() : []).then(j => { SIGHTS = j || []; }).catch(() => {}),
  fetch('photos/credits.json').then(r => r.ok ? r.json() : {}).then(j => { PHOTOS = j || {}; }).catch(() => {}),
  fetch('osm-rodopi.json').then(r => r.ok ? r.json() : null).then(j => { OSM = j; }).catch(() => {}),
  fetch('dem.json').then(r => r.ok ? r.json() : null).then(j => { DEM = j; }).catch(() => {})
@@ -158,11 +177,11 @@ if (!window.THREE || !THREE.MapControls) { $('load').textContent = 'The 3D libra
 const riverZ = (x) => -105 + 12 * Math.sin(x / 90) + 6 * Math.sin(x / 37);
 const LANGS = ['en','bg','cs','sk','de'];
 const TXT = {
- en: { col:'Collapse diary', hide:'Hide diary', clean:'Hide panels for free flight', photo:'Photo', title:'Rodopi 3D', tag:'Fly over Rodopi municipality and the Rhodope foothills and collect 31 places in your diary.', hint:'Drag = pan · right button / two fingers = rotate · wheel = zoom. Villages from real data © OpenStreetMap contributors (ODbL), terrain Copernicus DEM via Open-Meteo; Plovdiv simplified.', diary:'Travel diary', rank:'Rank', reset:'Clear diary', fly:'Fly here', close:'Close', time:'Time', season:'Season', weather:'Weather', seasons:['Spring','Summer','Autumn','Winter'], wx:['Clear','Cloudy','Fog','Rain','Snow'], found:'Discovered', load:'Loading landscape…', dbtn:'Diary', ranks:['Tourist','Day-tripper','Explorer','Rhodope expert','Guardian of Trimontium','Rhodope legend'], fail:'The 3D library could not be loaded. Try reloading the page.' },
- bg: { col:'Свий дневника', hide:'Скрий дневника', clean:'Скрий панелите за свободен полет', photo:'Снимка', title:'Родопи 3D', tag:'Прелети над община Родопи и подножието на Родопите и събери 31 места в дневника си.', hint:'Влачене = преместване · десен бутон / два пръста = завъртане · колелце = мащаб. Селата по реални данни © сътрудници на OpenStreetMap (ODbL), релеф Copernicus DEM чрез Open-Meteo; Пловдив е опростен.', diary:'Дневник на пътуванията', rank:'Ранг', reset:'Изчисти дневника', fly:'Лети дотук', close:'Затвори', time:'Час', season:'Сезон', weather:'Време', seasons:['Пролет','Лято','Есен','Зима'], wx:['Ясно','Облачно','Мъгла','Дъжд','Сняг'], found:'Открито', load:'Зареждане на терена…', dbtn:'Дневник', ranks:['Турист','Излетник','Изследовател','Познавач на Родопите','Пазител на Тримонциум','Легенда на Родопите'], fail:'3D библиотеката не се зареди. Опитай да презаредиш страницата.' },
- cs: { col:'Sbalit deník', hide:'Skrýt deník', clean:'Skrýt panely pro volný let', photo:'Foto', title:'Rodopi 3D', tag:'Leť nad obcí Rodopi a podhůřím Rodop a sbírej 31 míst do deníku.', hint:'Táhni = posun · pravé tlačítko / dva prsty = otáčení · kolečko = přiblížení. Vesnice podle skutečných dat © přispěvatelé OpenStreetMap (ODbL), terén Copernicus DEM přes Open-Meteo; Plovdiv zjednodušený.', diary:'Deník výletů', rank:'Hodnost', reset:'Vymazat deník', fly:'Přeletět sem', close:'Zavřít', time:'Čas', season:'Období', weather:'Počasí', seasons:['Jaro','Léto','Podzim','Zima'], wx:['Jasno','Oblačno','Mlha','Déšť','Sníh'], found:'Objeveno', load:'Načítám krajinu…', dbtn:'Deník', ranks:['Turista','Výletník','Průzkumník','Znalec Rodop','Strážce Trimontia','Legenda Rodop'], fail:'Knihovnu 3D se nepodařilo načíst. Zkus stránku obnovit.' },
- sk: { col:'Zbaliť denník', hide:'Skryť denník', clean:'Skryť panely pre voľný let', photo:'Foto', title:'Rodopi 3D', tag:'Leť nad obcou Rodopi a podhorím Rodopov a zbieraj 31 miest do denníka.', hint:'Ťahaj = posun · pravé tlačidlo / dva prsty = otáčanie · koliesko = priblíženie. Dediny podľa skutočných dát © prispievatelia OpenStreetMap (ODbL), terén Copernicus DEM cez Open-Meteo; Plovdiv zjednodušený.', diary:'Denník výletov', rank:'Hodnosť', reset:'Vymazať denník', fly:'Preletieť sem', close:'Zavrieť', time:'Čas', season:'Obdobie', weather:'Počasie', seasons:['Jar','Leto','Jeseň','Zima'], wx:['Jasno','Oblačno','Hmla','Dážď','Sneh'], found:'Objavené', load:'Načítavam krajinu…', dbtn:'Denník', ranks:['Turista','Výletník','Prieskumník','Znalec Rodopov','Strážca Trimontia','Legenda Rodopov'], fail:'Knižnicu 3D sa nepodarilo načítať. Skús stránku obnoviť.' },
- de: { col:'Tagebuch einklappen', hide:'Tagebuch ausblenden', clean:'Panels für freien Flug ausblenden', photo:'Foto', title:'Rodopi 3D', tag:'Flieg über die Gemeinde Rodopi und die Ausläufer der Rhodopen und sammle 31 Orte in deinem Tagebuch.', hint:'Ziehen = verschieben · rechte Taste / zwei Finger = drehen · Mausrad = zoomen. Dörfer nach echten Daten © OpenStreetMap-Mitwirkende (ODbL), Gelände Copernicus DEM über Open-Meteo; Plowdiw vereinfacht.', diary:'Reisetagebuch', rank:'Rang', reset:'Tagebuch löschen', fly:'Hierher fliegen', close:'Schließen', time:'Zeit', season:'Jahreszeit', weather:'Wetter', seasons:['Frühling','Sommer','Herbst','Winter'], wx:['Klar','Bewölkt','Nebel','Regen','Schnee'], found:'Entdeckt', load:'Landschaft wird geladen…', dbtn:'Tagebuch', ranks:['Tourist','Ausflügler','Entdecker','Rhodopen-Kenner','Hüter von Trimontium','Legende der Rhodopen'], fail:'Die 3D-Bibliothek konnte nicht geladen werden. Lade die Seite neu.' }
+ en: { layers:'Points of interest', col:'Collapse diary', hide:'Hide diary', clean:'Hide panels for free flight', photo:'Photo', title:'Rodopi 3D', tag:'Fly over Rodopi municipality and the Rhodope foothills and collect {n} places in your diary.', hint:'Drag = pan · right button / two fingers = rotate · wheel = zoom. Villages from real data © OpenStreetMap contributors (ODbL), terrain from Terrain Tiles (Mapzen); Plovdiv simplified.', diary:'Travel diary', rank:'Rank', reset:'Clear diary', fly:'Fly here', close:'Close', time:'Time', season:'Season', weather:'Weather', seasons:['Spring','Summer','Autumn','Winter'], wx:['Clear','Cloudy','Fog','Rain','Snow'], found:'Discovered', load:'Loading landscape…', dbtn:'Diary', ranks:['Tourist','Day-tripper','Explorer','Rhodope expert','Guardian of Trimontium','Rhodope legend'], fail:'The 3D library could not be loaded. Try reloading the page.' },
+ bg: { layers:'Интересни места', col:'Свий дневника', hide:'Скрий дневника', clean:'Скрий панелите за свободен полет', photo:'Снимка', title:'Родопи 3D', tag:'Прелети над община Родопи и подножието на Родопите и събери {n} места в дневника си.', hint:'Влачене = преместване · десен бутон / два пръста = завъртане · колелце = мащаб. Селата по реални данни © сътрудници на OpenStreetMap (ODbL), релеф Terrain Tiles (Mapzen); Пловдив е опростен.', diary:'Дневник на пътуванията', rank:'Ранг', reset:'Изчисти дневника', fly:'Лети дотук', close:'Затвори', time:'Час', season:'Сезон', weather:'Време', seasons:['Пролет','Лято','Есен','Зима'], wx:['Ясно','Облачно','Мъгла','Дъжд','Сняг'], found:'Открито', load:'Зареждане на терена…', dbtn:'Дневник', ranks:['Турист','Излетник','Изследовател','Познавач на Родопите','Пазител на Тримонциум','Легенда на Родопите'], fail:'3D библиотеката не се зареди. Опитай да презаредиш страницата.' },
+ cs: { layers:'Zajímavá místa', col:'Sbalit deník', hide:'Skrýt deník', clean:'Skrýt panely pro volný let', photo:'Foto', title:'Rodopi 3D', tag:'Leť nad obcí Rodopi a podhůřím Rodop a sbírej {n} míst do deníku.', hint:'Táhni = posun · pravé tlačítko / dva prsty = otáčení · kolečko = přiblížení. Vesnice podle skutečných dat © přispěvatelé OpenStreetMap (ODbL), terén Terrain Tiles (Mapzen); Plovdiv zjednodušený.', diary:'Deník výletů', rank:'Hodnost', reset:'Vymazat deník', fly:'Přeletět sem', close:'Zavřít', time:'Čas', season:'Období', weather:'Počasí', seasons:['Jaro','Léto','Podzim','Zima'], wx:['Jasno','Oblačno','Mlha','Déšť','Sníh'], found:'Objeveno', load:'Načítám krajinu…', dbtn:'Deník', ranks:['Turista','Výletník','Průzkumník','Znalec Rodop','Strážce Trimontia','Legenda Rodop'], fail:'Knihovnu 3D se nepodařilo načíst. Zkus stránku obnovit.' },
+ sk: { layers:'Zaujímavé miesta', col:'Zbaliť denník', hide:'Skryť denník', clean:'Skryť panely pre voľný let', photo:'Foto', title:'Rodopi 3D', tag:'Leť nad obcou Rodopi a podhorím Rodopov a zbieraj {n} miest do denníka.', hint:'Ťahaj = posun · pravé tlačidlo / dva prsty = otáčanie · koliesko = priblíženie. Dediny podľa skutočných dát © prispievatelia OpenStreetMap (ODbL), terén Terrain Tiles (Mapzen); Plovdiv zjednodušený.', diary:'Denník výletov', rank:'Hodnosť', reset:'Vymazať denník', fly:'Preletieť sem', close:'Zavrieť', time:'Čas', season:'Obdobie', weather:'Počasie', seasons:['Jar','Leto','Jeseň','Zima'], wx:['Jasno','Oblačno','Hmla','Dážď','Sneh'], found:'Objavené', load:'Načítavam krajinu…', dbtn:'Denník', ranks:['Turista','Výletník','Prieskumník','Znalec Rodopov','Strážca Trimontia','Legenda Rodopov'], fail:'Knižnicu 3D sa nepodarilo načítať. Skús stránku obnoviť.' },
+ de: { layers:'Sehenswertes', col:'Tagebuch einklappen', hide:'Tagebuch ausblenden', clean:'Panels für freien Flug ausblenden', photo:'Foto', title:'Rodopi 3D', tag:'Flieg über die Gemeinde Rodopi und die Ausläufer der Rhodopen und sammle {n} Orte in deinem Tagebuch.', hint:'Ziehen = verschieben · rechte Taste / zwei Finger = drehen · Mausrad = zoomen. Dörfer nach echten Daten © OpenStreetMap-Mitwirkende (ODbL), Gelände Terrain Tiles (Mapzen); Plowdiw vereinfacht.', diary:'Reisetagebuch', rank:'Rang', reset:'Tagebuch löschen', fly:'Hierher fliegen', close:'Schließen', time:'Zeit', season:'Jahreszeit', weather:'Wetter', seasons:['Frühling','Sommer','Herbst','Winter'], wx:['Klar','Bewölkt','Nebel','Regen','Schnee'], found:'Entdeckt', load:'Landschaft wird geladen…', dbtn:'Tagebuch', ranks:['Tourist','Ausflügler','Entdecker','Rhodopen-Kenner','Hüter von Trimontium','Legende der Rhodopen'], fail:'Die 3D-Bibliothek konnte nicht geladen werden. Lade die Seite neu.' }
 };
 /* id, x, z, names [en,bg,cs,sk,de], descriptions [en,bg,cs,sk,de] */
 const POI = [
@@ -196,20 +215,84 @@ const POI = [
  [28,-1262,729,['Brestovitsa','Брестовица','Brestovica','Brestovica','Brestowiza'],['Large village west of Parvenets surrounded by vineyards; the St. Mina chapel is just outside.','Голямо село западно от Първенец сред лозя; край него е параклисът „Св. Мина“.','Velká vesnice západně od Parvence obklopená vinicemi; za ní stojí kaple sv. Miny.','Veľká dedina západne od Parvenca obklopená vinicami; za ňou stojí kaplnka sv. Miny.','Großes Dorf westlich von Parwenez inmitten von Weinbergen; am Rand die Kapelle Hl. Mina.']],
  [29,-28,848,['Belashtitsa','Белащица','Belaštica','Belaštica','Belaschtiza'],['Village at the foot of the Rhodopes south of Plovdiv, with the church of St. George the Victorious.','Село в подножието на Родопите южно от Пловдив, с църквата „Св. Георги Победоносец“.','Vesnice na úpatí Rodop jižně od Plovdivu s kostelem sv. Jiří Vítězného.','Dedina na úpätí Rodopov južne od Plovdivu s kostolom sv. Juraja Víťazného.','Dorf am Fuß der Rhodopen südlich von Plowdiw mit der Kirche des Hl. Georg des Siegreichen.']],
  [30,144,976,['Brestnik','Брестник','Brestnik','Brestnik','Brestnik'],['Village south-east of Belashtitsa, where the plain meets the mountains.','Село югоизточно от Белащица, където низината среща планината.','Vesnice jihovýchodně od Belaštice, kde se nížina potkává s horami.','Dedina juhovýchodne od Belaštice, kde sa nížina stretáva s horami.','Dorf südöstlich von Belaschtiza, wo die Ebene auf die Berge trifft.']],
- [31,-1061,1551,['Boykovo','Бойково','Bojkovo','Bojkovo','Boikowo'],['Mountain village with the churches of St. Archangel Michael and St. Athanasius and several chapels.','Планинско село с църквите „Св. Архангел Михаил“ и „Св. Атанас“ и няколко параклиса.','Horská vesnice s kostely sv. Archanděla Michaela a sv. Atanáše a několika kaplemi.','Horská dedina s kostolmi sv. Archanjela Michala a sv. Atanáza a niekoľkými kaplnkami.','Bergdorf mit den Kirchen Hl. Erzengel Michael und Hl. Athanasius sowie mehreren Kapellen.']]
+ [31,-1061,1551,['Boykovo','Бойково','Bojkovo','Bojkovo','Boikowo'],['Mountain village with the churches of St. Archangel Michael and St. Athanasius and several chapels.','Планинско село с църквите „Св. Архангел Михаил“ и „Св. Атанас“ и няколко параклиса.','Horská vesnice s kostely sv. Archanděla Michaela a sv. Atanáše a několika kaplemi.','Horská dedina s kostolmi sv. Archanjela Michala a sv. Atanáza a niekoľkými kaplnkami.','Bergdorf mit den Kirchen Hl. Erzengel Michael und Hl. Athanasius sowie mehreren Kapellen.']],
+ [32,50,712,['Branipole','Браниполе','Branipole','Branipole','Branipole'],['Village south of Plovdiv between Belashtitsa and Krumovo, at the edge of the plain.','Село южно от Пловдив между Белащица и Крумово, на края на низината.','Vesnice jižně od Plovdivu mezi Belašticí a Krumovem, na okraji nížiny.','Dedina južne od Plovdivu medzi Belašticou a Krumovom, na okraji nížiny.','Dorf südlich von Plowdiw zwischen Belaschtiza und Krumowo am Rand der Ebene.']],
+ [33,-604,1191,['Izvor','Извор','Izvor','Izvor','Iswor'],['Small village in the Rhodope foothills south of Parvenets.','Малко село в подножието на Родопите южно от Първенец.','Malá vesnice v podhůří Rodop jižně od Parvence.','Malá dedina v podhorí Rodopov južne od Parvenca.','Kleines Dorf in den Ausläufern der Rhodopen südlich von Parwenez.']],
+ [34,-1215,107,['Kadievo','Кадиево','Kadijevo','Kadijevo','Kadiewo'],['Village in the plain west of Plovdiv, surrounded by fields.','Село в низината западно от Пловдив, сред полета.','Vesnice v nížině západně od Plovdivu, obklopená poli.','Dedina v nížine západne od Plovdivu, obklopená poliami.','Dorf in der Ebene westlich von Plowdiw, umgeben von Feldern.']],
+ [35,586,611,['Krumovo','Крумово','Krumovo','Krumovo','Krumowo'],['Village south-east of Plovdiv, next to Plovdiv Airport.','Село югоизточно от Пловдив, до летище Пловдив.','Vesnice jihovýchodně od Plovdivu, vedle letiště Plovdiv.','Dedina juhovýchodne od Plovdivu, vedľa letiska Plovdiv.','Dorf südöstlich von Plowdiw neben dem Flughafen Plowdiw.']],
+ [36,-1346,2597,['Lilkovo','Лилково','Lilkovo','Lilkovo','Lilkowo'],['The southernmost village of the municipality, high in the Rhodopes.','Най-южното село на общината, високо в Родопите.','Nejjižnější vesnice obce, vysoko v Rodopech.','Najjužnejšia dedina obce, vysoko v Rodopoch.','Das südlichste Dorf der Gemeinde, hoch in den Rhodopen.']],
+ [37,-919,-69,['Orizari','Оризари','Orizari','Orizari','Orisari'],['Village west of Plovdiv; its name recalls the rice fields once grown here.','Село западно от Пловдив; името му напомня за оризищата, отглеждани тук.','Vesnice západně od Plovdivu; její jméno připomíná zdejší rýžová pole.','Dedina západne od Plovdivu; jej meno pripomína tunajšie ryžové polia.','Dorf westlich von Plowdiw; der Name erinnert an die früheren Reisfelder.']],
+ [38,-1094,2408,['Sitovo','Ситово','Sitovo','Sitovo','Sitowo'],['Rhodope village known for the Sitovo inscription and a nearby waterfall.','Родопско село, известно със Ситовския надпис и водопад наблизо.','Rodopská vesnice známá Sitovským nápisem a blízkým vodopádem.','Rodopská dedina známa Sitovským nápisom a blízkym vodopádom.','Rhodopendorf, bekannt für die Inschrift von Sitowo und einen Wasserfall in der Nähe.']],
+ [39,-1744,1592,['Skobelevo','Скобелево','Skobelevo','Skobelevo','Skobelewo'],['Mountain village in the western part of the municipality.','Планинско село в западната част на общината.','Horská vesnice v západní části obce.','Horská dedina v západnej časti obce.','Bergdorf im Westen der Gemeinde.']],
+ [40,-1474,-454,['Tsalapitsa','Цалапица','Calapica','Calapica','Zalapiza'],['One of the largest villages of the municipality, west of Plovdiv near the Maritsa.','Едно от най-големите села в общината, западно от Пловдив край Марица.','Jedna z největších vesnic obce, západně od Plovdivu u Marice.','Jedna z najväčších dedín obce, západne od Plovdivu pri Marici.','Eines der größten Dörfer der Gemeinde, westlich von Plowdiw an der Maritsa.']],
+ [41,-1813,2104,['Churen','Чурен','Čuren','Čuren','Tschuren'],['Mountain village in the western Rhodopes, below the Varhovrah hut.','Планинско село в западните Родопи, под хижа „Върховръх“.','Horská vesnice v západních Rodopech, pod chatou Varhovrah.','Horská dedina v západných Rodopoch, pod chatou Varhovrah.','Bergdorf in den westlichen Rhodopen unterhalb der Hütte Warhowrah.']],
+ [42,820,358,['Yagodovo','Ягодово','Jagodovo','Jagodovo','Jagodowo'],['Village east of Plovdiv, on the plain towards Asenovgrad.','Село източно от Пловдив, в низината към Асеновград.','Vesnice východně od Plovdivu, v nížině směrem k Asenovgradu.','Dedina východne od Plovdivu, v nížine smerom k Asenovgradu.','Dorf östlich von Plowdiw in der Ebene Richtung Assenowgrad.']],
+ [43,-912,294,['Zlatitrap','Златитрап','Zlatitrap','Zlatitrap','Slatitrap'],['Village in the fields west of Plovdiv.','Село сред полетата западно от Пловдив.','Vesnice mezi poli západně od Plovdivu.','Dedina medzi poliami západne od Plovdivu.','Dorf zwischen den Feldern westlich von Plowdiw.']],
+ [44,-1871,1116,['Ustina','Устина','Ustina','Ustina','Ustina'],['Village at the foot of the Rhodopes with the Ustina fortress and waterfall nearby.','Село в подножието на Родопите, до крепостта Устина и водопад.','Vesnice na úpatí Rodop s pevností Ustina a vodopádem nedaleko.','Dedina na úpätí Rodopov s pevnosťou Ustina a vodopádom neďaleko.','Dorf am Fuß der Rhodopen mit der Festung Ustina und einem Wasserfall in der Nähe.']],
+ [45,-1155,2131,['Sitovo Waterfall','Ситовски водопад','Sitovský vodopád','Sitovský vodopád','Wasserfall von Sitowo'],['Waterfall in the forests above Sitovo.','Водопад в горите над Ситово.','Vodopád v lesích nad Sitovem.','Vodopád v lesoch nad Sitovom.','Wasserfall in den Wäldern oberhalb von Sitowo.']],
+ [46,-1871,1226,['Ustina Waterfall','Устински водопад','Ustinský vodopád','Ustinský vodopád','Wasserfall von Ustina'],['Waterfall in the gorge above the village of Ustina.','Водопад в дерето над село Устина.','Vodopád v soutěsce nad vesnicí Ustina.','Vodopád v rokline nad dedinou Ustina.','Wasserfall in der Schlucht oberhalb von Ustina.']],
+ [47,-1123,2213,['Shtutgrad','Щутград','Štutgrad','Štutgrad','Schtutgrad'],['Remains of a Thracian fortress near Sitovo.','Останки от тракийска крепост край Ситово.','Pozůstatky thrácké pevnosti u Sitova.','Pozostatky tráckej pevnosti pri Sitove.','Reste einer thrakischen Festung bei Sitowo.']],
+ [48,-1695,1457,['Momino Kale','Момино кале','Momino kale','Momino kale','Momino Kale'],['Ruins of a Thracian fortress on a rocky hill in the western Rhodopes.','Руини на тракийска крепост на скалист хълм в западните Родопи.','Zbytky thrácké pevnosti na skalnatém kopci v západních Rodopech.','Zvyšky tráckej pevnosti na skalnatom kopci v západných Rodopoch.','Ruinen einer thrakischen Festung auf einem Felshügel in den westlichen Rhodopen.']],
+ [49,-779,1240,['Gradets Fortress','Крепост „Градец“','Pevnost Gradec','Pevnosť Gradec','Festung Gradez'],['Ruins of an old fortress in the hills south of Hrabrino.','Руини на стара крепост в хълмовете южно от Храбрино.','Zbytky staré pevnosti v kopcích jižně od Hrabrina.','Zvyšky starej pevnosti v kopcoch južne od Hrabrina.','Ruinen einer alten Festung in den Hügeln südlich von Hrabrino.']],
+ [50,-1840,1179,['Ustina Fortress','Крепост „Устина“','Pevnost Ustina','Pevnosť Ustina','Festung Ustina'],['Ruins of a fortress guarding the valley above Ustina.','Руини на крепост, пазила долината над Устина.','Zbytky pevnosti, která střežila údolí nad Ustinou.','Zvyšky pevnosti, ktorá strážila údolie nad Ustinou.','Ruinen einer Festung, die das Tal oberhalb von Ustina bewachte.']],
+ [51,-737,1789,['Dakeritsa Rocks','Скали „Дакерица“','Skály Dakerica','Skaly Dakerica','Felsen Dakeriza'],['Rock formation with a viewpoint near Dedovo.','Скални образувания с гледка край Дедово.','Skalní útvar s vyhlídkou u Dedova.','Skalný útvar s vyhliadkou pri Dedove.','Felsformation mit Aussichtspunkt bei Dedowo.']],
+ [52,-706,2607,['Garvanitsa Cave','Пещера „Гарваница“','Jeskyně Garvanica','Jaskyňa Garvanica','Höhle Garwaniza'],['Cave in the forests deep in the Rhodopes.','Пещера в горите дълбоко в Родопите.','Jeskyně v lesích hluboko v Rodopech.','Jaskyňa v lesoch hlboko v Rodopoch.','Höhle in den Wäldern tief in den Rhodopen.']],
+ [53,-1691,1943,['Varhovrah Hut','Хижа „Върховръх“','Chata Varhovrah','Chata Varhovrah','Hütte Warhowrah'],['Mountain hut in the Rhodopes, a base for hiking.','Планинска хижа в Родопите, база за преходи.','Horská chata v Rodopech, výchozí bod pro túry.','Horská chata v Rodopoch, východisko pre túry.','Berghütte in den Rhodopen, Ausgangspunkt für Wanderungen.']]
 ].map(([id,x,z,names,descs]) => ({ id, x, z: z === null ? riverZ(x) : z, names, descs }));
 
 const NP = POI.length;
+/* "Did you know?" facts: diary places by id, points of interest by category; [en,bg,cs,sk,de] */
+const DYK = ['Did you know…?','А знаете ли…?','Věděli jste…?','Vedeli ste…?','Wussten Sie…?'];
+const FACTS = {
+ 1: ['Plovdiv is one of the oldest continuously inhabited cities in Europe – people already lived on Nebet Tepe about 6,000 years ago.','Пловдив е един от най-старите непрекъснато обитавани градове в Европа – на Небет тепе е имало живот още преди около 6000 години.','Plovdiv patří k nejstarším nepřetržitě obývaným městům Evropy – na Nebet tepe žili lidé už asi před 6000 lety.','Plovdiv patrí k najstarším nepretržite obývaným mestám Európy – na Nebet tepe žili ľudia už asi pred 6000 rokmi.','Plowdiw ist eine der ältesten durchgehend bewohnten Städte Europas – auf dem Nebet Tepe lebten schon vor etwa 6000 Jahren Menschen.'],
+ 2: ['The theatre lay hidden underground until a landslide in the late 1960s revealed it.','Театърът е бил скрит под земята, докато свлачище в края на 60-те години не го разкрива.','Divadlo bylo ukryté pod zemí, dokud ho koncem 60. let neodkryl sesuv půdy.','Divadlo bolo ukryté pod zemou, kým ho koncom 60. rokov neodkryl zosuv pôdy.','Das Theater lag verborgen unter der Erde, bis es Ende der 1960er-Jahre ein Erdrutsch freilegte.'],
+ 3: ['In 2019 Plovdiv was a European Capital of Culture.','През 2019 г. Пловдив беше Европейска столица на културата.','V roce 2019 byl Plovdiv Evropským hlavním městem kultury.','V roku 2019 bol Plovdiv Európskym hlavným mestom kultúry.','2019 war Plowdiw Kulturhauptstadt Europas.'],
+ 4: ['Kapana means "the trap" – its tangle of narrow streets made it easy to get lost.','Капана означава „капанът“ – в лабиринта от тесни улички лесно се губиш.','Kapana znamená „past“ – ve spleti úzkých uliček se snadno zabloudí.','Kapana znamená „pasca“ – v spleti úzkych uličiek sa ľahko zablúdi.','Kapana bedeutet „die Falle“ – im Gewirr der engen Gassen verirrt man sich leicht.'],
+ 5: ['The Roman stadium could hold about 30,000 spectators; most of it still lies under the Main Street.','Римският стадион е побирал около 30 000 зрители; по-голямата част от него още е под Главната.','Římský stadion pojal asi 30 000 diváků; většina z něj dodnes leží pod hlavní ulicí.','Rímsky štadión pojal asi 30 000 divákov; väčšina z neho dodnes leží pod hlavnou ulicou.','Das römische Stadion fasste rund 30.000 Zuschauer; der größte Teil liegt noch unter der Hauptstraße.'],
+ 6: ['The Main Street is often called one of the longest pedestrian streets in Europe.','Главната често е наричана една от най-дългите пешеходни улици в Европа.','Hlavní ulice bývá označována za jednu z nejdelších pěších zón v Evropě.','Hlavná ulica býva označovaná za jednu z najdlhších peších zón v Európe.','Die Hauptstraße gilt als eine der längsten Fußgängerzonen Europas.'],
+ 8: ['Philippopolis, the ancient name of Plovdiv, comes from Philip II of Macedon, father of Alexander the Great.','Филипопол, античното име на Пловдив, идва от Филип II Македонски, бащата на Александър Велики.','Philippopolis, starověké jméno Plovdivu, pochází od Filipa II. Makedonského, otce Alexandra Velikého.','Philippopolis, staroveké meno Plovdivu, pochádza od Filipa II. Macedónskeho, otca Alexandra Veľkého.','Philippopolis, der antike Name Plowdiws, geht auf Philipp II. von Makedonien zurück, den Vater Alexanders des Großen.'],
+ 10: ['The Alyosha statue is about 11 metres tall and was unveiled in 1957.','Статуята Альоша е висока около 11 метра и е открита през 1957 г.','Socha Aljoši je vysoká asi 11 metrů a byla odhalena v roce 1957.','Socha Aľošu je vysoká asi 11 metrov a bola odhalená v roku 1957.','Die Aljoscha-Statue ist etwa 11 Meter hoch und wurde 1957 enthüllt.'],
+ 11: ['Plovdiv is called the city of seven hills – but one of them, Markovo Tepe, was quarried away.','Пловдив е наричан градът на седемте хълма – но един от тях, Марково тепе, е изчезнал заради кариера.','Plovdivu se říká město sedmi kopců – jeden z nich, Markovo tepe, však zmizel v lomu.','Plovdivu sa hovorí mesto siedmich kopcov – jeden z nich, Markovo tepe, však zmizol v lome.','Plowdiw heißt Stadt der sieben Hügel – doch einer davon, Markowo Tepe, wurde abgetragen.'],
+ 13: ['The Plovdiv Fair dates back to 1892 and is one of the oldest fairs in the Balkans.','Пловдивският панаир датира от 1892 г. и е сред най-старите на Балканите.','Plovdivský veletrh sahá do roku 1892 a patří k nejstarším na Balkáně.','Plovdivský veľtrh siaha do roku 1892 a patrí k najstarším na Balkáne.','Die Messe Plowdiw geht auf 1892 zurück und gehört zu den ältesten auf dem Balkan.'],
+ 14: ['The rowing canal is more than two kilometres long.','Гребният канал е дълъг над два километра.','Veslařský kanál je dlouhý přes dva kilometry.','Veslársky kanál je dlhý vyše dvoch kilometrov.','Der Ruderkanal ist über zwei Kilometer lang.'],
+ 21: ['Parvenets was once called Ferdinandovo.','Първенец някога се е наричал Фердинандово.','Parvenec se kdysi jmenoval Ferdinandovo.','Parvenec sa kedysi volal Ferdinandovo.','Parwenez hieß früher Ferdinandowo.'],
+ 35: ['Plovdiv Airport lies right next to Krumovo.','Летище Пловдив се намира точно до Крумово.','Letiště Plovdiv leží hned vedle Krumova.','Letisko Plovdiv leží hneď vedľa Krumova.','Der Flughafen Plowdiw liegt direkt neben Krumowo.'],
+ 37: ['Orizari means "rice growers" – rice used to be grown in the plain around Plovdiv.','Оризари означава „оризари“ – в низината около Пловдив някога се е отглеждал ориз.','Orizari znamená „pěstitelé rýže“ – v nížině kolem Plovdivu se kdysi pěstovala rýže.','Orizari znamená „pestovatelia ryže“ – v nížine okolo Plovdivu sa kedysi pestovala ryža.','Orisari bedeutet „Reisbauern“ – in der Ebene um Plowdiw wurde früher Reis angebaut.'],
+ 38: ['The Sitovo inscription, carved into a rock near the village and found in 1928, has never been deciphered.','Ситовският надпис, издълбан в скала край селото и открит през 1928 г., и до днес не е разчетен.','Sitovský nápis, vytesaný do skály u vesnice a nalezený v roce 1928, nebyl dodnes rozluštěn.','Sitovský nápis, vytesaný do skaly pri dedine a nájdený v roku 1928, nebol dodnes rozlúštený.','Die Inschrift von Sitowo, 1928 in einem Felsen beim Dorf entdeckt, ist bis heute nicht entziffert.']
+};
+const CFACTS = {
+ wf: ['Rhodope waterfalls are at their most impressive in spring, when the snow melts.','Родопските водопади са най-пълноводни през пролетта, когато се топи снегът.','Rodopské vodopády jsou nejmohutnější na jaře, kdy taje sníh.','Rodopské vodopády sú najmohutnejšie na jar, keď sa topí sneh.','Die Wasserfälle der Rhodopen sind im Frühling zur Schneeschmelze am eindrucksvollsten.'],
+ ru: ['The Thracians often built their fortresses on rocky, hard-to-reach peaks in the Rhodopes.','Траките често са строели крепостите си на скалисти, труднодостъпни върхове в Родопите.','Thrákové často stavěli své pevnosti na skalnatých, těžko přístupných vrcholech Rodop.','Trákovia často stavali svoje pevnosti na skalnatých, ťažko prístupných vrcholoch Rodopov.','Die Thraker errichteten ihre Festungen oft auf felsigen, schwer zugänglichen Gipfeln der Rhodopen.'],
+ ch: ['Many village churches in the region were built in the 19th century, during the Bulgarian National Revival.','Много селски църкви в региона са построени през XIX век, по време на Възраждането.','Mnoho vesnických kostelů v kraji vzniklo v 19. století, v době bulharského národního obrození.','Mnoho dedinských kostolov v kraji vzniklo v 19. storočí, v čase bulharského národného obrodenia.','Viele Dorfkirchen der Region entstanden im 19. Jahrhundert, zur Zeit der bulgarischen Wiedergeburt.'],
+ cc: ['The chitalishte is a uniquely Bulgarian community centre with a library, stage and courses – the first ones opened in 1856.','Читалището е уникална българска институция – с библиотека, сцена и курсове; първите са открити през 1856 г.','Čitalište je typicky bulharský kulturní dům s knihovnou, jevištěm a kurzy – první vznikly v roce 1856.','Čitalište je typicky bulharský kultúrny dom s knižnicou, javiskom a kurzami – prvé vznikli v roku 1856.','Das Tschitalischte ist ein typisch bulgarisches Kulturhaus mit Bibliothek, Bühne und Kursen – die ersten entstanden 1856.'],
+ th: ['Every village in Rodopi municipality has its own kmetstvo – a local mayor\'s office.','Всяко село в община Родопи има свое кметство.','Každá vesnice obce Rodopi má vlastní kmetstvo – místní starostenský úřad.','Každá dedina obce Rodopi má vlastné kmetstvo – miestny starostovský úrad.','Jedes Dorf der Gemeinde Rodopi hat sein eigenes Kmetstwo – ein örtliches Bürgermeisteramt.'],
+ mo: ['Many village monuments honour local people who fell in the wars of the early 20th century.','Много паметници в селата почитат местните хора, загинали във войните в началото на XX век.','Mnoho vesnických pomníků připomíná místní padlé ve válkách na počátku 20. století.','Mnoho dedinských pamätníkov pripomína miestnych padlých vo vojnách na začiatku 20. storočia.','Viele Dorfdenkmäler erinnern an Einheimische, die in den Kriegen des frühen 20. Jahrhunderts fielen.'],
+ vp: ['On clear days the view reaches across the Upper Thracian Plain all the way to the Balkan Mountains.','В ясни дни погледът стига през Горнотракийската низина чак до Стара планина.','Za jasných dnů je vidět přes Hornothráckou nížinu až na Staru planinu.','Za jasných dní je vidieť cez Hornotrácku nížinu až na Starú planinu.','An klaren Tagen reicht der Blick über die Oberthrakische Ebene bis zum Balkangebirge.'],
+ pk: ['The Rhodopes are among the oldest mountains on the Balkan Peninsula.','Родопите са сред най-старите планини на Балканския полуостров.','Rodopy patří k nejstarším pohořím Balkánského poloostrova.','Rodopy patria k najstarším pohoriam Balkánskeho polostrova.','Die Rhodopen gehören zu den ältesten Gebirgen der Balkanhalbinsel.'],
+ sp: ['Roadside fountains (cheshmi) often carry plaques naming the people who built them.','Чешмите край пътищата често имат плочи с имената на хората, които са ги изградили.','Studánky u cest (češmi) často nesou desky se jmény těch, kdo je postavili.','Studničky pri cestách (češmi) často nesú tabuľky s menami tých, ktorí ich postavili.','Brunnen am Wegesrand (Tscheschmi) tragen oft Tafeln mit den Namen ihrer Erbauer.'],
+ cv: ['Thanks to their marble and limestone, the Rhodopes hide hundreds of caves.','Благодарение на мрамора и варовика Родопите крият стотици пещери.','Díky mramoru a vápenci skrývají Rodopy stovky jeskyní.','Vďaka mramoru a vápencu skrývajú Rodopy stovky jaskýň.','Dank Marmor und Kalkstein verbergen die Rhodopen Hunderte Höhlen.'],
+ hu: ['Bulgarian mountain huts (hizhi) offer simple beds and hot meals to hikers.','Българските хижи предлагат скромни легла и топла храна за туристите.','Bulharské horské chaty (chiži) nabízejí turistům jednoduchá lůžka a teplé jídlo.','Bulharské horské chaty (chiži) ponúkajú turistom jednoduché postele a teplé jedlo.','Bulgarische Berghütten (Chischi) bieten Wanderern einfache Betten und warmes Essen.'],
+ mu: ['Small local museums often keep traditional costumes, tools and crafts of the region.','Малките местни музеи често пазят носии, сечива и занаяти от региона.','Malá místní muzea často uchovávají kroje, nářadí a řemesla kraje.','Malé miestne múzeá často uchovávajú kroje, náradie a remeslá kraja.','Kleine Heimatmuseen bewahren oft Trachten, Werkzeuge und Handwerk der Region.'],
+ at: ['The Rhodopes are rich in legends – many rocks and springs have their own story.','Родопите са богати на легенди – много скали и извори имат своя история.','Rodopy jsou bohaté na pověsti – mnoho skal a pramenů má svůj příběh.','Rodopy sú bohaté na povesti – mnoho skál a prameňov má svoj príbeh.','Die Rhodopen sind reich an Sagen – viele Felsen und Quellen haben ihre eigene Geschichte.']
+};
+const PCAT = { 45:'wf', 46:'wf', 47:'ru', 48:'ru', 49:'ru', 50:'ru', 51:'vp', 52:'cv', 53:'hu' };
+
+const CATS = {"ch": ["Churches", "Църкви", "Kostely", "Kostoly", "Kirchen"], "th": ["Town halls", "Кметства", "Obecní úřady", "Obecné úrady", "Rathäuser"], "cc": ["Community centres", "Читалища", "Kulturní domy", "Kultúrne domy", "Kulturhäuser"], "mu": ["Museums", "Музеи", "Muzea", "Múzeá", "Museen"], "mo": ["Monuments", "Паметници", "Pomníky", "Pamätníky", "Denkmäler"], "ru": ["Ruins & fortresses", "Руини и крепости", "Zříceniny a pevnosti", "Zrúcaniny a pevnosti", "Ruinen & Festungen"], "wf": ["Waterfalls", "Водопади", "Vodopády", "Vodopády", "Wasserfälle"], "vp": ["Viewpoints", "Гледки", "Vyhlídky", "Vyhliadky", "Aussichtspunkte"], "cv": ["Caves", "Пещери", "Jeskyně", "Jaskyne", "Höhlen"], "hu": ["Huts", "Хижи", "Chaty", "Chaty", "Hütten"], "pk": ["Peaks", "Върхове", "Vrcholy", "Vrcholy", "Gipfel"], "sp": ["Springs", "Извори", "Prameny", "Pramene", "Quellen"], "at": ["Attractions", "Забележителности", "Zajímavosti", "Zaujímavosti", "Sehenswürdigkeiten"]};
+const CATC = { ch:'#8e44ad', th:'#d4a017', cc:'#2e86c1', mu:'#b9770e', mo:'#7f8c8d', ru:'#a04000', wf:'#1f9bd1', vp:'#16a085', cv:'#5d4037', hu:'#6d8b3a', pk:'#455a64', sp:'#29b6f6', at:'#c0392b' };
+const ICON = { ch:'<path d="M12 3v18M7 8h10"/>', th:'<path d="M6 21V4M6 4h11l-2 4 2 4H6"/>', cc:'<path d="M4 5h7v14H4zM13 5h7v14h-7z"/>', mu:'<path d="M3 21h18M5 21V10M10 21V10M14 21V10M19 21V10M2 10l10-6 10 6z"/>', mo:'<path d="M10 21l1-16h2l1 16zM7 21h10"/>', ru:'<path d="M3 21h18M5 21v-9h3v-3h3v6h3v-8h3v14"/>', wf:'<path d="M8 3v10M12 3v14M16 3v10M5 21c3-2 11-2 14 0"/>', vp:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', cv:'<path d="M3 20c0-9 4-15 9-15s9 6 9 15M9 20c0-4 1-7 3-7s3 3 3 7"/>', hu:'<path d="M3 12l9-8 9 8M6 10v10h12V10"/>', pk:'<path d="M2 20L9 7l4 6 2-3 7 10z"/>', sp:'<path d="M12 3c4 6 6 9 6 12a6 6 0 0 1-12 0c0-3 2-6 6-12z"/>', at:'<path d="M12 3l2.7 6 6.3.6-4.8 4.2 1.4 6.2L12 17l-5.6 3 1.4-6.2L3 9.6 9.3 9z"/>' };
+const icon = (c) => `<i class="ic" style="background:${CATC[c] || '#555'}"><svg viewBox="0 0 24 24">${ICON[c] || ICON.at}</svg></i>`;
 const GROUPS = [
  { ids: (i) => i <= 20, name: ['Plovdiv','Пловдив','Plovdiv','Plovdiv','Plowdiw'] },
- { ids: (i) => i > 20, name: ['Rodopi municipality','Община Родопи','Obec Rodopi','Obec Rodopi','Gemeinde Rodopi'] }
+ { ids: (i) => i > 20 && i <= 44, name: ['Rodopi municipality','Община Родопи','Obec Rodopi','Obec Rodopi','Gemeinde Rodopi'] },
+ { ids: (i) => i > 44, name: ['Nature & history','Природа и история','Příroda a historie','Príroda a história','Natur & Geschichte'] }
 ];
-const RANKS = [0, 2, 5, 10, 18, 31];
+const RANKS = [0, 3, 8, 18, 32, 53];
 const SEASONS = ['jaro','leto','podzim','zima'];
 const WEATHER = ['jasno','oblacno','mlha','dest','snih'];
 let st = { visited:{}, season:'leto', weather:'jasno', time:15, lang:'en' };
 try { Object.assign(st, JSON.parse(localStorage.getItem('rodopi3d') || localStorage.getItem('plovdiv3d') || '{}')); } catch(e) {}
 if (!LANGS.includes(st.lang)) st.lang = 'en';
+st.layers = Object.assign({ ch:1, th:1, cc:1, mu:1, mo:1, ru:1, wf:1, vp:1, cv:1, hu:1, pk:0, sp:0, at:1 }, st.layers || {});
 const TT = () => TXT[st.lang], LI = () => LANGS.indexOf(st.lang);
 POI.forEach(p => { Object.defineProperty(p, 'name', { get: () => p.names[LI()] }); Object.defineProperty(p, 'desc', { get: () => p.descs[LI()] }); });
 const save = () => { try { localStorage.setItem('rodopi3d', JSON.stringify(st)); } catch(e) {} };
@@ -230,7 +313,7 @@ function demH(x, z){
 }
 const MTN = (x, z, h) => DEM ? sm(40, 62, h) * sm(380, 560, z) : sm(MT0-30, MT0+80, z);
 function H(x,z){
- if (DEM && z > 260) { const w = sm(260, 420, z), p = w < 1 ? Hp(x, z) : 0; return p*(1-w) + (demH(x, z) + .25*nz(x, z))*w; }
+ if (DEM) { const w = Math.max(sm(260, 420, z), sm(430, 650, Math.hypot(x, z*1.15))); if (w > 0) { const p = w < 1 ? Hp(x, z) : 0; return p*(1-w) + (demH(x, z) + .25*nz(x, z))*w; } }
  return Hp(x, z);
 }
 function Hp(x,z){
@@ -259,16 +342,16 @@ let PR = Math.min(1.5, devicePixelRatio);
 renderer.setPixelRatio(PR);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-const camera = new THREE.PerspectiveCamera(50, 1, 1, 3200);
+const camera = new THREE.PerspectiveCamera(50, 1, 1, 4200);
 camera.position.set(-500, 250, 500);
 const controls = new THREE.MapControls(camera, renderer.domElement);
 controls.target.set(-720, 30, 830);
 controls.enableDamping = true; controls.dampingFactor = .08;
-controls.maxPolarAngle = 1.42; controls.minDistance = 12; controls.maxDistance = 1800;
+controls.maxPolarAngle = 1.42; controls.minDistance = 12; controls.maxDistance = 2600;
 controls.screenSpacePanning = false;
 
-const tg = new THREE.PlaneGeometry(2020, 2160, 337, 360);
-tg.rotateX(-Math.PI/2); tg.translate(-440, 0, 720);
+const tg = new THREE.PlaneGeometry(2780, 3140, 347, 392);
+tg.rotateX(-Math.PI/2); tg.translate(-510, 0, 1090);
 const tp = tg.attributes.position;
 for (let i = 0; i < tp.count; i++) tp.setY(i, H(tp.getX(i), tp.getZ(i)));
 tg.computeVertexNormals();
@@ -276,8 +359,8 @@ tg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(tp.count*3),
 const terrain = new THREE.Mesh(tg, new THREE.MeshLambertMaterial({ vertexColors: true }));
 terrain.receiveShadow = true; scene.add(terrain);
 
-const water = new THREE.Mesh(new THREE.PlaneGeometry(2020, 2160), new THREE.MeshPhongMaterial({ color: '#4f86b0', shininess: 80, transparent: true, opacity: .92 }));
-water.rotation.x = -Math.PI/2; water.position.set(-440, -.7, 720); scene.add(water);
+const water = new THREE.Mesh(new THREE.PlaneGeometry(2780, 3140), new THREE.MeshPhongMaterial({ color: '#4f86b0', shininess: 80, transparent: true, opacity: .92 }));
+water.rotation.x = -Math.PI/2; water.position.set(-510, -.7, 1090); scene.add(water);
 
 /* ---------- city ---------- */
 const rnd = (() => { let s = 7; return () => (s = (s*16807) % 2147483647) / 2147483647; })();
@@ -432,6 +515,8 @@ if (OSM) {
   const b = [x, z, h, w, d, ht, col, rot, tag];
   B.push(b); if (tag === 'r' || tag === 'rc' || (tag === 'rs' && rnd() < .5)) R.push(b);
  });
+ /* town halls and community centres: highlight the real building */
+ SIGHTS.forEach(([sx, sz, c]) => { if (c !== 'th' && c !== 'cc') return; let best = null, bd = 6; for (const b of B) { if (!b[8] || b[8][0] !== 'r') continue; const d = Math.hypot(b[0]-sx, b[1]-sz); if (d < bd) { bd = d; best = b; } } if (best) { best[6] = c === 'th' ? '#f0c060' : '#9cc4ea'; if (best[5] < .6) best[5] = .74; } });
  /* garden trees around houses */
  OSM.b.forEach(([x, z, w, d]) => { if (w*d > 3) return; for (let k = 0; k < 2; k++) { if (rnd() < .45) continue; const a = rnd()*6.28, r = Math.max(w,d)/2 + .7 + rnd()*1.1, tx = x + Math.cos(a)*r, tz = z + Math.sin(a)*r; if (occB.has(ckB(tx,tz)) || onOR(tx,tz,.35)) continue; VT.push([tx, tz, H(tx,tz), .3 + rnd()*.18, rnd()*3|0]); } });
  /* vineyards, orchards, forest, greenhouses inside land-use polygons */
@@ -592,8 +677,8 @@ scene.add(new THREE.Points(lampG, lampM));
 
 /* trees */
 const T = [];
-for (let i = 0; i < 42000 && T.length < 6500; i++) {
- const x = -1440 + rnd()*2000, z = -340 + rnd()*2130, h = H(x,z), dr = Math.abs(z - riverZ(x)), sd = strD(x,z), vd = Math.min(...VIL.map(v => Math.hypot(x-v[0], z-v[1]) - v[2]));
+for (let i = 0; i < 70000 && T.length < 9500; i++) {
+ const x = -1900 + rnd()*2770, z = -480 + rnd()*3130, h = H(x,z), dr = Math.abs(z - riverZ(x)), sd = strD(x,z), vd = Math.min(...VIL.map(v => Math.hypot(x-v[0], z-v[1]) - v[2]));
  let ok = false;
  const mt = MTN(x,z,h) > .5;
  if (mt) ok = rnd() < .45 && h < 190 && !VCORE.has(vck(x,z));
@@ -689,6 +774,22 @@ for (let k = 0; k < 4; k++) lm(new THREE.CylinderGeometry(.16,.16,1.1,8).transla
   lm(new THREE.BoxGeometry(tw, th, tw).translate(-L/2 + tw/2, th/2, 0), '#f3eee4', x, z, 0, ang);
   lm(new THREE.SphereGeometry(tw*.55, 12, 8, 0, Math.PI*2, 0, Math.PI/2).translate(-L/2 + tw/2, th, 0), '#8aa07a', x, z, 0, ang);
   lm(new THREE.BoxGeometry(.04, .35, .04).translate(-L/2 + tw/2, th + tw*.55 + .15, 0), '#d4af37', x, z, 0, ang); });
+/* sights in 3D: ruins, monuments, waterfalls */
+{
+ const RU = [], MO = [], WF = [];
+ SIGHTS.forEach(([x, z, c]) => { if (c === 'ru') RU.push([x, z]); else if (c === 'mo') MO.push([x, z]); else if (c === 'wf') WF.push([x, z]); });
+ const ruG = merge([[new THREE.BoxGeometry(2.2,.9,.45).translate(0,.45,-1), '#b3a68e'], [new THREE.BoxGeometry(.45,1.4,2.2).translate(-1,.7,0), '#a89c84'], [new THREE.BoxGeometry(1.2,.5,.45).translate(.6,.25,1), '#b8ab93'], [new THREE.BoxGeometry(.6,1.9,.6).translate(-1,.95,-1), '#9e927b'], [new THREE.BoxGeometry(.5,.35,.5).translate(1.1,.17,-.2), '#a89c84']]);
+ const ruM = new THREE.InstancedMesh(ruG, new THREE.MeshLambertMaterial({ vertexColors: true }), Math.max(1, RU.length));
+ RU.forEach(([x, z], i) => { M.position.set(x, H(x, z) - .1, z); M.rotation.set(0, (x*7 + z*3) % 6.28, 0); M.scale.set(1.3,1.3,1.3); M.updateMatrix(); ruM.setMatrixAt(i, M.matrix); });
+ ruM.count = RU.length;
+ const moG = merge([[new THREE.BoxGeometry(1.1,.35,1.1).translate(0,.17,0), '#c9c4b8'], [new THREE.CylinderGeometry(.18,.32,2.6,4).rotateY(Math.PI/4).translate(0,1.65,0), '#e6e1d6']]);
+ const moM = new THREE.InstancedMesh(moG, new THREE.MeshLambertMaterial({ vertexColors: true }), Math.max(1, MO.length));
+ MO.forEach(([x, z], i) => { M.position.set(x, H(x, z), z); M.rotation.set(0,0,0); M.scale.set(1,1,1); M.updateMatrix(); moM.setMatrixAt(i, M.matrix); });
+ moM.count = MO.length;
+ const wfMat = new THREE.MeshBasicMaterial({ color: '#dff1fb', transparent: true, opacity: .85, side: THREE.DoubleSide });
+ WF.forEach(([x, z]) => { const y = H(x, z); const pl = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 6), wfMat); pl.position.set(x, y + 3, z); pl.rotation.y = (x + z) % 3; scene.add(pl); const pool = new THREE.Mesh(new THREE.CircleGeometry(1.6, 14), new THREE.MeshLambertMaterial({ color: '#6fb0d8' })); pool.rotation.x = -Math.PI/2; pool.position.set(x, y + .15, z); scene.add(pool); });
+ ruM.castShadow = moM.castShadow = true; scene.add(ruM, moM);
+}
 /* Parvenetska reka ribbon */
 { const pos = [], idx = []; STR.forEach(([x,z], i) => { const n = STR[Math.min(i+1, STR.length-1)], q = STR[Math.max(i-1,0)], dx = n[0]-q[0], dz = n[1]-q[1], l = Math.hypot(dx,dz) || 1, w = OSM ? .45 + i/STR.length*.5 : 1.8 + i/STR.length*1.5; const y = H(x,z) + .12; pos.push(x - dz/l*w, y, z + dx/l*w, x + dz/l*w, y, z - dx/l*w); if (i) { const a = (i-1)*2; idx.push(a, a+1, a+2, a+1, a+3, a+2); } });
   const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); sg.setIndex(idx); sg.computeVertexNormals();
@@ -727,7 +828,7 @@ const NB = 45, birdM = new THREE.InstancedMesh(birdG, new THREE.MeshBasicMateria
 birdM.frustumCulled = false; scene.add(birdM);
 const birds = Array.from({ length: NB }, (_, i) => ({ f: FLOCKS[i % 3], a: rnd()*6.28, r: .6 + rnd()*.5, h: rnd()*6, sp: .25 + rnd()*.2 }));
 const clouds = new THREE.Group(), cMat = new THREE.MeshLambertMaterial({ color: '#ffffff', transparent: true, opacity: .9 });
-for (let k = 0; k < 34; k++) { const c = new THREE.Group(); for (let j = 0; j < 5; j++) { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(8 + rnd()*7, 1), cMat); m.position.set(j*9 - 18, rnd()*4, (rnd()-.5)*10); m.scale.y = .55; c.add(m); } c.position.set(-1450 + rnd()*2020, 220 + rnd()*60, -300 + rnd()*2100); c.userData.k = k; clouds.add(c); }
+for (let k = 0; k < 44; k++) { const c = new THREE.Group(); for (let j = 0; j < 5; j++) { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(8 + rnd()*7, 1), cMat); m.position.set(j*9 - 18, rnd()*4, (rnd()-.5)*10); m.scale.y = .55; c.add(m); } c.position.set(-1900 + rnd()*2780, 260 + rnd()*70, -480 + rnd()*3140); c.userData.k = k; clouds.add(c); }
 scene.add(clouds);
 
 /* precipitation */
@@ -792,7 +893,7 @@ function light(){
  const sky = NIGHT.clone().lerp(DAY, day).lerp(DUSK, Math.exp(-((elev/.13)**2)) * .65 * (1-ow));
  sky.lerp(GREY.clone().multiplyScalar(.25 + .75*day), ow*.85);
  scene.background = sky; scene.fog.color.copy(sky);
- const f = { jasno:[600,1900], oblacno:[400,1200], mlha:[25,230], dest:[140,620], snih:[110,520] }[st.weather];
+ const f = { jasno:[700,2700], oblacno:[450,1500], mlha:[25,230], dest:[140,620], snih:[110,520] }[st.weather];
  scene.fog.near = f[0]; scene.fog.far = f[1];
  sun.intensity = day * (1 - ow*.75) * 1.05;
  sun.color.set(elev < .25 ? '#ffc58f' : '#fff3dc');
@@ -818,15 +919,16 @@ const seg = (el, vals, labels, key, after) => {
 };
 function applyLang(){
  const t = TT(); document.documentElement.lang = st.lang; document.title = t.title;
- $('ttl').textContent = t.title; $('tag').textContent = t.tag; $('hint').textContent = t.hint;
+ $('ttl').textContent = t.title; $('tag').textContent = t.tag.replace('{n}', NP); $('hint').textContent = t.hint;
  $('dttl').textContent = t.diary; $('diary').setAttribute('aria-label', t.diary); $('rlab').textContent = t.rank; $('reset').textContent = t.reset;
  $('dcol').setAttribute('aria-label', t.col); $('dcol').title = t.col; $('dhide').setAttribute('aria-label', t.hide); $('dhide').title = t.hide; $('bclean').title = t.clean; $('bclean').setAttribute('aria-label', t.clean);
+ $('lttl').textContent = t.layers; renderLayers();
  $('cfly').textContent = t.fly; $('cclose').textContent = t.close; $('ltime').textContent = t.time; $('lseason').textContent = t.season; $('lweather').textContent = t.weather;
  seg($('season'), SEASONS, t.seasons, 'season', paint); seg($('weather'), WEATHER, t.wx, 'weather', paint);
  seg($('lang'), LANGS, LANGS.map(l => l.toUpperCase()), 'lang', applyLang);
  POI.forEach(p => { if (p.el) p.el.lastChild.textContent = p.name; });
  if (typeof renderDiary === 'function' && POI[0].el) renderDiary();
- if (cur) select(cur, false);
+ if (cur) { if (cur.sight) selectSight(cur.sight, false); else select(cur, false); }
 }
 $('time').value = st.time;
 $('time').oninput = (e) => { st.time = +e.target.value; save(); light(); };
@@ -853,21 +955,53 @@ if (st.dCol) { $('diary').classList.add('col'); $('dcol').setAttribute('aria-exp
 if (st.dHidden) document.body.classList.add('dh-off');
 if (st.clean) { document.body.classList.add('clean'); $('bclean').setAttribute('aria-pressed', true); }
 $('reset').onclick = () => { st.visited = {}; save(); renderDiary(); };
+/* points of interest layer */
+var SG = SIGHTS.filter(q => q[0] > -1900 && q[0] < 880 && q[1] > -480 && q[1] < 2660).map(([x, z, c, name, nameEn, ele]) => ({ x, z, c, name, nameEn, ele, y: 0, el: null }));
+SG.forEach(q => { q.y = H(q.x, q.z) + (q.c === 'wf' ? 7 : q.c === 'mo' ? 3.4 : 2.5); const b = document.createElement('button'); b.className = 'sg'; b.innerHTML = icon(q.c) + '<span></span>'; b.lastChild.textContent = q.name || ''; if (!q.name) b.lastChild.remove(); b.onclick = (e) => { e.stopPropagation(); selectSight(q, false); }; $('sights').appendChild(b); q.el = b; });
+function renderLayers(){
+ const box = $('lchips'); if (!box || !SG) return;
+ box.innerHTML = Object.keys(CATS).filter(c => SG.some(q => q.c === c)).map(c => `<button data-c="${c}" aria-pressed="${!!st.layers[c]}">${icon(c)}<span></span></button>`).join('');
+ [...box.querySelectorAll('button')].forEach(b => { b.lastChild.textContent = `${CATS[b.dataset.c][LI()]} (${SG.filter(q => q.c === b.dataset.c).length})`; b.onclick = () => { st.layers[b.dataset.c] = st.layers[b.dataset.c] ? 0 : 1; b.setAttribute('aria-pressed', !!st.layers[b.dataset.c]); save(); }; });
+}
+renderLayers();
+function showFact(f){ const d = $('dyk'); if (!f) { d.hidden = true; return; } $('dykt').textContent = DYK[LI()]; $('dykx').textContent = f[LI()]; d.hidden = false; }
+function selectSight(q, fly){
+ cur = { sight: q }; $('card').style.display = 'block';
+ $('cimg').hidden = true; $('ccred').hidden = true;
+ $('cname').textContent = q.name || CATS[q.c][LI()];
+ $('cbg').textContent = CATS[q.c][LI()] + (q.ele ? ` · ${q.ele} m` : '');
+ $('cdesc').textContent = q.nameEn && q.nameEn !== q.name ? q.nameEn : '';
+ showFact(CFACTS[q.c]);
+ if (fly) flyTo({ x: q.x, y: q.y, z: q.z, id: 0, sight: true });
+}
+let sgTick = 0;
+function sightsStep(){
+ if (++sgTick % 2) return;
+ const W = innerWidth, Hh = innerHeight, cp = camera.position;
+ for (const q of SG) {
+  const on = st.layers[q.c]; let vis = false;
+  if (on) { const dx = q.x - cp.x, dz = q.z - cp.z, dy = q.y - cp.y, d2 = dx*dx + dy*dy + dz*dz;
+   if (d2 < 420*420) { v.set(q.x, q.y, q.z).project(camera); vis = v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05;
+    if (vis) { const d = Math.sqrt(d2); q.el.style.transform = `translate(${(v.x*.5+.5)*W - 11}px, ${(-v.y*.5+.5)*Hh - 11}px)`; q.el.style.zIndex = String(900 - Math.round(d/2)); const lab = q.el.children[1]; if (lab) lab.style.display = d < 170 ? '' : 'none'; q.el.style.opacity = d > 300 ? .75 : 1; } } }
+  if (q.vis !== vis) { q.el.style.display = vis ? 'flex' : 'none'; q.vis = vis; }
+ }
+}
 function select(p, fly){
  cur = p; $('card').style.display = 'block';
  $('cname').textContent = p.name; $('cbg').textContent = st.lang === 'bg' ? p.names[0] : p.names[1]; $('cdesc').textContent = p.desc;
+ showFact(FACTS[p.id] || (PCAT[p.id] ? CFACTS[PCAT[p.id]] : null));
  const ph = PHOTOS[p.id], im = $('cimg'), cr = $('ccred');
  if (ph) { im.src = ph.f; im.alt = p.name; im.hidden = false; cr.textContent = `${TT().photo}: ${ph.a} · ${ph.l} · Wikimedia Commons`; cr.href = ph.u; cr.hidden = false; } else { im.hidden = true; cr.hidden = true; }
  if (fly) { $('diary').classList.remove('open'); flyTo(p); }
 }
-$('cfly').onclick = () => cur && flyTo(cur);
+$('cfly').onclick = () => { if (!cur) return; if (cur.sight) selectSight(cur.sight, true); else flyTo(cur); };
 $('cclose').onclick = () => { $('card').style.display = 'none'; };
 let flight = null;
 function flyTo(p){
  const to = new THREE.Vector3(p.x, p.y - 2, p.z);
- const dir = camera.position.clone().sub(controls.target).setLength(p.id >= 21 ? 55 : p.id === 14 || p.id === 15 ? 120 : 70);
+ const dir = camera.position.clone().sub(controls.target).setLength(p.sight ? 45 : p.id >= 21 ? 55 : p.id === 14 || p.id === 15 ? 120 : 70);
  dir.y = Math.max(dir.y, 30);
- flight = { t:0, ft: controls.target.clone(), fc: camera.position.clone(), tt: to, tc: to.clone().add(dir), p };
+ flight = { t:0, ft: controls.target.clone(), fc: camera.position.clone(), tt: to, tc: to.clone().add(dir), p: p.sight ? null : p };
 }
 let toastT;
 function collect(p){
@@ -938,8 +1072,8 @@ function frameBody(){
  }
  if (!flight) { navStep(dt); groundStep(dt); }
  qualityStep(dt);
- controls.target.x = Math.max(-1430, Math.min(560, controls.target.x));
- controls.target.z = Math.max(-330, Math.min(1780, controls.target.z));
+ controls.target.x = Math.max(-1890, Math.min(870, controls.target.x));
+ controls.target.z = Math.max(-470, Math.min(2650, controls.target.z));
  controls.update();
  const tgt = controls.target, dist = camera.position.distanceTo(tgt);
  for (const p of POI) if (!st.visited[p.id] && dist < 120 && Math.hypot(tgt.x-p.x, tgt.z-p.z) < 18) collect(p);
@@ -970,7 +1104,7 @@ function frameBody(){
   M.scale.set(.9 * (.35 + .65*Math.abs(Math.sin(et*7 + i))), 1, .9); M.updateMatrix(); birdM.setMatrixAt(i, M.matrix);
  });
  birdM.instanceMatrix.needsUpdate = true;
- clouds.children.forEach(c => { c.position.x += 3*dt; if (c.position.x > 580) c.position.x = -1460; });
+ clouds.children.forEach(c => { c.position.x += 3*dt; if (c.position.x > 900) c.position.x = -1920; });
  const W = innerWidth, Hh = innerHeight;
  for (const p of POI) {
   v.set(p.x, p.y, p.z); const d = v.distanceTo(camera.position); v.project(camera);
@@ -979,6 +1113,7 @@ function frameBody(){
   if (vis) { p.el.style.transform = `translate(${(v.x*.5+.5)*W - 10}px, ${(-v.y*.5+.5)*Hh - 38}px)`; p.el.style.opacity = d > 330 ? .7 : 1; p.el.style.zIndex = String(1000 - Math.round(d)); }
  }
  const near = dist < 380; [vrMesh, postMesh, fenMesh, gardMesh, poolMesh, balMesh, swMesh, dMesh, chMesh, unitMesh, parkM].forEach(m => { if (m) m.visible = near; });
+ sightsStep();
  renderer.render(scene, camera);
 }
 $('load').remove();

@@ -5,11 +5,12 @@ Jazyky: angličtina (predvolená), bulharčina, čeština, slovenčina, nemčina
 
 ## Funkcie
 - Lietanie nad krajinou (myš / dotyk): posun, otáčanie, priblíženie
-- Dediny podľa skutočných dát z OpenStreetMap: Parvenec, Markovo, Hrabrino, Dedovo, Brestovica, Belaštica, Brestnik, Bojkovo (6 600+ budov, ulice, rieky, vinice, sady, lesy, skleníky)
-- Skutočný reliéf Rodopov (Copernicus DEM cez Open-Meteo)
+- Všetky dediny obce Rodopi podľa skutočných dát z OpenStreetMap (≈8 000 budov, ulice, rieky, vinice, sady, lesy, skleníky)
+- Zaujímavé miesta z OSM (kostoly, kmetstvá, čitalištia, múzeá, pamätníky, ruiny a pevnosti, vodopády, vyhliadky, jaskyne, chaty, vrcholy, pramene) s filtrom a kartou „Vedeli ste…?“
+- Skutočný reliéf (mriežka 200 m z Terrain Tiles)
 - Plovdiv (zjednodušený): Marica, kopce, Staré mesto, antické divadlo, Kapana, Trakija…
 - Premávka, vtáky, mraky, čas dňa, ročné obdobia, počasie
-- Denník výletov – 31 miest s fotkami z Wikimedia Commons, hodnosti (uložené v localStorage)
+- Denník výletov – 53 miest v skupinách (Plovdiv, obec Rodopi, príroda a história), zbaliteľný a skryteľný, režim voľného letu; fotky z Wikimedia Commons
 
 ## Spustenie
 Cez web server (GitHub Pages alebo `python3 -m http.server`). Pri otvorení cez `file://` sa dáta nenačítajú a použije sa zjednodušený model.
@@ -17,10 +18,11 @@ Cez web server (GitHub Pages alebo `python3 -m http.server`). Pri otvorení cez 
 ## Súbory
 - `index.html` – celá aplikácia (three.js r128 z CDN)
 - `osm-rodopi.json` – dáta z OSM prevedené do súradníc mapy (1 jednotka = 10 m, stred = Centrálne námestie v Plovdive)
-- `dem.json` – výšková mriežka 300 m
+- `dem.json` – výšková mriežka 200 m
+- `poi.json` – zaujímavé miesta z OSM
 - `photos/` – náhľady fotiek, autori a licencie v `photos/credits.json`
 
 ## Zdroje a licencie
 - Mapové dáta © OpenStreetMap contributors, ODbL
-- Reliéf: Copernicus DEM GLO-90 (© DLR e.V. / ESA), cez Open-Meteo Elevation API
+- Reliéf: Terrain Tiles (Mapzen / AWS Open Data; zdroje SRTM, ETOPO1 a ďalšie)
 - Fotky: Wikimedia Commons, autori a licencie (CC BY, CC BY-SA, CC0, public domain) v `photos/credits.json` a v aplikácii pri každej fotke
