@@ -46,4 +46,5 @@ Serve the folder with any static server (for example `python3 -m http.server`) a
 - Map data © OpenStreetMap contributors, ODbL
 - Terrain: Terrain Tiles (Mapzen, AWS Open Data)
 - Photos: Wikimedia Commons, credits and licences in `photos/credits.json`
-- Music: recordings listed in `music/manifest.json` with author, licence and source (currently “Цалапишко криво хоро” by Gerganov, CC BY-SA 3.0, Wikimedia Commons). To add a real recording for a region, put the file in `music/` and add it to the manifest under the region key (`rod`, `thr`, `shop`, `pir`, `dob`, `nor`, `str`); regions without a recording use generated music.
+- Music: real recordings are streamed, unmodified, from the Free Music Archive: NY Bulgarian Women’s Choir “Yasna Voices”, live at the 2014 Golden Festival (WFMU), CC BY-NC-ND 3.0. Tracks, region mapping and source links are in `music/manifest.json`. A file placed in `music/` can be listed there too. If no recording can be played, the map falls back to generated music.
+- Detail tiles: `tools/make_tiles.py` cuts a Geofabrik OpenStreetMap extract of Bulgaria into 2.4 km tiles; `.github/workflows/deploy.yml` builds them and publishes the site to the `gh-pages` branch. Where pre-built tiles are missing the map asks public OpenStreetMap servers instead.

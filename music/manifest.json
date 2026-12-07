@@ -1,11 +1,74 @@
 {
+ "_note": "Recordings are streamed from the Free Music Archive (live at the 2014 Golden Festival, WFMU), unmodified. Region keys: rod, thr, shop, pir, dob, nor, str; \"all\" is used where a region has no recording of its own.",
  "thr": [
   {
-   "f": "thr-tsalapishko-krivo-horo.mp3",
-   "title": "Цалапишко криво хоро",
-   "author": "Gerganov",
-   "licence": "CC BY-SA 3.0",
-   "url": "https://commons.wikimedia.org/wiki/File:%D0%A6%D0%B0%D0%BB%D0%B0%D0%BF%D0%B8%D1%88%D0%BA%D0%BE_%D0%BA%D1%80%D0%B8%D0%B2%D0%BE_%D1%85%D0%BE%D1%80%D0%BE_-_%D1%81%D0%B8%D0%B3%D0%B1%D0%B5%D0%BA.ogg"
+   "f": "https://files.freemusicarchive.org/storage-freemusicarchive-org/music/WFMU/NY_Bulgarian_Womens_Choir_Yasna_Voices/Live_at_the_2014_Golden_Festival/NY_Bulgarian_Womens_Choir_Yasna_Voices_-_04_-_Poleguala_e_Tudora.mp3",
+   "title": "Poleguala e Tudora",
+   "author": "NY Bulgarian Women’s Choir “Yasna Voices”",
+   "licence": "CC BY-NC-ND 3.0",
+   "url": "https://freemusicarchive.org/music/NY_Bulgarian_Womens_Choir_Yasna_Voices/Live_at_the_2014_Golden_Festival_1352/Yasna_-_04_-_Poleguala_e_Tudora/"
+  }
+ ],
+ "shop": [
+  {
+   "f": "https://files.freemusicarchive.org/storage-freemusicarchive-org/music/WFMU/NY_Bulgarian_Womens_Choir_Yasna_Voices/Live_at_the_2014_Golden_Festival/NY_Bulgarian_Womens_Choir_Yasna_Voices_-_03_-_Dilmano_Dilbero.mp3",
+   "title": "Dilmano Dilbero",
+   "author": "NY Bulgarian Women’s Choir “Yasna Voices”",
+   "licence": "CC BY-NC-ND 3.0",
+   "url": "https://freemusicarchive.org/music/NY_Bulgarian_Womens_Choir_Yasna_Voices/Live_at_the_2014_Golden_Festival_1352/Yasna_-_03_-_Dilmano_Dilbero/"
+  },
+  {
+   "f": "https://files.freemusicarchive.org/storage-freemusicarchive-org/music/WFMU/NY_Bulgarian_Womens_Choir_Yasna_Voices/Live_at_the_2014_Golden_Festival/NY_Bulgarian_Womens_Choir_Yasna_Voices_-_08_-_Bve_Petruriki.mp3",
+   "title": "Bve Petruriki",
+   "author": "NY Bulgarian Women’s Choir “Yasna Voices”",
+   "licence": "CC BY-NC-ND 3.0",
+   "url": "https://freemusicarchive.org/music/NY_Bulgarian_Womens_Choir_Yasna_Voices/Live_at_the_2014_Golden_Festival_1352/Yasna_-_08_-_Bve_Petruiko/"
+  }
+ ],
+ "pir": [
+  {
+   "f": "https://files.freemusicarchive.org/storage-freemusicarchive-org/music/WFMU/NY_Bulgarian_Womens_Choir_Yasna_Voices/Live_at_the_2014_Golden_Festival/NY_Bulgarian_Womens_Choir_Yasna_Voices_-_09_-_Djore_Dos.mp3",
+   "title": "Djore Dos",
+   "author": "NY Bulgarian Women’s Choir “Yasna Voices”",
+   "licence": "CC BY-NC-ND 3.0",
+   "url": "https://freemusicarchive.org/music/NY_Bulgarian_Womens_Choir_Yasna_Voices/Live_at_the_2014_Golden_Festival_1352/Yasna_-_09_-_Djore_Dos/"
+  }
+ ],
+ "all": [
+  {
+   "f": "https://files.freemusicarchive.org/storage-freemusicarchive-org/music/WFMU/NY_Bulgarian_Womens_Choir_Yasna_Voices/Live_at_the_2014_Golden_Festival/NY_Bulgarian_Womens_Choir_Yasna_Voices_-_01_-_Yana_Ide.mp3",
+   "title": "Yana Ide",
+   "author": "NY Bulgarian Women’s Choir “Yasna Voices”",
+   "licence": "CC BY-NC-ND 3.0",
+   "url": "https://freemusicarchive.org/music/NY_Bulgarian_Womens_Choir_Yasna_Voices/Live_at_the_2014_Golden_Festival_1352/Yasna_-_01_-_Yana_Ide/"
+  },
+  {
+   "f": "https://files.freemusicarchive.org/storage-freemusicarchive-org/music/WFMU/NY_Bulgarian_Womens_Choir_Yasna_Voices/Live_at_the_2014_Golden_Festival/NY_Bulgarian_Womens_Choir_Yasna_Voices_-_02_-_Ima_Neme.mp3",
+   "title": "Ima Neme",
+   "author": "NY Bulgarian Women’s Choir “Yasna Voices”",
+   "licence": "CC BY-NC-ND 3.0",
+   "url": "https://freemusicarchive.org/music/NY_Bulgarian_Womens_Choir_Yasna_Voices/Live_at_the_2014_Golden_Festival_1352/Yasna_-_02_-_Ima_Neme/"
+  },
+  {
+   "f": "https://files.freemusicarchive.org/storage-freemusicarchive-org/music/WFMU/NY_Bulgarian_Womens_Choir_Yasna_Voices/Live_at_the_2014_Golden_Festival/NY_Bulgarian_Womens_Choir_Yasna_Voices_-_05_-_Malo_Selo.mp3",
+   "title": "Malo Selo",
+   "author": "NY Bulgarian Women’s Choir “Yasna Voices”",
+   "licence": "CC BY-NC-ND 3.0",
+   "url": "https://freemusicarchive.org/music/NY_Bulgarian_Womens_Choir_Yasna_Voices/Live_at_the_2014_Golden_Festival_1352/Yasna_-_05_-_Malo_Selo/"
+  },
+  {
+   "f": "https://files.freemusicarchive.org/storage-freemusicarchive-org/music/WFMU/NY_Bulgarian_Womens_Choir_Yasna_Voices/Live_at_the_2014_Golden_Festival/NY_Bulgarian_Womens_Choir_Yasna_Voices_-_06_-_Izgrela_e_Mesechinka.mp3",
+   "title": "Izgrela e Mesechinka",
+   "author": "NY Bulgarian Women’s Choir “Yasna Voices”",
+   "licence": "CC BY-NC-ND 3.0",
+   "url": "https://freemusicarchive.org/music/NY_Bulgarian_Womens_Choir_Yasna_Voices/Live_at_the_2014_Golden_Festival_1352/Yasna_-_06_-_Izgrela_e_Mesechinka/"
+  },
+  {
+   "f": "https://files.freemusicarchive.org/storage-freemusicarchive-org/music/WFMU/NY_Bulgarian_Womens_Choir_Yasna_Voices/Live_at_the_2014_Golden_Festival/NY_Bulgarian_Womens_Choir_Yasna_Voices_-_07_-_Tri_Bjulbjula.mp3",
+   "title": "Tri Bjulbjula",
+   "author": "NY Bulgarian Women’s Choir “Yasna Voices”",
+   "licence": "CC BY-NC-ND 3.0",
+   "url": "https://freemusicarchive.org/music/NY_Bulgarian_Womens_Choir_Yasna_Voices/Live_at_the_2014_Golden_Festival_1352/Yasna_-_07_-_Tri_Bjulbjula/"
   }
  ]
 }
