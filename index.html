@@ -44,6 +44,21 @@ body,button,input{font-family:'Nunito',ui-rounded,'SF Pro Rounded','Sofia Sans',
 .lbl.on .dot{background:#2f8f5a}
 .lbl.vil{background:none;border:0;box-shadow:none;color:#fff;font-size:18px;font-weight:900;padding:0;text-shadow:-1.5px -1.5px 0 #1d2b25,1.5px -1.5px 0 #1d2b25,-1.5px 1.5px 0 #1d2b25,1.5px 1.5px 0 #1d2b25,0 3px 4px rgba(0,0,0,.35)}
 .lbl.vil::after,.lbl.vil::before{display:none}
+#tools{flex-wrap:wrap;margin-top:6px}#tools button{font-size:13px;padding:4px 8px}
+#edu{left:14px;top:50%;transform:translateY(-50%);width:min(340px,calc(100% - 28px));max-height:calc(100% - 200px);overflow:auto;padding:14px 16px;z-index:12}
+#edu h3{margin:0 0 6px;font-weight:900}#edu .eh{margin:4px 0;color:var(--mut);font-size:13px}#edu .eq{margin:8px 0;font-size:15px;line-height:1.45}
+#edu .estat{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}#edu .estat span{font-size:11px;color:var(--mut);display:flex;flex-direction:column}#edu .estat b{font-size:16px;color:var(--ink)}
+#edu .prof{width:100%;height:auto;background:rgba(0,0,0,.2);border-radius:10px}#edu .prof text{fill:#f5f1e3;font-size:10px;font-weight:700}
+#edu .row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}#edu .row .btn{flex:1;min-height:38px;padding:6px 10px}
+#edu input,#edu textarea{width:100%;box-sizing:border-box;margin:4px 0;padding:7px 9px;border-radius:9px;border:2px solid #16291f;background:#fff4c9;color:#1d2b25;font:inherit;font-size:14px}
+#edu ol.lst{padding-left:20px;margin:6px 0}#edu ol.lst li{display:grid;grid-template-columns:1fr auto;gap:2px 6px;margin-bottom:6px}#edu ol.lst li input[data-k=a]{grid-column:1}#edu ol.lst li .ib{grid-row:1/3;grid-column:2}
+#edu .ll{list-style:none;padding:0;margin:4px 0}#edu .lnk{background:none;border:0;color:var(--ink);text-align:left;padding:4px 0;font-weight:700}
+#edu .bar{height:6px;background:rgba(255,255,255,.15);border-radius:4px;overflow:hidden}#edu .bar i{display:block;height:100%;background:#f4d35e}
+#edu .ok{color:#7be0a0;font-weight:800}#edu .bad{color:#ffb4a2;font-weight:800}
+#edu .dig{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:8px 0}#edu .dig button{aspect-ratio:1;border:2px solid #16291f;border-radius:7px;font-size:20px;padding:0}#edu .dig button:disabled{cursor:default}
+#edu #dfact{font-size:13px;min-height:2.6em}#edu .ord{padding-left:20px;margin:6px 0;font-size:14px}#edu .evs{display:flex;flex-direction:column;gap:6px}#edu .evs .btn{min-height:36px;text-align:left;font-size:13px}
+.lmark{position:absolute;left:0;top:0;display:none;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50% 50% 50% 0;transform-origin:center;background:#f4d35e;color:#1d2b25;border:2.5px solid #1d2b25;font-weight:900;font-size:13px;pointer-events:none}
+body.picking #gl{cursor:crosshair}
 .vtx{position:absolute;left:0;top:0;display:none;pointer-events:none;white-space:nowrap;color:#fff;font-weight:900;font-size:15px;text-shadow:-1.5px -1.5px 0 #1d2b25,1.5px -1.5px 0 #1d2b25,-1.5px 1.5px 0 #1d2b25,1.5px 1.5px 0 #1d2b25,0 3px 4px rgba(0,0,0,.35)}.vtx.big{font-size:20px}
 .lbl.vil .dot{width:16px;height:16px;font-size:10px;text-shadow:none;border:1.5px solid #fff}
 .sg span,.plbl{background:#fff;color:#1d2b25;border:2px solid #1d2b25;border-radius:9px;font-weight:800;box-shadow:0 2px 0 rgba(29,43,37,.3)}
@@ -179,6 +194,7 @@ body.clean #nav{display:grid!important}
   <p id="tag"></p>
   <div class="seg lang" id="lang" aria-label="Language"></div>
   <div class="seg lang" id="mode" aria-label="Mode"></div>
+  <div class="seg lang tools" id="tools" aria-label="School tools"></div>
   <small id="hint"></small>
   <div id="srch"><input id="sq" type="search" autocomplete="off" aria-label="Search"><div id="sres" hidden></div></div>
  </div>
@@ -213,6 +229,7 @@ body.clean #nav{display:grid!important}
   <div class="grp"><span id="lweather">Weather</span><div class="seg" id="weather"></div></div>
  </div>
  <section id="quiz" class="pnl" aria-live="polite" hidden><b id="qzt"></b><p id="qzq"></p><div id="qzo"></div><p id="qzr"></p><button id="qzc" class="btn ghost"></button></section>
+ <section id="edu" class="pnl" aria-live="polite" hidden></section>
  <div id="toast"></div>
  <div id="fps" aria-hidden="true"></div>
  <div id="load">Loading landscape…</div>
@@ -320,13 +337,15 @@ const POI = [
  [69,4639,-5319,['Koprinka reservoir','Язовир Копринка','Přehrada Koprinka','Priehrada Koprinka','Stausee Koprinka'],['A reservoir west of Kazanlak; the ancient Thracian city of Seuthopolis lies under its water.','Язовир западно от Казанлък; под водите му лежи древният тракийски град Севтополис.','Přehrada západně od Kazanlaku; pod její hladinou leží starověké thrácké město Seuthopolis.','Priehrada západne od Kazanlaku; pod jej hladinou leží staroveké trácke mesto Seuthopolis.','Stausee westlich von Kasanlak; unter seinem Wasser liegt die antike Thrakerstadt Seuthopolis.']],
  [70,3773,-5033,['Pavel Banya','Павел баня','Pavel Baňa','Pavel Baňa','Pawel Banja'],['A spa town in the Rose Valley known for its warm mineral springs.','Балнеоложки град в Розовата долина, известен с топлите си минерални извори.','Lázeňské město v Růžovém údolí známé teplými minerálními prameny.','Kúpeľné mesto v Ružovom údolí známe teplými minerálnymi prameňmi.','Kurstadt im Rosental, bekannt für ihre warmen Mineralquellen.']],
  [71,9783,-1637,['Radnevo','Раднево','Radnevo','Radnevo','Radnewo'],['A town in the coal-mining area of Maritsa Iztok, birthplace of the poet Geo Milev.','Град в миньорския район „Марица Изток“, родното място на поета Гео Милев.','Město v uhelné oblasti Marica-východ, rodiště básníka Gea Mileva.','Mesto v uhoľnej oblasti Marica-východ, rodisko básnika Gea Mileva.','Stadt im Kohlerevier Mariza-Ost, Geburtsort des Dichters Geo Milew.']],
- [72,9234,33,['Galabovo','Гълъбово','Galabovo','Galabovo','Galabowo'],['The town next to the Maritsa Iztok energy complex, the largest in South-Eastern Europe.','Градът до енергийния комплекс „Марица Изток“ – най-големия в Югоизточна Европа.','Město u energetického komplexu Marica-východ, největšího v jihovýchodní Evropě.','Mesto pri energetickom komplexe Marica-východ, najväčšom v juhovýchodnej Európe.','Die Stadt am Energiekomplex Mariza-Ost, dem größten in Südosteuropa.']]
+ [72,9234,33,['Galabovo','Гълъбово','Galabovo','Galabovo','Galabowo'],['The town next to the Maritsa Iztok energy complex, the largest in South-Eastern Europe.','Градът до енергийния комплекс „Марица Изток“ – най-големия в Югоизточна Европа.','Město u energetického komplexu Marica-východ, největšího v jihovýchodní Evropě.','Mesto pri energetickom komplexe Marica-východ, najväčšom v juhovýchodnej Európe.','Die Stadt am Energiekomplex Mariza-Ost, dem größten in Südosteuropa.']],
+ [73,-792,879,['Parvenets Waterfall & eco trail','Първенецки водопад и екопътека','Vodopád a naučná stezka Parvenec','Vodopád a náučný chodník Parvenec','Wasserfall & Ökopfad Parwenez'],['A small waterfall on the Tamrashka river above Parvenets, with a path of benches, a chapel of St Mary, a spring and a picnic place. Along the river you can see old stone ruins.','Малък водопад на Тъмрашка река над Първенец, с пътека с пейки, параклис „Св. Богородица“, чешма и място за пикник. По реката се виждат стари каменни руини.','Malý vodopád na řece Tamraška nad Parvencem, se stezkou s lavičkami, kaplí sv. Marie, pramenem a místem na piknik. U řeky jsou vidět staré kamenné zříceniny.','Malý vodopád na rieke Tamraška nad Parvencom, s chodníkom s lavičkami, kaplnkou sv. Márie, prameňom a miestom na piknik. Pri rieke vidno staré kamenné zrúcaniny.','Ein kleiner Wasserfall an der Tamraschka über Parwenez, mit einem Weg voller Bänke, einer Marienkapelle, einer Quelle und einem Picknickplatz. Am Fluss sieht man alte Steinruinen.']]
 ].map(([id,x,z,names,descs]) => ({ id, x, z: z === null ? riverZ(x) : z, names, descs }));
 
 const NP = POI.length;
 /* "Did you know?" facts: diary places by id, points of interest by category; [en,bg,cs,sk,de] */
 const DYK = ['Did you know…?','А знаете ли…?','Věděli jste…?','Vedeli ste…?','Wussten Sie…?'];
 const FACTS = {
+ 73: ['The old name of the Tamrashka river is Dermendere – Turkish for "mill river". Watermills once used its water to grind grain, and the stone ruins by the path may be what is left of them.','Старото име на Тъмрашка река е Дермендере – на турски „воденична река“. Някога по нея воденици са мелели зърно, а каменните руини край пътеката може би са останки от тях.','Staré jméno řeky Tamraška je Dermendere – turecky „mlýnská řeka“. Kdysi na ní vodní mlýny mlely obilí a kamenné zříceniny u stezky jsou možná jejich pozůstatky.','Staré meno rieky Tamraška je Dermendere – po turecky „mlynská rieka“. Kedysi na nej vodné mlyny mleli obilie a kamenné zrúcaniny pri chodníku sú možno ich pozostatky.','Der alte Name der Tamraschka ist Dermendere – türkisch für „Mühlenfluss“. Früher mahlten hier Wassermühlen Getreide, und die Steinruinen am Weg könnten Reste davon sein.'],
  58: ['Chirpan lies on the Upper Thracian Plain, with the low Chirpan Heights rising to the north of the town.','Чирпан е в Горнотракийската низина, а на север от града се издигат Чирпанските възвишения.','Čirpan leží v Hornothrácké nížině, severně od města se zvedají Čirpanské vrchy.','Čirpan leží v Hornotráckej nížine, severne od mesta sa dvíhajú Čirpanské vrchy.','Tschirpan liegt in der Oberthrakischen Tiefebene; nördlich der Stadt erheben sich die Tschirpan-Höhen.'],
  59: ['"Yavorov" was a pen name – the poet was born Peyo Kracholov in 1878.','„Яворов“ е псевдоним – поетът е роден като Пейо Крачолов през 1878 г.','„Javorov“ byl pseudonym – básník se narodil v roce 1878 jako Pejo Kračolov.','„Javorov“ bol pseudonym – básnik sa narodil v roku 1878 ako Pejo Kračolov.','„Jaworow“ war ein Künstlername – geboren wurde der Dichter 1878 als Pejo Kratscholow.'],
  56: ['Pamporovo lies in the Central Rhodopes, and snow groomers prepare its pistes at night so they are smooth in the morning.','Пампорово е в Средните Родопи, а ратраците подготвят пистите през нощта, за да са гладки сутринта.','Pamporovo leží ve středních Rodopech a rolby upravují sjezdovky v noci, aby byly ráno hladké.','Pamporovo leží v stredných Rodopoch a ratraky upravujú zjazdovky v noci, aby boli ráno hladké.','Pamporovo liegt in den Mittleren Rhodopen; Pistenraupen präparieren die Pisten nachts, damit sie morgens glatt sind.'],
@@ -416,7 +435,7 @@ const QUESTS = [
  ['era','vp',['all','students'],[['Time traveller','Visit places from 3 different eras'],['Пътешественик във времето','Посети места от 3 различни епохи'],['Cestovatel časem','Navštiv místa ze 3 různých období'],['Cestovateľ v čase','Navštív miesta z 3 rôznych období'],['Zeitreisender','Besuche Orte aus 3 Epochen']],3]
 ];
 
-const PCAT = { 61:'th', 62:'ru', 63:'mu', 64:'th', 65:'ru', 66:'mu', 67:'ch', 68:'ru', 69:'wf', 70:'th', 71:'th', 72:'th', 58:'th', 59:'mu', 60:'ch', 56:'at', 57:'pk', 45:'wf', 46:'wf', 47:'ru', 48:'ru', 49:'ru', 50:'ru', 51:'vp', 52:'cv', 53:'hu' };
+const PCAT = { 73:'wf', 61:'th', 62:'ru', 63:'mu', 64:'th', 65:'ru', 66:'mu', 67:'ch', 68:'ru', 69:'wf', 70:'th', 71:'th', 72:'th', 58:'th', 59:'mu', 60:'ch', 56:'at', 57:'pk', 45:'wf', 46:'wf', 47:'ru', 48:'ru', 49:'ru', 50:'ru', 51:'vp', 52:'cv', 53:'hu' };
 
 const CATS = { an: LT.animals, un: ["Universities & colleges", "Университети и колежи", "Univerzity a vysoké školy", "Univerzity a vysoké školy", "Universitäten & Hochschulen"], sc: ["Schools", "Училища", "Školy", "Školy", "Schulen"], kg: ["Kindergartens", "Детски градини", "Mateřské školy", "Materské školy", "Kindergärten"],
  "ch": ["Churches", "Църкви", "Kostely", "Kostoly", "Kirchen"], "th": ["Town halls", "Кметства", "Obecní úřady", "Obecné úrady", "Rathäuser"], "cc": ["Community centres", "Читалища", "Kulturní domy", "Kultúrne domy", "Kulturhäuser"], "mu": ["Museums", "Музеи", "Muzea", "Múzeá", "Museen"], "mo": ["Monuments", "Паметници", "Pomníky", "Pamätníky", "Denkmäler"], "ru": ["Ruins & fortresses", "Руини и крепости", "Zříceniny a pevnosti", "Zrúcaniny a pevnosti", "Ruinen & Festungen"], "wf": ["Waterfalls", "Водопади", "Vodopády", "Vodopády", "Wasserfälle"], "vp": ["Viewpoints", "Гледки", "Vyhlídky", "Vyhliadky", "Aussichtspunkte"], "cv": ["Caves", "Пещери", "Jeskyně", "Jaskyne", "Höhlen"], "hu": ["Huts", "Хижи", "Chaty", "Chaty", "Hütten"], "pk": ["Peaks", "Върхове", "Vrcholy", "Vrcholy", "Gipfel"], "sp": ["Springs", "Извори", "Prameny", "Pramene", "Quellen"], "at": ["Attractions", "Забележителности", "Zajímavosti", "Zaujímavosti", "Sehenswürdigkeiten"]};
@@ -426,7 +445,7 @@ const icon = (c) => `<i class="ic" style="background:${CATC[c] || '#555'}"><svg 
 const GROUPS = [
  { ids: (i) => i <= 20, name: ['Plovdiv','Пловдив','Plovdiv','Plovdiv','Plowdiw'] },
  { ids: (i) => (i > 20 && i <= 44) || i === 54 || i === 55, name: ['Rodopi municipality','Община Родопи','Obec Rodopi','Obec Rodopi','Gemeinde Rodopi'] },
- { ids: (i) => i > 44 && i < 54, name: ['Nature & history','Природа и история','Příroda a historie','Príroda a história','Natur & Geschichte'] },
+ { ids: (i) => (i > 44 && i < 54) || i === 73, name: ['Nature & history','Природа и история','Příroda a historie','Príroda a história','Natur & Geschichte'] },
  { ids: (i) => i === 56 || i === 57, name: ['Pamporovo','Пампорово','Pamporovo','Pamporovo','Pamporovo'] },
  { ids: (i) => i >= 58 && i <= 72, name: ['Stara Zagora province','Област Стара Загора','Oblast Stara Zagora','Oblasť Stara Zagora','Provinz Stara Sagora'] }
 ];
@@ -817,16 +836,22 @@ CHIM.forEach((q,i) => { const [b,dx,y,dz,k] = q; place(b, dx, y, dz); M.scale.se
 [[bMesh, WALL], [b2Mesh, WALL2], [gMesh, GAB], [hMesh, HIP], [capMesh, CAP], [unitMesh, UNIT], [chMesh, CHIM]].forEach(([m, L]) => ERA_INST.push([m, Uint8Array.from(L, q => q[0][9] || 5)]));
 [bMesh, b2Mesh, gMesh, hMesh, capMesh, unitMesh, chMesh].forEach(m => { m.castShadow = true; m.receiveShadow = true; scene.add(m); });
 /* road meshes */
-const rdMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1), new THREE.MeshLambertMaterial(), SEG.length); ROADMATS.push(rdMesh.material);
-SEG.forEach((s,i) => { const [x1,z1,x2,z2,w,minor] = s, mx = (x1+x2)/2, mz = (z1+z2)/2; M.position.set(mx, roadY(mx,mz), mz); M.rotation.set(0, -Math.atan2(z2-z1, x2-x1), 0); M.scale.set(Math.hypot(x2-x1,z2-z1)+.6, .18, w); M.updateMatrix(); rdMesh.setMatrixAt(i, M.matrix); rdMesh.setColorAt(i, C(minor ? '#9ea2b4' : '#767c96')); });
+/* roads: split into short pieces that tilt with the terrain, so they lie smoothly on slopes instead of stepping */
+const roadPieces = (segs, yf, maxL) => { const out = []; segs.forEach((sg, si) => { const [x1, z1, x2, z2] = sg, L = Math.hypot(x2-x1, z2-z1), n = Math.max(1, Math.ceil(L/maxL));
+ for (let k = 0; k < n; k++) { const ax = x1 + (x2-x1)*k/n, az = z1 + (z2-z1)*k/n, bx = x1 + (x2-x1)*(k+1)/n, bz = z1 + (z2-z1)*(k+1)/n; out.push([ax, az, bx, bz, yf(ax, az), yf(bx, bz), si]); } }); return out; };
+const placePiece = (m, i, q, w, ext) => { const [ax, az, bx, bz, ya, yb] = q, L = Math.hypot(bx-ax, bz-az); M.position.set((ax+bx)/2, (ya+yb)/2, (az+bz)/2); M.rotation.set(0, -Math.atan2(bz-az, bx-ax), Math.atan2(yb-ya, L)); M.scale.set(L + ext, .04, w); M.updateMatrix(); m.setMatrixAt(i, M.matrix); };
+const RDP = roadPieces(SEG, (x, z) => roadY(x, z) + .04, 3);
+const rdMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1), new THREE.MeshLambertMaterial(), RDP.length); ROADMATS.push(rdMesh.material);
+RDP.forEach((q, i) => { const sg = SEG[q[6]]; placePiece(rdMesh, i, q, sg[4], Math.min(.6, sg[4]*.5)); rdMesh.setColorAt(i, C(sg[5] ? '#9ea2b4' : '#767c96')); });
 rdMesh.receiveShadow = true; scene.add(rdMesh); eraObj(rdMesh, 5);
 if (OR.length) {
  const RCOL = ['#6c7290','#727894','#787e99','#8187a0','#9095ab','#d9c9a4','#e6dbc0'];
- const orMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1), new THREE.MeshLambertMaterial(), OR.length); ROADMATS.push(orMesh.material);
- OR.forEach((s,i) => { const [x1,z1,x2,z2,w,c] = s, mx = (x1+x2)/2, mz = (z1+z2)/2; M.position.set(mx, H(mx,mz) + .09, mz); M.rotation.set(0, -Math.atan2(z2-z1, x2-x1), 0); M.scale.set(Math.hypot(x2-x1,z2-z1) + w*.5, .1, w); M.updateMatrix(); orMesh.setMatrixAt(i, M.matrix); orMesh.setColorAt(i, C(RCOL[c])); });
+ const ORP = roadPieces(OR, (x, z) => H(x, z) + .1, 3);
+ const orMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1), new THREE.MeshLambertMaterial(), ORP.length); ROADMATS.push(orMesh.material);
+ ORP.forEach((q, i) => { const sg = OR[q[6]]; placePiece(orMesh, i, q, sg[4], sg[4]*.5); orMesh.setColorAt(i, C(RCOL[sg[5]])); });
  const odMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1), new THREE.MeshBasicMaterial({ color: '#ecebe4' }), Math.max(1, OD.length));
- OD.forEach((q,i) => { M.position.set(q[0], H(q[0],q[1]) + .145, q[1]); M.rotation.set(0,q[2],0); M.scale.set(.7, .01, .05); M.updateMatrix(); odMesh.setMatrixAt(i, M.matrix); });
- orMesh.receiveShadow = true; scene.add(orMesh, odMesh); eraObj(odMesh, 5); ERA_INST.push([orMesh, Uint8Array.from(OR, s => s[5] >= 5 ? 3 : 5)]);
+ OD.forEach((q,i) => { M.position.set(q[0], H(q[0],q[1]) + .16, q[1]); M.rotation.set(0,q[2],0); M.scale.set(.7, .01, .05); M.updateMatrix(); odMesh.setMatrixAt(i, M.matrix); });
+ orMesh.receiveShadow = true; scene.add(orMesh, odMesh); eraObj(odMesh, 5); ERA_INST.push([orMesh, Uint8Array.from(ORP, q => OR[q[6]][5] >= 5 ? 3 : 5)]);
 }
 /* vineyard rows */
 const vrMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1).translate(0,.5,0), new THREE.MeshLambertMaterial({ color: '#4f7a34' }), Math.max(1, OV.length));
@@ -1516,7 +1541,7 @@ function runSearch(){
  box.hidden = false;
 }
 function goHit(i){ const e = sHits[i]; if (!e) return; $('sres').hidden = true; $('sq').value = ''; $('sq').blur(); e.go(); }
-window._srchLang = () => { $('sq').placeholder = QL.search[LI()]; if (window._prelabel) window._prelabel(); if (window._crelabel) window._crelabel(); relabelSG(); if (window._provRelabel) window._provRelabel(); }; window._srchLang();
+window._srchLang = () => { $('sq').placeholder = QL.search[LI()]; if (window._prelabel) window._prelabel(); if (window._crelabel) window._crelabel(); relabelSG(); if (window._provRelabel) window._provRelabel(); if (window._eduLang) window._eduLang(); }; window._srchLang();
 $('sq').addEventListener('input', runSearch);
 $('sq').addEventListener('keydown', (ev) => { ev.stopPropagation(); const box = $('sres'); if (ev.key === 'Enter') goHit(sSel); else if (ev.key === 'Escape') { box.hidden = true; $('sq').blur(); } else if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') { ev.preventDefault(); sSel = (sSel + (ev.key === 'ArrowDown' ? 1 : -1) + sHits.length) % Math.max(1, sHits.length); [...box.children].forEach((b, k) => b.classList.toggle('on', k === sSel)); } });
 $('sq').addEventListener('blur', () => setTimeout(() => { $('sres').hidden = true; }, 200));
@@ -2063,6 +2088,164 @@ if (PROV) {
   pv.visible = inProv; VL.forEach(l => { if (!inProv) { if (l.vis) { l.el.style.display = 'none'; l.vis = false; } return; } const d = Math.hypot(l.x - cp.x, l.z - cp.z, l.y - cp.y); let vis = d < l.far; if (vis) { v.set(l.x, l.y, l.z).project(camera); vis = v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05; if (vis) l.el.style.transform = `translate(${(v.x*.5+.5)*W}px, ${(-v.y*.5+.5)*Hh}px) translate(-50%,-50%)`; } if (vis !== l.vis) { l.el.style.display = vis ? 'block' : 'none'; l.vis = vis; } }); };
 }
 
+/* ---------- school tools: ruler with terrain profile, lessons for teachers, history story, archaeology dig, timeline order ---------- */
+const EDT = {
+ ruler: ['Ruler','Линийка','Pravítko','Pravítko','Lineal'], lesson: ['Lesson','Урок','Hodina','Hodina','Unterricht'], story: ['Story','История','Příběh','Príbeh','Geschichte'], dig: ['Dig','Разкопки','Vykopávky','Vykopávky','Grabung'], order: ['Timeline','Хронология','Časová osa','Časová os','Zeitleiste'],
+ rhint: ['Click points on the map to measure a route.','Кликни точки на картата, за да измериш маршрут.','Klikej na body na mapě a změř trasu.','Klikaj na body na mape a zmeraj trasu.','Klicke Punkte auf der Karte, um eine Strecke zu messen.'],
+ dist: ['Distance','Разстояние','Vzdálenost','Vzdialenosť','Entfernung'], up: ['Ascent','Изкачване','Stoupání','Stúpanie','Anstieg'], down: ['Descent','Спускане','Klesání','Klesanie','Abstieg'], slope: ['Max slope','Макс. наклон','Max. sklon','Max. sklon','Max. Steigung'], from: ['Start','Начало','Start','Štart','Start'], to: ['End','Край','Cíl','Cieľ','Ziel'],
+ clear: ['Clear','Изчисти','Vymazat','Vymazať','Löschen'], close: ['Close','Затвори','Zavřít','Zavrieť','Schließen'], undo: ['Undo','Назад','Zpět','Späť','Zurück'],
+ lnew: ['New lesson','Нов урок','Nová hodina','Nová hodina','Neue Stunde'], lopen: ['Open lesson','Отвори урок','Otevřít hodinu','Otvoriť hodinu','Stunde öffnen'], ltitle: ['Lesson title','Заглавие на урока','Název hodiny','Názov hodiny','Titel der Stunde'],
+ lhint: ['Click on the map to add a stop, then write a task for it.','Кликни на картата, за да добавиш спирка, и напиши задача.','Klikni na mapu, přidej zastávku a napiš k ní úkol.','Klikni na mapu, pridaj zastávku a napíš k nej úlohu.','Klicke auf die Karte, um einen Halt hinzuzufügen, und schreibe eine Aufgabe dazu.'],
+ task: ['Task or question','Задача или въпрос','Úkol nebo otázka','Úloha alebo otázka','Aufgabe oder Frage'], ans: ['Answer (optional)','Отговор (по избор)','Odpověď (nepovinné)','Odpoveď (nepovinné)','Antwort (optional)'],
+ code: ['Lesson code – send it to your students','Код на урока – изпрати го на учениците','Kód hodiny – pošli ho žákům','Kód hodiny – pošli ho žiakom','Code der Stunde – schicke ihn den Schülern'], copy: ['Copy code','Копирай кода','Kopírovat kód','Kopírovať kód','Code kopieren'], copied: ['Copied','Копирано','Zkopírováno','Skopírované','Kopiert'],
+ paste: ['Paste the lesson code from your teacher','Постави кода от учителя','Vlož kód od učitele','Vlož kód od učiteľa','Füge den Code deiner Lehrkraft ein'], start: ['Start','Започни','Začít','Začať','Starten'], bad: ['This code does not work','Кодът не работи','Kód nefunguje','Kód nefunguje','Dieser Code funktioniert nicht'],
+ go: ['Fly there','Лети дотам','Letět tam','Letieť tam','Hinfliegen'], check: ['Check','Провери','Zkontrolovat','Skontrolovať','Prüfen'], ok: ['Correct!','Вярно!','Správně!','Správne!','Richtig!'], no: ['Not quite – try again','Не съвсем – опитай пак','Ne úplně – zkus to znovu','Nie celkom – skús znova','Nicht ganz – versuch es nochmal'], done: ['Done','Готово','Hotovo','Hotovo','Fertig'], save: ['Save & get code','Запази и вземи код','Uložit a získat kód','Uložiť a získať kód','Speichern & Code holen'], stop: ['Stop','Спирка','Zastávka','Zastávka','Halt'], mine: ['My lessons','Моите уроци','Moje hodiny','Moje hodiny','Meine Stunden'],
+ next: ['Next','Напред','Další','Ďalej','Weiter'], prev: ['Back','Назад','Zpět','Späť','Zurück'],
+ digNo: ['Fly to a ruin, tumulus or fortress first, then press Dig.','Първо лети до руина, могила или крепост и натисни Разкопки.','Nejdřív leť k zřícenině, mohyle nebo pevnosti a stiskni Vykopávky.','Najprv leť k zrúcanine, mohyle alebo pevnosti a stlač Vykopávky.','Fliege zuerst zu einer Ruine, einem Hügelgrab oder einer Festung und drücke Grabung.'],
+ digT: ['Archaeological dig','Археологически разкопки','Archeologický výzkum','Archeologický výskum','Archäologische Grabung'], digH: ['Dig carefully – each square has 3 layers of soil. Find 3 artefacts with 24 digs.','Копай внимателно – всяко квадратче има 3 пласта пръст. Намери 3 находки с 24 копания.','Kopej opatrně – každý čtverec má 3 vrstvy hlíny. Najdi 3 nálezy na 24 kopnutí.','Kopaj opatrne – každý štvorec má 3 vrstvy hliny. Nájdi 3 nálezy na 24 kopnutí.','Grabe vorsichtig – jedes Feld hat 3 Erdschichten. Finde 3 Fundstücke mit 24 Spatenstichen.'], left: ['Digs left','Остават','Zbývá kopnutí','Zostáva kopnutí','Übrige Stiche'], win: ['All artefacts found!','Всички находки са открити!','Všechny nálezy objeveny!','Všetky nálezy objavené!','Alle Funde entdeckt!'], lose: ['Out of digs – try again.','Свършиха копанията – опитай пак.','Došla kopnutí – zkus to znovu.','Došli kopnutia – skús to znova.','Keine Stiche mehr – versuch es nochmal.'], again: ['Dig again','Копай отново','Kopat znovu','Kopať znova','Nochmal graben'],
+ ordT: ['Put the events in order','Подреди събитията','Seřaď události','Zoraď udalosti','Bringe die Ereignisse in die richtige Reihenfolge'], ordH: ['Tap the events from the oldest to the newest.','Натискай събитията от най-старото към най-новото.','Ťukej na události od nejstarší po nejnovější.','Ťukaj na udalosti od najstaršej po najnovšiu.','Tippe die Ereignisse vom ältesten zum neuesten an.'], ordOk: ['Perfect order!','Перфектен ред!','Perfektní pořadí!','Perfektné poradie!','Perfekte Reihenfolge!'], ordNo: ['Not in order – look at the years.','Не е по ред – виж годините.','Není to po pořadí – podívej se na roky.','Nie je to po poradí – pozri sa na roky.','Nicht in Reihenfolge – sieh dir die Jahre an.']
+};
+const ET = (k) => (EDT[k] || [k])[LI()];
+const STORY = [
+ [35, -80, 1, 90, ['About 6000 BC','Около 6000 г. пр.н.е.','Kolem 6000 př. n. l.','Okolo 6000 pred n. l.','Um 6000 v. Chr.'], ['The first people settle on Nebet Tepe. Plovdiv is one of the oldest continuously inhabited cities in Europe; later the Thracians build a fortress here.','Първите хора се заселват на Небет тепе. Пловдив е сред най-старите непрекъснато обитавани градове в Европа; по-късно траките издигат тук крепост.','První lidé se usazují na Nebet tepe. Plovdiv patří k nejstarším nepřetržitě obývaným městům Evropy; později tu Thrákové staví pevnost.','Prví ľudia sa usádzajú na Nebet tepe. Plovdiv patrí k najstarším nepretržite obývaným mestám Európy; neskôr tu Trákovia stavajú pevnosť.','Die ersten Menschen siedeln auf dem Nebet Tepe. Plowdiw gehört zu den ältesten durchgehend bewohnten Städten Europas; später bauen die Thraker hier eine Festung.']],
+ [40, -63, 1, 90, ['342 BC','342 г. пр.н.е.','342 př. n. l.','342 pred n. l.','342 v. Chr.'], ['Philip II of Macedon, father of Alexander the Great, conquers the Thracian town and names it Philippopolis.','Филип II Македонски, бащата на Александър Велики, превзема тракийския град и го нарича Филипопол.','Filip II. Makedonský, otec Alexandra Velikého, dobývá thrácké město a pojmenuje ho Filippopolis.','Filip II. Macedónsky, otec Alexandra Veľkého, dobyje trácke mesto a pomenuje ho Filippopolis.','Philipp II. von Makedonien, Vater Alexanders des Großen, erobert die Thrakerstadt und nennt sie Philippopolis.']],
+ [33, -37, 2, 80, ['AD 46','46 г.','46 n. l.','46 n. l.','46 n. Chr.'], ['Thrace becomes a Roman province and the city is called Trimontium – "three hills". The Ancient Theatre is built at the end of the 1st century.','Тракия става римска провинция, а градът се нарича Тримонциум – „трихълмие“. Античният театър е построен в края на I век.','Thrákie se stává římskou provincií a město se jmenuje Trimontium – „tři kopce“. Antické divadlo vzniká koncem 1. století.','Trácia sa stáva rímskou provinciou a mesto sa volá Trimontium – „tri kopce“. Antické divadlo vzniká koncom 1. storočia.','Thrakien wird römische Provinz, die Stadt heißt Trimontium – „drei Hügel“. Ende des 1. Jahrhunderts entsteht das antike Theater.']],
+ [5, -20, 2, 80, ['2nd century','II век','2. století','2. storočie','2. Jahrhundert'], ['The Roman Stadium is built for about 30,000 spectators – today you can see part of it under the main street.','Римският стадион е построен за около 30 000 зрители – днес част от него се вижда под главната улица.','Římský stadion pro asi 30 000 diváků – dnes je jeho část vidět pod hlavní ulicí.','Rímsky štadión pre asi 30 000 divákov – dnes je jeho časť vidieť pod hlavnou ulicou.','Das römische Stadion für etwa 30.000 Zuschauer – heute sieht man einen Teil unter der Hauptstraße.']],
+ [40, -63, 3, 90, ['Middle Ages','Средновековие','Středověk','Stredovek','Mittelalter'], ['The city passes between Byzantium and the Bulgarian state. The Slavs call it Pəldin – the root of today’s name Plovdiv.','Градът минава ту към Византия, ту към българската държава. Славяните го наричат Пълдин – оттам идва днешното име Пловдив.','Město patří střídavě Byzanci a bulharskému státu. Slované mu říkají Păldin – odtud dnešní jméno Plovdiv.','Mesto patrí striedavo Byzancii a bulharskému štátu. Slovania ho volajú Păldin – odtiaľ dnešné meno Plovdiv.','Die Stadt wechselt zwischen Byzanz und dem bulgarischen Staat. Die Slawen nennen sie Păldin – daher der heutige Name Plowdiw.']],
+ [5, -20, 4, 80, ['1364','1364','1364','1364','1364'], ['The Ottomans take the city and call it Filibe. The Dzhumaya Mosque becomes one of its landmarks.','Османците превземат града и го наричат Филибе. Джумая джамия става един от символите му.','Osmané dobývají město a nazývají ho Filibe. Mešita Džumaja se stává jedním z jeho symbolů.','Osmani dobyjú mesto a nazývajú ho Filibe. Mešita Džumaja sa stáva jedným z jeho symbolov.','Die Osmanen erobern die Stadt und nennen sie Filibe. Die Dschumaja-Moschee wird zu einem ihrer Wahrzeichen.']],
+ [52, -56, 5, 80, ['18th–19th century','XVIII–XIX век','18.–19. století','18.–19. storočie','18.–19. Jahrhundert'], ['During the Bulgarian National Revival, rich merchants build colourful houses in the Old Town.','През Възраждането богати търговци строят шарените къщи в Стария град.','V době bulharského národního obrození stavějí bohatí obchodníci barevné domy ve Starém městě.','V čase bulharského národného obrodenia stavajú bohatí obchodníci farebné domy v Starom meste.','In der Bulgarischen Wiedergeburt bauen reiche Kaufleute die bunten Häuser der Altstadt.']],
+ [0, 40, 5, 110, ['1878–1885','1878–1885','1878–1885','1878–1885','1878–1885'], ['After the Russo-Turkish War, Plovdiv becomes the capital of Eastern Rumelia. On 6 September 1885 the Unification of Bulgaria is proclaimed here.','След Руско-турската война Пловдив става столица на Източна Румелия. На 6 септември 1885 г. тук е обявено Съединението на България.','Po rusko-turecké válce se Plovdiv stává hlavním městem Východní Rumélie. 6. září 1885 je zde vyhlášeno sjednocení Bulharska.','Po rusko-tureckej vojne sa Plovdiv stáva hlavným mestom Východnej Rumélie. 6. septembra 1885 tu vyhlásili zjednotenie Bulharska.','Nach dem Russisch-Türkischen Krieg wird Plowdiw Hauptstadt Ostrumeliens. Am 6. September 1885 wird hier die Vereinigung Bulgariens ausgerufen.']],
+ [-10, -38, 0, 90, ['2019','2019','2019','2019','2019'], ['Plovdiv is a European Capital of Culture. Its old streets, like Kapana, are full of art, cafés and festivals.','Пловдив е Европейска столица на културата. Старите му улици, като Капана, са пълни с изкуство, кафенета и фестивали.','Plovdiv je Evropským hlavním městem kultury. Staré ulice jako Kapana jsou plné umění, kaváren a festivalů.','Plovdiv je Európskym hlavným mestom kultúry. Staré ulice ako Kapana sú plné umenia, kaviarní a festivalov.','Plowdiw ist Kulturhauptstadt Europas. Alte Straßen wie Kapana sind voller Kunst, Cafés und Festivals.']]
+];
+const EVENTS = [
+ [-6000, ['First settlement on Nebet Tepe','Първо селище на Небет тепе','První osada na Nebet tepe','Prvá osada na Nebet tepe','Erste Siedlung auf dem Nebet Tepe'], '~6000 BC'],
+ [-342, ['Philip II names the city Philippopolis','Филип II нарича града Филипопол','Filip II. pojmenuje město Filippopolis','Filip II. pomenuje mesto Filippopolis','Philipp II. nennt die Stadt Philippopolis'], '342 BC'],
+ [46, ['Thrace becomes a Roman province','Тракия става римска провинция','Thrákie se stává římskou provincií','Trácia sa stáva rímskou provinciou','Thrakien wird römische Provinz'], 'AD 46'],
+ [1364, ['The Ottomans take the city (Filibe)','Османците превземат града (Филибе)','Osmané dobývají město (Filibe)','Osmani dobyjú mesto (Filibe)','Die Osmanen erobern die Stadt (Filibe)'], '1364'],
+ [1762, ['Paisius of Hilendar writes the Slavonic-Bulgarian History','Паисий Хилендарски написва „История славянобългарска“','Paisij Chilendarský píše Slovanobulharské dějiny','Paisij Chilendarský píše Slovanobulharské dejiny','Paisij Hilendarski schreibt die Slawobulgarische Geschichte'], '1762'],
+ [1878, ['Liberation – Plovdiv becomes capital of Eastern Rumelia','Освобождение – Пловдив става столица на Източна Румелия','Osvobození – Plovdiv hlavním městem Východní Rumélie','Oslobodenie – Plovdiv hlavným mestom Východnej Rumélie','Befreiung – Plowdiw wird Hauptstadt Ostrumeliens'], '1878'],
+ [1885, ['Unification of Bulgaria proclaimed in Plovdiv','Съединението е обявено в Пловдив','V Plovdivu vyhlášeno sjednocení Bulharska','V Plovdive vyhlásené zjednotenie Bulharska','Vereinigung Bulgariens in Plowdiw ausgerufen'], '1885'],
+ [2019, ['Plovdiv – European Capital of Culture','Пловдив – Европейска столица на културата','Plovdiv – Evropské hlavní město kultury','Plovdiv – Európske hlavné mesto kultúry','Plowdiw – Kulturhauptstadt Europas'], '2019']
+];
+const ARTE = [
+ ['🪙', ['Coin','Монета','Mince','Minca','Münze'], ['Thracian kings such as Seuthes III minted their own coins.','Тракийски царе като Севт III секат свои монети.','Thráčtí králové jako Seuthés III. razili vlastní mince.','Trácki králi ako Seuthes III. razili vlastné mince.','Thrakerkönige wie Seuthes III. prägten eigene Münzen.']],
+ ['🏺', ['Amphora','Амфора','Amfora','Amfora','Amphore'], ['Amphorae were clay jars for carrying wine and olive oil.','Амфорите са глинени съдове за пренасяне на вино и зехтин.','Amfory byly hliněné nádoby na víno a olivový olej.','Amfory boli hlinené nádoby na víno a olivový olej.','Amphoren waren Tonkrüge für Wein und Olivenöl.']],
+ ['📌', ['Fibula','Фибула','Spona (fibula)','Spona (fibula)','Fibel'], ['A fibula is an ancient brooch – a safety pin for fastening clothes.','Фибулата е древна брошка – игла за закопчаване на дрехите.','Fibula je starověká spona – zavírací jehlice na oděv.','Fibula je staroveká spona – zatváracia ihlica na odev.','Eine Fibel ist eine antike Gewandnadel, eine Art Sicherheitsnadel.']],
+ ['🏹', ['Arrowhead','Връх на стрела','Hrot šípu','Hrot šípu','Pfeilspitze'], ['The Thracians were famous horsemen and warriors.','Траките са известни като умели конници и воини.','Thrákové byli proslulí jezdci a bojovníci.','Trákovia boli preslávení jazdci a bojovníci.','Die Thraker waren berühmte Reiter und Krieger.']],
+ ['💍', ['Gold earring','Златна обица','Zlatá náušnice','Zlatá náušnica','Goldener Ohrring'], ['Thracian goldsmiths made fine gold treasures, like the one found at Panagyurishte.','Тракийските златари правят прекрасни златни съкровища, като Панагюрското.','Thráčtí zlatníci vytvářeli nádherné zlaté poklady, jako je ten z Panagjurište.','Trácki zlatníci vytvárali nádherné zlaté poklady, ako je ten z Panagjurište.','Thrakische Goldschmiede schufen feine Goldschätze wie den von Panagjurischte.']]
+];
+st.edu = st.edu || { dig: 0, story: 0, ruler: 0 }; st.lessons = st.lessons || [];
+QUESTS.push(['dig', 'ru', ['all', 'kids', 'students'], [['Archaeologist','Find artefacts at 2 digs'],['Археолог','Открий находки на 2 разкопки'],['Archeolog','Najdi nálezy na 2 vykopávkách'],['Archeológ','Nájdi nálezy na 2 vykopávkach'],['Archäologe','Finde Fundstücke bei 2 Grabungen']], 2],
+ ['story', 'mu', ['all', 'students'], [['Historian','Follow the whole story of Plovdiv'],['Историк','Проследи цялата история на Пловдив'],['Historik','Projdi celý příběh Plovdivu'],['Historik','Prejdi celý príbeh Plovdivu'],['Historiker','Folge der ganzen Geschichte Plowdiws']], 1],
+ ['ruler', 'vp', ['all', 'students'], [['Surveyor','Measure a route longer than 2 km'],['Геодезист','Измери маршрут, по-дълъг от 2 км'],['Zeměměřič','Změř trasu delší než 2 km'],['Geodet','Zmeraj trasu dlhšiu ako 2 km'],['Landvermesser','Miss eine Strecke über 2 km']], 1]);
+{ const qp = questProg; questProg = function(){ const r = qp(); r.dig = st.edu.dig; r.story = st.edu.story; r.ruler = st.edu.ruler; return r; }; }
+const realElev = (h) => Math.round(h > 0 ? h/VEX*10 + 160 : h*10 + 160);
+/* pick the ground under the pointer by marching along the camera ray */
+const _ray = new THREE.Vector3(), _o = new THREE.Vector3();
+function pickGround(cx, cy){
+ const r = $('gl').getBoundingClientRect(); _ray.set((cx - r.left)/r.width*2 - 1, -(cy - r.top)/r.height*2 + 1, .5).unproject(camera).sub(camera.position).normalize(); _o.copy(camera.position);
+ let t = 0, st_ = 2, prev = 0; for (let i = 0; i < 4000; i++) { t += st_; const x = _o.x + _ray.x*t, y = _o.y + _ray.y*t, z = _o.z + _ray.z*t; if (y < H(x, z)) { let a = prev, b = t; for (let k = 0; k < 16; k++) { const m = (a + b)/2, mx = _o.x + _ray.x*m, mz = _o.z + _ray.z*m; if (_o.y + _ray.y*m < H(mx, mz)) b = m; else a = m; } return [_o.x + _ray.x*b, _o.z + _ray.z*b]; } prev = t; st_ = Math.min(30, 2 + t*.01); if (t > 9000) break; }
+ return null;
+}
+let EDU = { tool: null }; const edu = $('edu');
+const eduOpen = (html) => { edu.innerHTML = html; edu.hidden = false; };
+const eduClose = () => { edu.hidden = true; EDU = { tool: null }; rulerClear(); lessonMarks([]); document.body.classList.remove('picking'); renderTools(); };
+function renderTools(){ const box = $('tools'); box.innerHTML = ''; [['ruler','📏'],['lesson','🎓'],['story','📜'],['dig','⛏'],['order','🕰']].forEach(([k, ic]) => { const b = document.createElement('button'); b.textContent = ic + ' ' + ET(k); b.setAttribute('aria-pressed', EDU.tool === k); b.onclick = () => { if (EDU.tool === k) eduClose(); else openTool(k); }; box.appendChild(b); }); }
+function openTool(k){ eduClose(); EDU.tool = k; renderTools(); ({ ruler: rulerOpen, lesson: lessonHome, story: storyOpen, dig: digOpen, order: orderOpen })[k](); }
+/* click detection on the map (short tap without dragging) */
+{ let d0 = null; $('gl').addEventListener('pointerdown', e => { d0 = [e.clientX, e.clientY, performance.now()]; });
+ $('gl').addEventListener('pointerup', e => { if (!d0 || !EDU.tool) return; const moved = Math.hypot(e.clientX - d0[0], e.clientY - d0[1]), dt = performance.now() - d0[2]; d0 = null; if (moved > 6 || dt > 450) return; const g = pickGround(e.clientX, e.clientY); if (!g) return; if (EDU.tool === 'ruler') rulerAdd(g); else if (EDU.tool === 'lesson' && EDU.edit) lessonAdd(g); }); }
+/* --- ruler --- */
+const rMat = new THREE.LineBasicMaterial({ color: '#f4d35e', depthTest: false, transparent: true }), rDot = new THREE.MeshBasicMaterial({ color: '#1d2b25', depthTest: false });
+let rLine = null, rDots = [], RPTS = [];
+function rulerClear(){ RPTS = []; if (rLine) { scene.remove(rLine); rLine.geometry.dispose(); rLine = null; } rDots.forEach(d => scene.remove(d)); rDots = []; }
+function rulerOpen(){ document.body.classList.add('picking'); rulerRender(); }
+function rulerAdd(g){ RPTS.push(g); rulerRender(); }
+function rulerRender(){
+ if (rLine) { scene.remove(rLine); rLine.geometry.dispose(); rLine = null; } rDots.forEach(d => scene.remove(d)); rDots = [];
+ const prof = []; let dist = 0, up = 0, down = 0, maxS = 0;
+ const P3 = []; for (let k = 0; k < RPTS.length; k++) { const [x, z] = RPTS[k]; const dot = new THREE.Mesh(new THREE.SphereGeometry(.9, 10, 8), rDot); dot.position.set(x, H(x, z) + .5, z); dot.renderOrder = 10; scene.add(dot); rDots.push(dot);
+  if (k === 0) { prof.push([0, realElev(H(x, z))]); continue; } const [px, pz] = RPTS[k-1], L = Math.hypot(x - px, z - pz), n = Math.max(2, Math.ceil(L/3));
+  for (let s = 1; s <= n; s++) { const qx = px + (x - px)*s/n, qz = pz + (z - pz)*s/n, e = realElev(H(qx, qz)), d = dist + L*s/n, pe = prof[prof.length-1]; const de = e - pe[1], dd = (d - pe[0])*10; if (de > 0) up += de; else down -= de; if (dd > 0) maxS = Math.max(maxS, Math.abs(de)/dd*100); prof.push([d, e]); }
+  dist += L; }
+ for (let k = 1; k < RPTS.length; k++) { const [px, pz] = RPTS[k-1], [x, z] = RPTS[k], L = Math.hypot(x - px, z - pz), n = Math.max(2, Math.ceil(L/2)); for (let s = 0; s <= n; s++) { const qx = px + (x - px)*s/n, qz = pz + (z - pz)*s/n; P3.push(new THREE.Vector3(qx, H(qx, qz) + .6, qz)); } }
+ if (P3.length > 1) { rLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints(P3), rMat); rLine.renderOrder = 9; scene.add(rLine); }
+ const km = dist*10/1000; if (km > 2 && !st.edu.ruler) { st.edu.ruler = 1; save(); renderQuests(); }
+ let svg = ''; if (prof.length > 1) { const W = 300, Hh = 90, e0 = Math.min(...prof.map(p => p[1])), e1 = Math.max(...prof.map(p => p[1])), rng = Math.max(10, e1 - e0), X = (d) => d/dist*W, Y = (e) => Hh - 6 - (e - e0)/rng*(Hh - 16);
+  svg = `<svg viewBox="0 0 ${W} ${Hh}" class="prof"><polygon points="0,${Hh} ${prof.map(p => X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1)).join(' ')} ${W},${Hh}" fill="#f4d35e" fill-opacity=".35"/><polyline points="${prof.map(p => X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1)).join(' ')}" fill="none" stroke="#f4d35e" stroke-width="2"/><text x="4" y="12">${e1} m</text><text x="4" y="${Hh - 2}">${e0} m</text><text x="${W - 4}" y="${Hh - 2}" text-anchor="end">${km.toFixed(2)} km</text></svg>`; }
+ const st0 = prof.length ? prof[0][1] : '–', st1 = prof.length ? prof[prof.length-1][1] : '–';
+ eduOpen(`<h3>📏 ${ET('ruler')}</h3><p class="eh">${ET('rhint')}</p><div class="estat"><span>${ET('dist')}<b>${km.toFixed(2)} km</b></span><span>${ET('up')}<b>${Math.round(up)} m</b></span><span>${ET('down')}<b>${Math.round(down)} m</b></span><span>${ET('slope')}<b>${Math.round(maxS)} %</b></span><span>${ET('from')}<b>${st0} m</b></span><span>${ET('to')}<b>${st1} m</b></span></div>${svg}<div class="row"><button class="btn ghost" id="eundo">${ET('undo')}</button><button class="btn ghost" id="eclr">${ET('clear')}</button><button class="btn" id="ex">${ET('close')}</button></div>`);
+ $('eundo').onclick = () => { RPTS.pop(); rulerRender(); }; $('eclr').onclick = () => { RPTS = []; rulerRender(); }; $('ex').onclick = eduClose;
+}
+/* --- lessons: teacher builds a route with tasks, students open it with a code --- */
+let lMarks = [];
+function lessonMarks(stops){ lMarks.forEach(m => m.el.remove()); lMarks = stops.map((s, i) => { const el = document.createElement('div'); el.className = 'lmark'; el.textContent = i + 1; $('labels').appendChild(el); return { el, x: s.x, z: s.z, y: H(s.x, s.z) + 2 }; }); }
+window._eduStep = () => { if (!lMarks.length) return; const W = innerWidth, Hh = innerHeight; lMarks.forEach(m => { v.set(m.x, m.y, m.z).project(camera); const vis = v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05; m.el.style.display = vis ? 'flex' : 'none'; if (vis) m.el.style.transform = `translate(${(v.x*.5+.5)*W}px, ${(-v.y*.5+.5)*Hh}px) translate(-50%,-100%)`; }); };
+const enc = (o) => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/=+$/, ''), dec = (s) => JSON.parse(decodeURIComponent(escape(atob(s.trim().replace(/\s+/g, '')))));
+const escH = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+function lessonHome(){
+ const mine = st.lessons.map((l, i) => `<li><button class="lnk" data-i="${i}">🎓 ${escH(l.t || '–')} (${l.s.length})</button></li>`).join('');
+ eduOpen(`<h3>🎓 ${ET('lesson')}</h3><div class="row"><button class="btn" id="lnew">${ET('lnew')}</button></div><p class="eh">${ET('paste')}</p><textarea id="lcode" rows="2"></textarea><div class="row"><button class="btn ghost" id="lgo">${ET('start')}</button><button class="btn ghost" id="ex">${ET('close')}</button></div>${mine ? `<p class="eh"><b>${ET('mine')}</b></p><ul class="ll">${mine}</ul>` : ''}`);
+ $('lnew').onclick = () => { EDU.edit = { t: '', s: [] }; lessonEdit(); };
+ $('lgo').onclick = () => { try { const L = dec($('lcode').value); if (!L.s || !L.s.length) throw 0; lessonRun(L); } catch (e) { const t = $('toast'); t.textContent = ET('bad'); t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2000); } };
+ edu.querySelectorAll('.lnk').forEach(b => b.onclick = () => { EDU.edit = JSON.parse(JSON.stringify(st.lessons[+b.dataset.i])); EDU.editIdx = +b.dataset.i; lessonEdit(); });
+ $('ex').onclick = eduClose;
+}
+function lessonEdit(){
+ const L = EDU.edit; document.body.classList.add('picking'); lessonMarks(L.s);
+ eduOpen(`<h3>🎓 ${ET('lnew')}</h3><input id="lt" placeholder="${ET('ltitle')}" value="${escH(L.t)}"><p class="eh">${ET('lhint')}</p><ol class="lst">${L.s.map((s, i) => `<li><input data-i="${i}" data-k="q" placeholder="${ET('task')}" value="${escH(s.q)}"><input data-i="${i}" data-k="a" placeholder="${ET('ans')}" value="${escH(s.a || '')}"><button class="ib" data-del="${i}" aria-label="×">×</button></li>`).join('')}</ol><div class="row"><button class="btn" id="lsave" ${L.s.length ? '' : 'disabled'}>${ET('save')}</button><button class="btn ghost" id="ex">${ET('close')}</button></div><div id="lout"></div>`);
+ $('lt').oninput = (e) => { L.t = e.target.value; };
+ edu.querySelectorAll('ol input').forEach(inp => inp.oninput = () => { L.s[+inp.dataset.i][inp.dataset.k] = inp.value; });
+ edu.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { L.s.splice(+b.dataset.del, 1); lessonEdit(); });
+ edu.querySelectorAll('input').forEach(i => i.addEventListener('keydown', e => e.stopPropagation()));
+ $('lsave').onclick = () => { if (EDU.editIdx != null) st.lessons[EDU.editIdx] = L; else { st.lessons.push(L); EDU.editIdx = st.lessons.length - 1; } save(); const code = enc(L);
+  $('lout').innerHTML = `<p class="eh"><b>${ET('code')}</b></p><textarea rows="3" readonly id="lc">${code}</textarea><button class="btn ghost" id="lcp">${ET('copy')}</button>`;
+  $('lc').onclick = () => $('lc').select(); $('lcp').onclick = () => { $('lc').select(); try { navigator.clipboard.writeText(code).then(() => { $('lcp').textContent = ET('copied'); }, () => { document.execCommand('copy'); $('lcp').textContent = ET('copied'); }); } catch (e) { document.execCommand('copy'); } }; };
+ $('ex').onclick = eduClose;
+}
+function lessonAdd([x, z]){ EDU.edit.s.push({ x: Math.round(x), z: Math.round(z), q: '', a: '' }); lessonEdit(); const ins = edu.querySelectorAll('ol input[data-k="q"]'); if (ins.length) ins[ins.length - 1].focus(); }
+function lessonRun(L){
+ EDU.tool = 'lesson'; EDU.edit = null; EDU.run = { L, i: 0, done: {} }; document.body.classList.remove('picking'); lessonMarks(L.s); lessonStep();
+}
+function lessonStep(){
+ const R = EDU.run, L = R.L, s = L.s[R.i], n = Object.keys(R.done).length;
+ eduOpen(`<h3>🎓 ${escH(L.t || ET('lesson'))}</h3><div class="bar"><i style="width:${n/L.s.length*100}%"></i></div><p class="eh">${ET('stop')} ${R.i + 1} / ${L.s.length}${R.done[R.i] ? ' ✓' : ''}</p><p class="eq">${escH(s.q || '')}</p>${s.a ? `<input id="la" placeholder="…"><button class="btn ghost" id="lchk">${ET('check')}</button><p id="lres"></p>` : ''}<div class="row"><button class="btn ghost" id="lprev" ${R.i ? '' : 'disabled'}>${ET('prev')}</button><button class="btn" id="lfly">${ET('go')}</button><button class="btn ghost" id="lnext">${R.i < L.s.length - 1 ? ET('next') : ET('done')}</button></div>`);
+ $('lfly').onclick = () => flyTo({ x: s.x, z: s.z, y: H(s.x, s.z) + 2, sight: true });
+ if (s.a) { $('la').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') $('lchk').click(); }); $('lchk').onclick = () => { const ok = norm($('la').value).includes(norm(s.a)) && $('la').value.trim(); $('lres').textContent = ok ? ET('ok') : ET('no'); $('lres').className = ok ? 'ok' : 'bad'; if (ok) { R.done[R.i] = 1; st.qok = (st.qok || 0) + 1; save(); renderQuests(); } }; } else R.done[R.i] = 1;
+ $('lprev').onclick = () => { R.i--; lessonStep(); }; $('lnext').onclick = () => { if (R.i < L.s.length - 1) { R.i++; lessonStep(); $('lfly').click(); } else eduClose(); };
+}
+/* --- story mode --- */
+function storyOpen(){ EDU.si = 0; storyStep(); }
+function storyStep(){
+ const i = EDU.si, s = STORY[i]; st.era = s[2]; applyEra(); flyTo({ x: s[0], z: s[1], y: H(s[0], s[1]) + 2, sight: true });
+ eduOpen(`<h3>📜 ${s[4][LI()]}</h3><div class="bar"><i style="width:${(i + 1)/STORY.length*100}%"></i></div><p class="eq">${s[5][LI()]}</p><div class="row"><button class="btn ghost" id="sp" ${i ? '' : 'disabled'}>${ET('prev')}</button><button class="btn" id="sn">${i < STORY.length - 1 ? ET('next') : ET('done')}</button></div>`);
+ $('sp').onclick = () => { EDU.si--; storyStep(); }; $('sn').onclick = () => { if (EDU.si < STORY.length - 1) { EDU.si++; storyStep(); } else { st.edu.story = 1; st.era = 0; applyEra(); save(); renderQuests(); eduClose(); } };
+}
+/* --- archaeology dig --- */
+function digOpen(){
+ const tg = controls.target; let best = null, bd = 260; SG.forEach(q => { if (q.c !== 'ru') return; const d = Math.hypot(q.x - tg.x, q.z - tg.z); if (d < bd) { bd = d; best = q; } }); POI.forEach(p => { if (PCAT[p.id] !== 'ru') return; const d = Math.hypot(p.x - tg.x, p.z - tg.z); if (d < bd) { bd = d; best = { name: p.name }; } });
+ if (!best) { eduOpen(`<h3>⛏ ${ET('digT')}</h3><p class="eq">${ET('digNo')}</p><div class="row"><button class="btn" id="ex">${ET('close')}</button></div>`); $('ex').onclick = eduClose; return; }
+ const cells = Array.from({ length: 36 }, () => ({ d: 0, a: -1 })), picks = shuffle([0, 1, 2, 3, 4]).slice(0, 3); shuffle([...Array(36).keys()]).slice(0, 3).forEach((c, k) => { cells[c].a = picks[k]; cells[c].depth = 1 + Math.floor(Math.random()*3); });
+ EDU.dig = { cells, left: 24, found: [], site: best.name ? (typeof best.name === 'string' ? best.name : '') : '' }; digRender();
+}
+function digRender(){
+ const G = EDU.dig, over = G.found.length === 3 || G.left <= 0;
+ const soil = ['#c9a36b', '#a87d4a', '#7d5a36', '#5a4028'];
+ eduOpen(`<h3>⛏ ${ET('digT')}</h3><p class="eh">${escH(G.site ? bgName(G.site, '') : '')}</p><p class="eh">${ET('digH')}</p><div class="dig">${G.cells.map((c, i) => { const show = c.a >= 0 && c.d >= c.depth; return `<button data-i="${i}" style="background:${show ? '#f4e9c8' : soil[Math.min(3, c.d)]}" ${over || show || c.d >= 3 ? 'disabled' : ''}>${show ? ARTE[c.a][0] : ''}</button>`; }).join('')}</div><p class="eh">${ET('left')}: <b>${G.left}</b> · ${G.found.map(a => ARTE[a][0]).join(' ')}</p><div id="dfact">${G.found.length ? `<b>${ARTE[G.found[G.found.length - 1]][1][LI()]}</b> – ${ARTE[G.found[G.found.length - 1]][2][LI()]}` : ''}</div>${over ? `<p class="${G.found.length === 3 ? 'ok' : 'bad'}">${G.found.length === 3 ? ET('win') : ET('lose')}</p>` : ''}<div class="row">${over ? `<button class="btn ghost" id="dagain">${ET('again')}</button>` : ''}<button class="btn" id="ex">${ET('close')}</button></div>`);
+ edu.querySelectorAll('.dig button').forEach(b => b.onclick = () => { const c = G.cells[+b.dataset.i]; c.d++; G.left--; if (c.a >= 0 && c.d >= c.depth && !G.found.includes(c.a)) { G.found.push(c.a); if (G.found.length === 3) { st.edu.dig++; save(); renderQuests(); } } digRender(); });
+ if ($('dagain')) $('dagain').onclick = digOpen; $('ex').onclick = eduClose;
+}
+/* --- put events in order --- */
+function orderOpen(){ const ev = shuffle(EVENTS.slice()).slice(0, 5); EDU.ord = { ev: shuffle(ev.slice()), picked: [] }; orderRender(); }
+function orderRender(){
+ const O = EDU.ord, done = O.picked.length === O.ev.length, right = done && O.picked.every((e, i, a) => !i || a[i-1][0] < e[0]);
+ eduOpen(`<h3>🕰 ${ET('ordT')}</h3><p class="eh">${ET('ordH')}</p><ol class="ord">${O.picked.map(e => `<li>${e[1][LI()]}${done ? ` <b>${e[2]}</b>` : ''}</li>`).join('')}</ol><div class="evs">${O.ev.filter(e => !O.picked.includes(e)).map(e => `<button class="btn ghost" data-y="${e[0]}">${e[1][LI()]}</button>`).join('')}</div>${done ? `<p class="${right ? 'ok' : 'bad'}">${right ? ET('ordOk') : ET('ordNo')}</p>` : ''}<div class="row">${done ? `<button class="btn ghost" id="oagain">${ET('again')}</button>` : `<button class="btn ghost" id="oundo" ${O.picked.length ? '' : 'disabled'}>${ET('undo')}</button>`}<button class="btn" id="ex">${ET('close')}</button></div>`);
+ edu.querySelectorAll('.evs button').forEach(b => b.onclick = () => { O.picked.push(O.ev.find(e => e[0] === +b.dataset.y)); if (O.picked.length === O.ev.length && O.picked.every((e, i, a) => !i || a[i-1][0] < e[0])) { st.qok = (st.qok || 0) + 1; save(); renderQuests(); } orderRender(); });
+ if ($('oundo')) $('oundo').onclick = () => { O.picked.pop(); orderRender(); }; if ($('oagain')) $('oagain').onclick = orderOpen; $('ex').onclick = eduClose;
+}
+renderTools();
+window._eduLang = () => { renderTools(); if (EDU.tool === 'ruler') rulerRender(); };
+
 /* ---------- loop ---------- */
 function resize(){ const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w/h; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
@@ -2140,6 +2323,7 @@ function frameBody(){
  if (window._cstep) window._cstep(dt, et);
  if (window._provStep) window._provStep(dt, et);
  if (window._townMgr) window._townMgr(dt);
+ if (window._eduStep) window._eduStep();
  renderer.render(scene, camera);
 }
 $('load').remove();
