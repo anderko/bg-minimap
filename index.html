@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="cs">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Plovdiv 3D minimapa</title>
+<title>Rodopi 3D</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sofia+Sans:wght@400;600;800&family=Sofia+Sans+Condensed:wght@700;800&display=swap" rel="stylesheet">
 <style>
@@ -31,6 +31,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--ochre);outline-
 #brand h1{margin:0;font:800 30px/1.05 'Sofia Sans Condensed',sans-serif;color:var(--blue)}
 #brand p{margin:4px 0 0;font-size:14px;color:var(--mut)}
 #brand small{display:block;margin-top:6px;font-size:13px;color:var(--mut)}
+.lang{margin-top:8px;width:max-content}.lang button{min-height:32px;padding:4px 8px;font-size:13px}
 #diary{right:14px;top:14px;width:290px;max-height:calc(100% - 130px);display:flex;flex-direction:column;padding:14px}
 #diary h2{margin:0;font:800 20px/1.1 'Sofia Sans Condensed',sans-serif}
 .rank{display:flex;justify-content:space-between;font-size:14px;color:var(--mut);margin:6px 0}
@@ -48,6 +49,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--ochre);outline-
 #card h3{margin:0;font:800 22px/1.1 'Sofia Sans Condensed',sans-serif}
 #card .bg{font-size:14px;color:var(--mut)}
 #card p{margin:8px 0 10px;font-size:15px}
+#cimg{display:block;width:calc(100% + 32px);margin:-14px -16px 10px;height:170px;object-fit:cover;border-radius:14px 14px 0 0}
+#cimg[hidden],#ccred[hidden]{display:none}
+#ccred{display:block;font-size:12px;color:var(--mut);margin:-4px 0 10px;text-decoration:none}
 .row{display:flex;gap:8px;flex-wrap:wrap}
 .btn{border:0;border-radius:10px;padding:10px 14px;min-height:44px;font-weight:700;background:var(--blue);color:#fff}
 .btn.ghost{background:var(--line);color:var(--ink)}
@@ -76,33 +80,36 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--ochre);outline-
 }
 </style>
 <div id="app">
- <canvas id="gl" aria-label="3D mapa Plovdivu"></canvas>
+ <canvas id="gl" aria-label="Rodopi 3D map"></canvas>
  <div id="labels"></div>
  <div id="brand" class="pnl">
-  <h1>Plovdiv 3D</h1>
-  <p>Leť nad Plovdivem až do Parvence a sbírej 25 míst do deníku.</p>
-  <small>Táhni = posun · pravé tlačítko / dva prsty = otáčení · kolečko = přiblížení. Plovdiv je zjednodušený; Parvenec a Markovo podle skutečných dat © přispěvatelé OpenStreetMap (ODbL).</small>
+  <h1 id="ttl">Rodopi 3D</h1>
+  <p id="tag"></p>
+  <div class="seg lang" id="lang" aria-label="Language"></div>
+  <small id="hint"></small>
  </div>
- <button id="dtoggle" class="btn" aria-expanded="false">Deník 0/16</button>
- <section id="diary" class="pnl" aria-label="Deník výletů">
-  <h2>Deník výletů</h2>
-  <div class="rank"><span>Hodnost: <b id="rank">Turista</b></span><span id="cnt">0 / 16</span></div>
+ <button id="dtoggle" class="btn" aria-expanded="false">Diary</button>
+ <section id="diary" class="pnl" aria-label="Travel diary">
+  <h2 id="dttl"></h2>
+  <div class="rank"><span><span id="rlab"></span>: <b id="rank"></b></span><span id="cnt"></span></div>
   <div class="bar"><i id="prog"></i></div>
   <ul id="list"></ul>
-  <button id="reset" class="btn ghost" style="margin-top:10px">Vymazat deník</button>
+  <button id="reset" class="btn ghost" style="margin-top:10px"></button>
  </section>
  <section id="card" class="pnl" aria-live="polite">
+  <img id="cimg" alt="" hidden>
   <h3 id="cname"></h3><div class="bg" id="cbg"></div>
   <p id="cdesc"></p>
-  <div class="row"><button class="btn" id="cfly">Přeletět sem</button><button class="btn ghost" id="cclose">Zavřít</button></div>
+  <a id="ccred" target="_blank" rel="noopener" hidden></a>
+  <div class="row"><button class="btn" id="cfly"></button><button class="btn ghost" id="cclose"></button></div>
  </section>
  <div id="ctl" class="pnl">
-  <div class="grp"><label for="time">Čas</label><input id="time" type="range" min="0" max="24" step="0.25" value="15"><span id="tlab">15:00</span></div>
-  <div class="grp"><span>Období</span><div class="seg" id="season"></div></div>
-  <div class="grp"><span>Počasí</span><div class="seg" id="weather"></div></div>
+  <div class="grp"><label for="time" id="ltime">Time</label><input id="time" type="range" min="0" max="24" step="0.25" value="15"><span id="tlab">15:00</span></div>
+  <div class="grp"><span id="lseason">Season</span><div class="seg" id="season"></div></div>
+  <div class="grp"><span id="lweather">Weather</span><div class="seg" id="weather"></div></div>
  </div>
  <div id="toast"></div>
- <div id="load">Načítám krajinu…</div>
+ <div id="load">Loading landscape…</div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
@@ -110,45 +117,69 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--ochre);outline-
 (async () => {
 const $ = (id) => document.getElementById(id);
 let OSM = null;
-try { const r = await fetch('osm-pm.json'); if (r.ok) OSM = await r.json(); } catch (e) {}
-if (!window.THREE || !THREE.MapControls) { $('load').textContent = 'Knihovnu 3D se nepodařilo načíst. Zkus stránku obnovit.'; throw new Error('three missing'); }
+let DEM = null, PHOTOS = {};
+await Promise.all([
+ fetch('photos/credits.json').then(r => r.ok ? r.json() : {}).then(j => { PHOTOS = j || {}; }).catch(() => {}),
+ fetch('osm-rodopi.json').then(r => r.ok ? r.json() : null).then(j => { OSM = j; }).catch(() => {}),
+ fetch('dem.json').then(r => r.ok ? r.json() : null).then(j => { DEM = j; }).catch(() => {})
+]);
+if (!window.THREE || !THREE.MapControls) { $('load').textContent = 'The 3D library could not be loaded. Try reloading the page.'; throw new Error('three missing'); }
 
 /* ---------- data ---------- */
 const riverZ = (x) => -105 + 12 * Math.sin(x / 90) + 6 * Math.sin(x / 37);
+const LANGS = ['en','bg','cs','sk','de'];
+const TXT = {
+ en: { photo:'Photo', title:'Rodopi 3D', tag:'Fly over Rodopi municipality and the Rhodope foothills and collect 31 places in your diary.', hint:'Drag = pan · right button / two fingers = rotate · wheel = zoom. Villages from real data © OpenStreetMap contributors (ODbL), terrain Copernicus DEM via Open-Meteo; Plovdiv simplified.', diary:'Travel diary', rank:'Rank', reset:'Clear diary', fly:'Fly here', close:'Close', time:'Time', season:'Season', weather:'Weather', seasons:['Spring','Summer','Autumn','Winter'], wx:['Clear','Cloudy','Fog','Rain','Snow'], found:'Discovered', load:'Loading landscape…', dbtn:'Diary', ranks:['Tourist','Day-tripper','Explorer','Rhodope expert','Guardian of Trimontium','Rhodope legend'], fail:'The 3D library could not be loaded. Try reloading the page.' },
+ bg: { photo:'Снимка', title:'Родопи 3D', tag:'Прелети над община Родопи и подножието на Родопите и събери 31 места в дневника си.', hint:'Влачене = преместване · десен бутон / два пръста = завъртане · колелце = мащаб. Селата по реални данни © сътрудници на OpenStreetMap (ODbL), релеф Copernicus DEM чрез Open-Meteo; Пловдив е опростен.', diary:'Дневник на пътуванията', rank:'Ранг', reset:'Изчисти дневника', fly:'Лети дотук', close:'Затвори', time:'Час', season:'Сезон', weather:'Време', seasons:['Пролет','Лято','Есен','Зима'], wx:['Ясно','Облачно','Мъгла','Дъжд','Сняг'], found:'Открито', load:'Зареждане на терена…', dbtn:'Дневник', ranks:['Турист','Излетник','Изследовател','Познавач на Родопите','Пазител на Тримонциум','Легенда на Родопите'], fail:'3D библиотеката не се зареди. Опитай да презаредиш страницата.' },
+ cs: { photo:'Foto', title:'Rodopi 3D', tag:'Leť nad obcí Rodopi a podhůřím Rodop a sbírej 31 míst do deníku.', hint:'Táhni = posun · pravé tlačítko / dva prsty = otáčení · kolečko = přiblížení. Vesnice podle skutečných dat © přispěvatelé OpenStreetMap (ODbL), terén Copernicus DEM přes Open-Meteo; Plovdiv zjednodušený.', diary:'Deník výletů', rank:'Hodnost', reset:'Vymazat deník', fly:'Přeletět sem', close:'Zavřít', time:'Čas', season:'Období', weather:'Počasí', seasons:['Jaro','Léto','Podzim','Zima'], wx:['Jasno','Oblačno','Mlha','Déšť','Sníh'], found:'Objeveno', load:'Načítám krajinu…', dbtn:'Deník', ranks:['Turista','Výletník','Průzkumník','Znalec Rodop','Strážce Trimontia','Legenda Rodop'], fail:'Knihovnu 3D se nepodařilo načíst. Zkus stránku obnovit.' },
+ sk: { photo:'Foto', title:'Rodopi 3D', tag:'Leť nad obcou Rodopi a podhorím Rodopov a zbieraj 31 miest do denníka.', hint:'Ťahaj = posun · pravé tlačidlo / dva prsty = otáčanie · koliesko = priblíženie. Dediny podľa skutočných dát © prispievatelia OpenStreetMap (ODbL), terén Copernicus DEM cez Open-Meteo; Plovdiv zjednodušený.', diary:'Denník výletov', rank:'Hodnosť', reset:'Vymazať denník', fly:'Preletieť sem', close:'Zavrieť', time:'Čas', season:'Obdobie', weather:'Počasie', seasons:['Jar','Leto','Jeseň','Zima'], wx:['Jasno','Oblačno','Hmla','Dážď','Sneh'], found:'Objavené', load:'Načítavam krajinu…', dbtn:'Denník', ranks:['Turista','Výletník','Prieskumník','Znalec Rodopov','Strážca Trimontia','Legenda Rodopov'], fail:'Knižnicu 3D sa nepodarilo načítať. Skús stránku obnoviť.' },
+ de: { photo:'Foto', title:'Rodopi 3D', tag:'Flieg über die Gemeinde Rodopi und die Ausläufer der Rhodopen und sammle 31 Orte in deinem Tagebuch.', hint:'Ziehen = verschieben · rechte Taste / zwei Finger = drehen · Mausrad = zoomen. Dörfer nach echten Daten © OpenStreetMap-Mitwirkende (ODbL), Gelände Copernicus DEM über Open-Meteo; Plowdiw vereinfacht.', diary:'Reisetagebuch', rank:'Rang', reset:'Tagebuch löschen', fly:'Hierher fliegen', close:'Schließen', time:'Zeit', season:'Jahreszeit', weather:'Wetter', seasons:['Frühling','Sommer','Herbst','Winter'], wx:['Klar','Bewölkt','Nebel','Regen','Schnee'], found:'Entdeckt', load:'Landschaft wird geladen…', dbtn:'Tagebuch', ranks:['Tourist','Ausflügler','Entdecker','Rhodopen-Kenner','Hüter von Trimontium','Legende der Rhodopen'], fail:'Die 3D-Bibliothek konnte nicht geladen werden. Lade die Seite neu.' }
+};
+/* id, x, z, names [en,bg,cs,sk,de], descriptions [en,bg,cs,sk,de] */
 const POI = [
- [1,'Nebet tepe','Небет тепе',35,-80,'Nejstarší místo města – zbytky thrácké pevnosti Eumolpias a vyhlídka na řeku Maricu.'],
- [2,'Antické divadlo','Античен театър',33,-37,'Římské divadlo z 1. století n. l. ve svahu mezi kopci. Dodnes se tu hrají koncerty a opery.'],
- [3,'Staré Město','Старият град',52,-56,'Barevné obrozenecké domy z 19. století a dlážděné uličky na kopci Džambaz tepe.'],
- [4,'Kapana','Капана',-10,-38,'Bývalá řemeslnická čtvrť – dnes bary, galerie, kavárny a street art.'],
- [5,'Římský stadion a Džumaja','Античен стадион',5,-20,'Část římského stadionu pod náměstím Džumaja, hned vedle osmanské mešity.'],
- [6,'Hlavní ulice','Главната',2,12,'Dlouhá pěší zóna od Džumaje k centrálnímu náměstí.'],
- [7,'Sahat tepe','Сахат тепе',-30,-5,'Kopec s hodinovou věží, jednou z nejstarších na Balkáně.'],
- [8,'Římské fórum','Античен форум',10,48,'Pozůstatky fóra antického Philippopolisu u centrálního náměstí.'],
- [9,'Carská zahrada','Цар-Симеонова градина',-25,58,'Park v centru se zpívajícími fontánami.'],
- [10,'Aljoša na Bunardžiku','Бунарджика',-110,-40,'Kopec osvoboditelů s pomníkem Aljoša a panoramatem celého města.'],
- [11,'Mladežki halm','Младежки хълм',-120,60,'Zalesněný kopec mládeže s parkem a stezkami.'],
- [12,'Most Gerdžika','Герджика',-15,riverZ(-15),'Krytý pěší most přes Maricu, spojuje centrum se severem.'],
- [13,'Veletrh Plovdiv','Международен панаир',0,-180,'Areál mezinárodního veletrhu na severním břehu řeky.'],
- [14,'Veslařský kanál','Гребна база',-250,-156,'Dlouhý veslařský kanál, kolem běžecké a cyklistické trasy.'],
- [15,'Trakija','Тракия',230,60,'Největší sídliště Plovdivu, na východě města.'],
- [16,'Hlavní nádraží','Централна гара',-10,140,'Výchozí bod výpravy – vlaky po Bulharsku.'],
- [17,'Hisar Kapia','Хисар капия',40,-63,'Středověká brána do Starého Města, kolem ní kostel sv. Konstantina a Eleny.'],
- [18,'Římský akvadukt','Римски акведукт',-265,-230,'Oblouky antického vodovodu, který přiváděl vodu do Philippopolisu.'],
- [19,'Stadion Plovdiv','Стадион Пловдив',-110,-188,'Největší stadion města, kousek od veslařského kanálu.'],
- [20,'Park Lauta','Парк Лаута',240,172,'Velký lesopark na jihovýchodě, oblíbený na procházky a piknik.'],
- [21,'Parvenec','Първенец',-712,748,'Obec asi 10 km jižně od Plovdivu na Parvenecké řece, na úpatí Rodop. V centru stojí kostely sv. Konstantina a Eleny a sv. Fotinie.'],
- [22,'Markovo','Марково',-398,821,'Sousední obec Parvence na úpatí Rodop, s výhledem na celou Hornothráckou nížinu.'],
- [23,'Komatevo','Коматево',-378,455,'Plovdivská čtvrť na jižním okraji města, přes kterou vede Komatevská silnice do Parvence.'],
- [24,'Kaple sv. Spasa','Параклис Свети Спас',-946,901,'Kaple jihozápadně od Parvence, na úpatí Rodop.'],
- [25,'Kaple sv. Bohorodičky','Параклис Св. Богородица',-800,862,'Kaple na jižním okraji Parvence, vede k ní cesta s lavičkami.']
-].map(([id,name,bg,x,z,desc]) => ({id,name,bg,x,z,desc}));
+ [1,35,-80,['Nebet Tepe','Небет тепе','Nebet tepe','Nebet tepe','Nebet Tepe'],['The oldest part of the city: ruins of the Thracian fortress Eumolpias and a view over the Maritsa.','Най-старата част на града: руините на тракийската крепост Евмолпия и гледка към Марица.','Nejstarší místo města – zbytky thrácké pevnosti Eumolpias a vyhlídka na řeku Maricu.','Najstaršie miesto mesta – zvyšky tráckej pevnosti Eumolpias a výhľad na rieku Maricu.','Der älteste Teil der Stadt: Reste der thrakischen Festung Eumolpias und Blick auf die Maritsa.']],
+ [2,33,-37,['Ancient Theatre','Античен театър','Antické divadlo','Antické divadlo','Antikes Theater'],['Roman theatre from the 1st century AD set into the hillside; concerts and operas are still held here.','Римски театър от I век, вграден в склона; и днес тук има концерти и опери.','Římské divadlo z 1. století n. l. ve svahu mezi kopci. Dodnes se tu hrají koncerty a opery.','Rímske divadlo z 1. storočia n. l. vo svahu medzi kopcami. Dodnes sa tu hrajú koncerty a opery.','Römisches Theater aus dem 1. Jh. n. Chr. am Hang; bis heute finden hier Konzerte und Opern statt.']],
+ [3,52,-56,['Old Town','Старият град','Staré Město','Staré Mesto','Altstadt'],['Colourful 19th-century Revival houses and cobbled lanes on Dzhambaz Tepe.','Цветни възрожденски къщи от XIX век и калдъръмени улички на Джамбаз тепе.','Barevné obrozenecké domy z 19. století a dlážděné uličky na kopci Džambaz tepe.','Farebné obrodenecké domy z 19. storočia a dláždené uličky na kopci Džambaz tepe.','Bunte Häuser der Wiedergeburtszeit aus dem 19. Jh. und Kopfsteingassen auf dem Dschambas Tepe.']],
+ [4,-10,-38,['Kapana','Капана','Kapana','Kapana','Kapana'],["The former craftsmen's quarter – now bars, galleries, cafés and street art.",'Бившият занаятчийски квартал – днес барове, галерии, кафенета и стрийт арт.','Bývalá řemeslnická čtvrť – dnes bary, galerie, kavárny a street art.','Bývalá remeselnícka štvrť – dnes bary, galérie, kaviarne a street art.','Das ehemalige Handwerkerviertel – heute Bars, Galerien, Cafés und Street-Art.']],
+ [5,5,-20,['Roman Stadium & Dzhumaya','Античен стадион и Джумая','Římský stadion a Džumaja','Rímsky štadión a Džumaja','Römisches Stadion & Dschumaja'],['Part of the Roman stadium under Dzhumaya Square, right next to the Ottoman mosque.','Част от римския стадион под площад Джумая, до османската джамия.','Část římského stadionu pod náměstím Džumaja, hned vedle osmanské mešity.','Časť rímskeho štadióna pod námestím Džumaja, hneď vedľa osmanskej mešity.','Teil des römischen Stadions unter dem Dschumaja-Platz, direkt neben der osmanischen Moschee.']],
+ [6,2,12,['Main Street','Главната','Hlavní ulice','Hlavná ulica','Hauptstraße'],['Long pedestrian street from Dzhumaya to the central square.','Дълга пешеходна улица от Джумая до централния площад.','Dlouhá pěší zóna od Džumaje k centrálnímu náměstí.','Dlhá pešia zóna od Džumaje po centrálne námestie.','Lange Fußgängerzone von der Dschumaja bis zum Zentralplatz.']],
+ [7,-30,-5,['Sahat Tepe','Сахат тепе','Sahat tepe','Sahat tepe','Sahat Tepe'],['Hill with a clock tower, one of the oldest in the Balkans.','Хълм с часовникова кула, една от най-старите на Балканите.','Kopec s hodinovou věží, jednou z nejstarších na Balkáně.','Kopec s hodinovou vežou, jednou z najstarších na Balkáne.','Hügel mit einem Uhrturm, einem der ältesten auf dem Balkan.']],
+ [8,10,48,['Roman Forum','Античен форум','Římské fórum','Rímske fórum','Römisches Forum'],['Remains of the forum of ancient Philippopolis by the central square.','Останки от форума на античния Филипопол до централния площад.','Pozůstatky fóra antického Philippopolisu u centrálního náměstí.','Pozostatky fóra antického Philippopolisu pri centrálnom námestí.','Reste des Forums des antiken Philippopolis am Zentralplatz.']],
+ [9,-25,58,['Tsar Simeon Garden','Цар-Симеонова градина','Carská zahrada','Cárska záhrada','Zar-Simeon-Garten'],['Central park with singing fountains.','Парк в центъра с пеещи фонтани.','Park v centru se zpívajícími fontánami.','Park v centre so spievajúcimi fontánami.','Park im Zentrum mit singenden Fontänen.']],
+ [10,-110,-40,['Alyosha on Bunardzhik','Альоша на Бунарджика','Aljoša na Bunardžiku','Aľoša na Bunardžiku','Aljoscha auf dem Bunardschik'],["Liberators' Hill with the Alyosha monument and a panorama of the whole city.",'Хълмът на освободителите с паметника Альоша и панорама към целия град.','Kopec osvoboditelů s pomníkem Aljoša a panoramatem celého města.','Kopec osloboditeľov s pomníkom Aľoša a panorámou celého mesta.','Hügel der Befreier mit dem Aljoscha-Denkmal und Panorama über die ganze Stadt.']],
+ [11,-120,60,['Youth Hill','Младежки хълм','Mladežki halm','Mladežki halm','Hügel der Jugend'],['Wooded hill with a park, trails and a TV tower.','Залесен хълм с парк, пътеки и телевизионна кула.','Zalesněný kopec mládeže s parkem, stezkami a televizní věží.','Zalesnený kopec mládeže s parkom, chodníkmi a televíznou vežou.','Bewaldeter Hügel mit Park, Wegen und Fernsehturm.']],
+ [12,-15,null,['Gerdzhika Bridge','Мостът Герджика','Most Gerdžika','Most Gerdžika','Gerdschika-Brücke'],['Covered footbridge over the Maritsa linking the centre with the north.','Покрит пешеходен мост над Марица, свързващ центъра със север.','Krytý pěší most přes Maricu, spojuje centrum se severem.','Krytý peší most cez Maricu, spája centrum so severom.','Überdachte Fußgängerbrücke über die Maritsa zwischen Zentrum und Norden.']],
+ [13,0,-180,['Plovdiv Fair','Международен панаир','Veletrh Plovdiv','Veľtrh Plovdiv','Messe Plowdiw'],['International fair grounds on the north bank of the river.','Терените на международния панаир на северния бряг на реката.','Areál mezinárodního veletrhu na severním břehu řeky.','Areál medzinárodného veľtrhu na severnom brehu rieky.','Gelände der internationalen Messe am Nordufer des Flusses.']],
+ [14,-250,-156,['Rowing Canal','Гребна база','Veslařský kanál','Veslársky kanál','Ruderkanal'],['Long rowing canal with running and cycling paths around it.','Дълъг гребен канал с алеи за бягане и колоездене.','Dlouhý veslařský kanál, kolem běžecké a cyklistické trasy.','Dlhý veslársky kanál, okolo bežecké a cyklistické trasy.','Langer Ruderkanal mit Lauf- und Radwegen.']],
+ [15,230,60,['Trakia','Тракия','Trakija','Trakija','Trakija'],["Plovdiv's largest housing estate, in the east of the city.",'Най-големият жилищен комплекс на Пловдив, в източната част на града.','Největší sídliště Plovdivu, na východě města.','Najväčšie sídlisko Plovdivu, na východe mesta.','Plowdiws größte Wohnsiedlung im Osten der Stadt.']],
+ [16,-10,140,['Central Station','Централна гара','Hlavní nádraží','Hlavná stanica','Hauptbahnhof'],['Starting point of the trip – trains across Bulgaria.','Начална точка на пътуването – влакове из цяла България.','Výchozí bod výpravy – vlaky po Bulharsku.','Východiskový bod výpravy – vlaky po Bulharsku.','Startpunkt der Reise – Züge durch ganz Bulgarien.']],
+ [17,40,-63,['Hisar Kapia','Хисар капия','Hisar Kapia','Hisar Kapia','Hisar Kapia'],['Medieval gate to the Old Town, next to the church of Sts Constantine and Helena.','Средновековна порта към Стария град, до църквата „Св. св. Константин и Елена“.','Středověká brána do Starého Města, kolem ní kostel sv. Konstantina a Eleny.','Stredoveká brána do Starého mesta, pri nej kostol sv. Konštantína a Heleny.','Mittelalterliches Tor zur Altstadt neben der Kirche der Hll. Konstantin und Helena.']],
+ [18,-265,-230,['Roman Aqueduct','Римски акведукт','Římský akvadukt','Rímsky akvadukt','Römisches Aquädukt'],['Arches of the ancient aqueduct that brought water to Philippopolis.','Арки на античния акведукт, който е доставял вода за Филипопол.','Oblouky antického vodovodu, který přiváděl vodu do Philippopolisu.','Oblúky antického vodovodu, ktorý privádzal vodu do Philippopolisu.','Bögen des antiken Aquädukts, das Philippopolis mit Wasser versorgte.']],
+ [19,-110,-188,['Plovdiv Stadium','Стадион „Пловдив“','Stadion Plovdiv','Štadión Plovdiv','Stadion Plowdiw'],["The city's largest stadium, near the rowing canal.",'Най-големият стадион в града, до гребния канал.','Největší stadion města, kousek od veslařského kanálu.','Najväčší štadión mesta, neďaleko veslárskeho kanála.','Größtes Stadion der Stadt, nahe dem Ruderkanal.']],
+ [20,240,172,['Lauta Park','Парк „Лаута“','Park Lauta','Park Lauta','Lauta-Park'],['Large forest park in the south-east, popular for walks and picnics.','Голям лесопарк в югоизточната част, любим за разходки и пикници.','Velký lesopark na jihovýchodě, oblíbený na procházky a piknik.','Veľký lesopark na juhovýchode, obľúbený na prechádzky a piknik.','Großer Waldpark im Südosten, beliebt für Spaziergänge und Picknicks.']],
+ [21,-712,748,['Parvenets','Първенец','Parvenec','Parvenec','Parwenez'],['Village about 10 km south of Plovdiv on the Parvenetska river at the foot of the Rhodopes. In the centre: the churches of Sts Constantine and Helena and St. Fotinia.','Село на около 10 км южно от Пловдив на Първенецка река, в подножието на Родопите. В центъра са църквите „Св. св. Константин и Елена“ и „Св. Фотиния“.','Obec asi 10 km jižně od Plovdivu na Parvenecké řece, na úpatí Rodop. V centru stojí kostely sv. Konstantina a Eleny a sv. Fotinie.','Obec asi 10 km južne od Plovdivu na Parveneckej rieke, na úpätí Rodopov. V centre stoja kostoly sv. Konštantína a Heleny a sv. Fotinie.','Dorf etwa 10 km südlich von Plowdiw am Fluss Parwenezka am Fuß der Rhodopen. Im Zentrum die Kirchen der Hll. Konstantin und Helena und der Hl. Fotinia.']],
+ [22,-398,821,['Markovo','Марково','Markovo','Markovo','Markowo'],['Neighbouring village of Parvenets at the foot of the Rhodopes, overlooking the Upper Thracian Plain.','Съседно на Първенец село в подножието на Родопите, с гледка към Горнотракийската низина.','Sousední obec Parvence na úpatí Rodop, s výhledem na celou Hornothráckou nížinu.','Susedná obec Parvenca na úpätí Rodopov, s výhľadom na celú Hornotrácku nížinu.','Nachbardorf von Parwenez am Fuß der Rhodopen mit Blick über die Oberthrakische Ebene.']],
+ [23,-378,455,['Komatevo','Коматево','Komatevo','Komatevo','Komatewo'],['Plovdiv district on the southern edge of the city; the Komatevo road leads through it to Parvenets.','Квартал на южния край на Пловдив; през него минава Коматевско шосе към Първенец.','Plovdivská čtvrť na jižním okraji města, přes kterou vede Komatevská silnice do Parvence.','Plovdivská štvrť na južnom okraji mesta, cez ktorú vedie Komatevská cesta do Parvenca.','Plowdiwer Stadtteil am Südrand; durch ihn führt die Komatewo-Straße nach Parwenez.']],
+ [24,-946,901,['St. Spas Chapel','Параклис „Св. Спас“','Kaple sv. Spasa','Kaplnka sv. Spasa','Kapelle Hl. Spas'],['Chapel south-west of Parvenets at the foot of the Rhodopes.','Параклис югозападно от Първенец, в подножието на Родопите.','Kaple jihozápadně od Parvence, na úpatí Rodop.','Kaplnka juhozápadne od Parvenca, na úpätí Rodopov.','Kapelle südwestlich von Parwenez am Fuß der Rhodopen.']],
+ [25,-800,862,['Chapel of the Holy Virgin','Параклис „Св. Богородица“','Kaple sv. Bohorodičky','Kaplnka sv. Bohorodičky','Kapelle der Gottesmutter'],['Chapel on the southern edge of Parvenets, reached by a path lined with benches.','Параклис в южния край на Първенец, до който води пътека с пейки.','Kaple na jižním okraji Parvence, vede k ní cesta s lavičkami.','Kaplnka na južnom okraji Parvenca, vedie k nej cesta s lavičkami.','Kapelle am Südrand von Parwenez, zu der ein Weg mit Bänken führt.']],
+ [26,-838,1071,['Hrabrino','Храбрино','Hrabrino','Hrabrino','Hrabrino'],['Village on the slopes of the Rhodopes above Parvenets; the St. Archangel chapel is nearby.','Село по склоновете на Родопите над Първенец; наблизо е параклисът „Св. Архангел“.','Vesnice na svazích Rodop nad Parvencem; nedaleko stojí kaple sv. Archanděla.','Dedina na svahoch Rodopov nad Parvencom; neďaleko stojí kaplnka sv. Archanjela.','Dorf an den Hängen der Rhodopen oberhalb von Parwenez; in der Nähe die Kapelle Hl. Erzengel.']],
+ [27,-760,1634,['Dedovo','Дедово','Dedovo','Dedovo','Dedowo'],['Mountain village high in the Rhodopes, with the hamlet of Ravnishta close by.','Планинско село високо в Родопите, до махала Равнища.','Horská vesnice vysoko v Rodopech, nedaleko osady Ravništa.','Horská dedina vysoko v Rodopoch, neďaleko osady Ravništa.','Bergdorf hoch in den Rhodopen, nahe dem Weiler Rawnischta.']],
+ [28,-1262,729,['Brestovitsa','Брестовица','Brestovica','Brestovica','Brestowiza'],['Large village west of Parvenets surrounded by vineyards; the St. Mina chapel is just outside.','Голямо село западно от Първенец сред лозя; край него е параклисът „Св. Мина“.','Velká vesnice západně od Parvence obklopená vinicemi; za ní stojí kaple sv. Miny.','Veľká dedina západne od Parvenca obklopená vinicami; za ňou stojí kaplnka sv. Miny.','Großes Dorf westlich von Parwenez inmitten von Weinbergen; am Rand die Kapelle Hl. Mina.']],
+ [29,-28,848,['Belashtitsa','Белащица','Belaštica','Belaštica','Belaschtiza'],['Village at the foot of the Rhodopes south of Plovdiv, with the church of St. George the Victorious.','Село в подножието на Родопите южно от Пловдив, с църквата „Св. Георги Победоносец“.','Vesnice na úpatí Rodop jižně od Plovdivu s kostelem sv. Jiří Vítězného.','Dedina na úpätí Rodopov južne od Plovdivu s kostolom sv. Juraja Víťazného.','Dorf am Fuß der Rhodopen südlich von Plowdiw mit der Kirche des Hl. Georg des Siegreichen.']],
+ [30,144,976,['Brestnik','Брестник','Brestnik','Brestnik','Brestnik'],['Village south-east of Belashtitsa, where the plain meets the mountains.','Село югоизточно от Белащица, където низината среща планината.','Vesnice jihovýchodně od Belaštice, kde se nížina potkává s horami.','Dedina juhovýchodne od Belaštice, kde sa nížina stretáva s horami.','Dorf südöstlich von Belaschtiza, wo die Ebene auf die Berge trifft.']],
+ [31,-1061,1551,['Boykovo','Бойково','Bojkovo','Bojkovo','Boikowo'],['Mountain village with the churches of St. Archangel Michael and St. Athanasius and several chapels.','Планинско село с църквите „Св. Архангел Михаил“ и „Св. Атанас“ и няколко параклиса.','Horská vesnice s kostely sv. Archanděla Michaela a sv. Atanáše a několika kaplemi.','Horská dedina s kostolmi sv. Archanjela Michala a sv. Atanáza a niekoľkými kaplnkami.','Bergdorf mit den Kirchen Hl. Erzengel Michael und Hl. Athanasius sowie mehreren Kapellen.']]
+].map(([id,x,z,names,descs]) => ({ id, x, z: z === null ? riverZ(x) : z, names, descs }));
+
 const NP = POI.length;
-const RANKS = [[0,'Turista'],[2,'Výletník'],[5,'Průzkumník'],[10,'Znalec Plovdivu'],[16,'Strážce Trimontia'],[25,'Legenda Plovdivu']];
-const SEASONS = [['jaro','Jaro'],['leto','Léto'],['podzim','Podzim'],['zima','Zima']];
-const WEATHER = [['jasno','Jasno'],['oblacno','Oblačno'],['mlha','Mlha'],['dest','Déšť'],['snih','Sníh']];
-let st = { visited:{}, season:'leto', weather:'jasno', time:15 };
-try { Object.assign(st, JSON.parse(localStorage.getItem('plovdiv3d') || '{}')); } catch(e) {}
-const save = () => { try { localStorage.setItem('plovdiv3d', JSON.stringify(st)); } catch(e) {} };
+const RANKS = [0, 2, 5, 10, 18, 31];
+const SEASONS = ['jaro','leto','podzim','zima'];
+const WEATHER = ['jasno','oblacno','mlha','dest','snih'];
+let st = { visited:{}, season:'leto', weather:'jasno', time:15, lang:'en' };
+try { Object.assign(st, JSON.parse(localStorage.getItem('rodopi3d') || localStorage.getItem('plovdiv3d') || '{}')); } catch(e) {}
+if (!LANGS.includes(st.lang)) st.lang = 'en';
+const TT = () => TXT[st.lang], LI = () => LANGS.indexOf(st.lang);
+POI.forEach(p => { Object.defineProperty(p, 'name', { get: () => p.names[LI()] }); Object.defineProperty(p, 'desc', { get: () => p.descs[LI()] }); });
+const save = () => { try { localStorage.setItem('rodopi3d', JSON.stringify(st)); } catch(e) {} };
 
 /* ---------- terrain ---------- */
 const g = (x,z,cx,cz,r,H) => H * Math.exp(-((x-cx)**2 + (z-cz)**2) / (2*r*r));
@@ -158,7 +189,18 @@ const sm = (a,b,v) => { const t = Math.min(1, Math.max(0, (v-a)/(b-a))); return 
 const rise = (z) => 30 * sm(150, 860, z);
 const MT0 = 930;
 let STREAM = [[-790,1150],[-765,960],[-752,830],[-744,750],[-726,690],[-690,600],[-610,470],[-540,320],[-488,150],[-450,10],[-424,-70]];
+function demH(x, z){
+ const { x0, dx, nx, z0, dz, nz: NZ, el } = DEM;
+ const fx = Math.min(nx - 1.001, Math.max(0, (x - x0)/dx)), fz = Math.min(NZ - 1.001, Math.max(0, (z - z0)/dz));
+ const i = Math.floor(fx), j = Math.floor(fz), u = fx - i, w = fz - j, e = (a, b) => el[b*nx + a];
+ return ((e(i,j)*(1-u) + e(i+1,j)*u)*(1-w) + (e(i,j+1)*(1-u) + e(i+1,j+1)*u)*w - 160) / 10;
+}
+const MTN = (x, z, h) => DEM ? sm(40, 62, h) * sm(380, 560, z) : sm(MT0-30, MT0+80, z);
 function H(x,z){
+ if (DEM && z > 260) { const w = sm(260, 420, z), p = w < 1 ? Hp(x, z) : 0; return p*(1-w) + (demH(x, z) + .25*nz(x, z))*w; }
+ return Hp(x, z);
+}
+function Hp(x,z){
  let h = .4 + .25*nz(x,z) + rise(z) + 3*nz(x*.31,z*.27)*sm(250,600,z);
  for (const k of HILLS) h += g(x,z,...k);
  const m = sm(MT0, MT0+230, z);
@@ -183,16 +225,16 @@ const renderer = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: true });
 renderer.setPixelRatio(Math.min(2, devicePixelRatio));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-const camera = new THREE.PerspectiveCamera(50, 1, 1, 2500);
-camera.position.set(160, 150, 270);
+const camera = new THREE.PerspectiveCamera(50, 1, 1, 3200);
+camera.position.set(-500, 250, 500);
 const controls = new THREE.MapControls(camera, renderer.domElement);
-controls.target.set(0, 0, -20);
+controls.target.set(-720, 30, 830);
 controls.enableDamping = true; controls.dampingFactor = .08;
-controls.maxPolarAngle = 1.42; controls.minDistance = 12; controls.maxDistance = 1300;
+controls.maxPolarAngle = 1.42; controls.minDistance = 12; controls.maxDistance = 1800;
 controls.screenSpacePanning = false;
 
-const tg = new THREE.PlaneGeometry(1500, 1500, 300, 300);
-tg.rotateX(-Math.PI/2); tg.translate(-220, 0, 390);
+const tg = new THREE.PlaneGeometry(2020, 2160, 337, 360);
+tg.rotateX(-Math.PI/2); tg.translate(-440, 0, 720);
 const tp = tg.attributes.position;
 for (let i = 0; i < tp.count; i++) tp.setY(i, H(tp.getX(i), tp.getZ(i)));
 tg.computeVertexNormals();
@@ -200,8 +242,8 @@ tg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(tp.count*3),
 const terrain = new THREE.Mesh(tg, new THREE.MeshLambertMaterial({ vertexColors: true }));
 terrain.receiveShadow = true; scene.add(terrain);
 
-const water = new THREE.Mesh(new THREE.PlaneGeometry(1500, 1500), new THREE.MeshPhongMaterial({ color: '#4f86b0', shininess: 80, transparent: true, opacity: .92 }));
-water.rotation.x = -Math.PI/2; water.position.set(-220, -.7, 390); scene.add(water);
+const water = new THREE.Mesh(new THREE.PlaneGeometry(2020, 2160), new THREE.MeshPhongMaterial({ color: '#4f86b0', shininess: 80, transparent: true, opacity: .92 }));
+water.rotation.x = -Math.PI/2; water.position.set(-440, -.7, 720); scene.add(water);
 
 /* ---------- city ---------- */
 const rnd = (() => { let s = 7; return () => (s = (s*16807) % 2147483647) / 2147483647; })();
@@ -322,7 +364,8 @@ B.push([-386,662,H(-386,662),7,4,.9,'#efe2c8',-.2,'c']); R.push(B[B.length-1]);
 }
 /* ---------- real data from OpenStreetMap (Parvenec, Markovo) ---------- */
 const OR = [], OD = [], OCARS = [], CHURCH = [];
-const inOSM = (x,z) => !!OSM && x > -975 && x < -235 && z > 405 && z < 975;
+const inOSM = (x,z) => !!OSM && (OSM.reg || [[-975,-235,405,975]]).some(r => x > r[0]-5 && x < r[1]+5 && z > r[2]-5 && z < r[3]+5);
+const VCORE = new Set(), vck = (x,z) => Math.round(x/6)+','+Math.round(z/6);
 const pip = (x, z, p) => { let c = false; for (let i = 0, j = p.length-1; i < p.length; j = i++) { const [xi,zi] = p[i], [xj,zj] = p[j]; if ((zi > z) !== (zj > z) && x < (xj-xi)*(z-zi)/(zj-zi) + xi) c = !c; } return c; };
 const sub = (p, st) => { const o = []; for (let i = 0; i < p.length-1; i++) { const [x1,z1] = p[i], [x2,z2] = p[i+1], n = Math.max(1, Math.ceil(Math.hypot(x2-x1,z2-z1)/st)); for (let k = 0; k < n; k++) o.push([x1+(x2-x1)*k/n, z1+(z2-z1)*k/n]); } o.push(p[p.length-1]); return o; };
 const LUP = [];
@@ -343,6 +386,7 @@ if (OSM) {
  /* buildings */
  const occB = new Set(), ckB = (x,z) => Math.round(x/.6)+','+Math.round(z/.6);
  OSM.b.forEach(([x, z, w, d, ang, lv, ty]) => {
+  for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) VCORE.add((Math.round(x/6)+a)+','+(Math.round(z/6)+b));
   if (w < .25 || d < .2) return;
   const rot = -ang, h = H(x,z), area = w*d;
   for (let a = -w/2; a <= w/2; a += .5) for (let b = -d/2; b <= d/2; b += .5) occB.add(ckB(x + a*Math.cos(ang) - b*Math.sin(ang), z + a*Math.sin(ang) + b*Math.cos(ang)));
@@ -514,26 +558,27 @@ scene.add(new THREE.Points(lampG, lampM));
 
 /* trees */
 const T = [];
-for (let i = 0; i < 26000 && T.length < 7500; i++) {
- const x = -950 + rnd()*1450, z = -340 + rnd()*1430, h = H(x,z), dr = Math.abs(z - riverZ(x)), sd = strD(x,z), vd = Math.min(...VIL.map(v => Math.hypot(x-v[0], z-v[1]) - v[2]));
+for (let i = 0; i < 42000 && T.length < 6500; i++) {
+ const x = -1440 + rnd()*2000, z = -340 + rnd()*2130, h = H(x,z), dr = Math.abs(z - riverZ(x)), sd = strD(x,z), vd = Math.min(...VIL.map(v => Math.hypot(x-v[0], z-v[1]) - v[2]));
  let ok = false;
- if (z > MT0) ok = rnd() < .45 && h < 190;
+ const mt = MTN(x,z,h) > .5;
+ if (mt) ok = rnd() < .45 && h < 190 && !VCORE.has(vck(x,z));
  else if (OSM ? sd > .9 && sd < 2.6 : sd > 2.5 && sd < 7) ok = rnd() < .8;
  else if (vd > 0 && vd < 25) ok = rnd() < .3 && !onRoad(x,z,1.5);
- else if (z > 260 && z < MT0) ok = rnd() < .025;
+ else if (z > 260 && !mt) ok = rnd() < .02;
  else if (dr > 13 && dr < 18.5) ok = rnd() < .7;
  else if (h - rise(z) > 2.4 && x > -360 && !inOld(x,z) && !near(x,z,35,-80,9) && !near(x,z,-30,-5,4) && !near(x,z,-110,-40,5) && !near(x,z,-120,60,4)) ok = true;
  else if (near(x,z,-25,58,15) || near(x,z,240,172,24) || near(x,z,-250,-166,14) && x > -360) ok = rnd() < .75;
  else if (Math.hypot(x, z*1.15) > 120 && Math.hypot(x, z*1.15) < 330 && z < 240 && rnd() < .12) ok = true;
- if (ok && z < MT0 && onRoad(x,z,1.5)) ok = false;
- if (ok && inOSM(x,z) && z < MT0 && !(sd > .9 && sd < 2.6)) ok = false;
+ if (ok && !mt && onRoad(x,z,1.5)) ok = false;
+ if (ok && inOSM(x,z) && !mt && !(sd > .9 && sd < 2.6)) ok = false;
  if (ok && inOSM(x,z) && onOR(x,z,.5)) ok = false;
- if (ok) T.push([x,z,h, z > MT0 ? 2.5+rnd()*2 : 1.3+rnd()*1.3, rnd()*3|0]);
+ if (ok) T.push([x,z,h, mt ? (DEM ? 1.2+rnd()*.9 : 2.5+rnd()*2) : 1.3+rnd()*1.3, rnd()*3|0, undefined, mt]);
 }
 VT.forEach(t => T.push(t));
 const decG = merge([[new THREE.CylinderGeometry(.09,.14,1,5).translate(0,.5,0), '#6b4a32'], [new THREE.IcosahedronGeometry(.75,1).scale(1,.9,1).translate(0,1.35,0), '#ffffff'], [new THREE.IcosahedronGeometry(.5,0).translate(.35,1.75,.15), '#f2f2f2'], [new THREE.IcosahedronGeometry(.45,0).translate(-.3,1.65,-.25), '#e8e8e8']]);
 const conG = merge([[new THREE.CylinderGeometry(.08,.12,.6,5).translate(0,.3,0), '#5a3e2a'], [new THREE.ConeGeometry(.75,1.1,7).translate(0,1,0), '#ffffff'], [new THREE.ConeGeometry(.58,.95,7).translate(0,1.55,0), '#f0f0f0'], [new THREE.ConeGeometry(.38,.8,7).translate(0,2.05,0), '#e6e6e6']]);
-T.forEach(t => { t[5] = t[1] > MT0 ? rnd() < .7 : t[1] > 250 && rnd() < .15; });
+T.forEach(t => { t[5] = t[6] ? rnd() < .65 : t[1] > 250 && rnd() < .15; });
 const TD = T.filter(t => !t[5]), TC = T.filter(t => t[5]);
 const tMat = new THREE.MeshLambertMaterial({ vertexColors: true });
 const tMesh = new THREE.InstancedMesh(decG, tMat, Math.max(1, TD.length)), cMesh = new THREE.InstancedMesh(conG, tMat, Math.max(1, TC.length));
@@ -642,12 +687,12 @@ const carLG = new THREE.BufferGeometry(); carLG.setAttribute('position', new THR
 const carLM = new THREE.PointsMaterial({ color: '#fff1c4', size: 1.2, transparent: true, opacity: 0, depthWrite: false });
 const carL = new THREE.Points(carLG, carLM); carL.frustumCulled = false; scene.add(carL);
 const birdG = new THREE.BufferGeometry(); birdG.setAttribute('position', new THREE.Float32BufferAttribute([-1,0,-.4, 0,0,.5, 0,0,-.2, 0,0,-.2, 0,0,.5, 1,0,-.4], 3)); birdG.computeVertexNormals();
-const FLOCKS = [[35,-80,26,22],[-60,riverZ(-60),40,16],[-712,748,45,20]];
+const FLOCKS = [[35,-80,26,22],[-838,1071,40,20],[-712,748,45,20]];
 const NB = 45, birdM = new THREE.InstancedMesh(birdG, new THREE.MeshBasicMaterial({ color: '#2b2f36', side: THREE.DoubleSide }), NB);
 birdM.frustumCulled = false; scene.add(birdM);
 const birds = Array.from({ length: NB }, (_, i) => ({ f: FLOCKS[i % 3], a: rnd()*6.28, r: .6 + rnd()*.5, h: rnd()*6, sp: .25 + rnd()*.2 }));
 const clouds = new THREE.Group(), cMat = new THREE.MeshLambertMaterial({ color: '#ffffff', transparent: true, opacity: .9 });
-for (let k = 0; k < 24; k++) { const c = new THREE.Group(); for (let j = 0; j < 5; j++) { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(8 + rnd()*7, 1), cMat); m.position.set(j*9 - 18, rnd()*4, (rnd()-.5)*10); m.scale.y = .55; c.add(m); } c.position.set(-950 + rnd()*1450, 200 + rnd()*50, -300 + rnd()*1400); c.userData.k = k; clouds.add(c); }
+for (let k = 0; k < 34; k++) { const c = new THREE.Group(); for (let j = 0; j < 5; j++) { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(8 + rnd()*7, 1), cMat); m.position.set(j*9 - 18, rnd()*4, (rnd()-.5)*10); m.scale.y = .55; c.add(m); } c.position.set(-1450 + rnd()*2020, 220 + rnd()*60, -300 + rnd()*2100); c.userData.k = k; clouds.add(c); }
 scene.add(clouds);
 
 /* precipitation */
@@ -669,7 +714,7 @@ scene.fog = new THREE.Fog('#93c6ea', 400, 1200);
 let LUV = null;
 function paint(){
  const P = PAL[st.season], snow = st.season === 'zima' ? 1 : st.weather === 'snih' ? .85 : 0;
- const line = { jaro:150, leto:400, podzim:165, zima:60 }[st.season] - (st.weather === 'snih' ? 30 : 0);
+ const line = (DEM ? { jaro:95, leto:400, podzim:100, zima:32 } : { jaro:150, leto:400, podzim:165, zima:60 })[st.season] - (st.weather === 'snih' ? 30 : 0);
  const col = tg.attributes.color, c = new THREE.Color();
  if (OSM && !LUV) { LUV = new Int8Array(tp.count).fill(-1); for (let i = 0; i < tp.count; i++) { const x = tp.getX(i), z = tp.getZ(i); if (inOSM(x,z)) LUV[i] = window._luAt(x,z); } }
  for (let i = 0; i < tp.count; i++) {
@@ -679,20 +724,21 @@ function paint(){
    const r = Math.hypot(x, z*1.15), uw = Math.max((1 - sm(120,330,r)) * .75, ...VIL.map(v => (1 - sm(v[2]*.6, v[2]*1.05, Math.hypot(x-v[0], z-v[1]))) * .3));
    const fh = Math.abs(Math.sin(Math.floor(x/38)*12.9898 + Math.floor((z + x*.15)/27)*78.233) * 43758.5) % 1;
    c.copy(P.grass);
-   if (r > 300 && z < MT0+60) c.lerp(P.field[Math.floor(fh*4)], .85 * sm(300, 380, r));
+   const m = MTN(x, z, h);
+   if (r > 300 && m < .5) c.lerp(P.field[Math.floor(fh*4)], .85 * sm(300, 380, r));
    c.lerp(P.hill, sm(1.5,5,h - rise(z)));
    if (LUV && LUV[i] >= 0) { const u = LUV[i]; const S = st.season;
     const LC = { 0: '#a9b07a', 2: { jaro:'#8aa05a', leto:'#6f8c45', podzim:'#a87e3a', zima:'#8f846a' }[S], 3: { jaro:'#8fbf6a', leto:'#6f9a48', podzim:'#a8823e', zima:'#8f8a73' }[S], 4: '#4a6a36', 5: { jaro:'#93c060', leto:'#a9b45a', podzim:'#a8994e', zima:'#9a9677' }[S], 6: '#b8b2a5', 7: '#8a9a78', 8: '#c9ccc4', 9: '#6fa84f' }[u];
     if (LC) c.set(LC); }
    c.lerp(urban, uw);
-   const m = sm(MT0-30, MT0+80, z); if (m > 0) { c.lerp(P.mtn, m); c.lerp(rock, sm(150,210,h)*.5); }
-   if (z > MT0 - 60 && h > line) c.lerp(snowC, sm(line, line+15, h));
+   if (m > 0) { c.lerp(P.mtn, m); c.lerp(rock, (DEM ? sm(95,125,h) : sm(150,210,h))*.5); }
+   if (m > .3 && h > line) c.lerp(snowC, sm(line, line+15, h));
   }
-  if (snow && z <= MT0 && h > -.4) c.lerp(snowC, snow*.85);
+  if (snow && h > -.4 && MTN(x,z,h) < .5) c.lerp(snowC, snow*.85);
   col.setXYZ(i, c.r, c.g, c.b);
  }
  col.needsUpdate = true;
- const tcol = (t) => { const tc = C(t[1] > MT0 && st.season !== 'podzim' ? (t[5] ? '#2f5530' : '#4a6b36') : t[5] ? '#355e35' : P.tree[t[4]]); if (snow) tc.lerp(snowC, .55); return tc; };
+ const tcol = (t) => { const tc = C(t[6] && st.season !== 'podzim' ? (t[5] ? '#2f5530' : '#4a6b36') : t[5] ? '#355e35' : P.tree[t[4]]); if (snow) tc.lerp(snowC, .55); return tc; };
  TD.forEach((t,i) => tMesh.setColorAt(i, tcol(t))); TC.forEach((t,i) => cMesh.setColorAt(i, tcol(t)));
  const roofC = (i) => { const rc = C(['#b5532f','#a4472b','#c0623a','#9a4a32'][i%4]); if (snow) rc.lerp(snowC, .9); return rc; };
  GAB.forEach((q,i) => gMesh.setColorAt(i, roofC(i))); HIP.forEach((q,i) => hMesh.setColorAt(i, roofC(i+1)));
@@ -711,7 +757,7 @@ function light(){
  const sky = NIGHT.clone().lerp(DAY, day).lerp(DUSK, Math.exp(-((elev/.13)**2)) * .65 * (1-ow));
  sky.lerp(GREY.clone().multiplyScalar(.25 + .75*day), ow*.85);
  scene.background = sky; scene.fog.color.copy(sky);
- const f = { jasno:[450,1300], oblacno:[320,950], mlha:[25,230], dest:[140,620], snih:[110,520] }[st.weather];
+ const f = { jasno:[600,1900], oblacno:[400,1200], mlha:[25,230], dest:[140,620], snih:[110,520] }[st.weather];
  scene.fog.near = f[0]; scene.fog.far = f[1];
  sun.intensity = day * (1 - ow*.75) * 1.05;
  sun.color.set(elev < .25 ? '#ffc58f' : '#fff3dc');
@@ -731,32 +777,44 @@ function light(){
 }
 
 /* ---------- UI ---------- */
-const seg = (el, items, key) => {
- el.innerHTML = items.map(([v,l]) => `<button data-v="${v}" aria-pressed="${st[key]===v}">${l}</button>`).join('');
- el.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; st[key] = b.dataset.v; [...el.children].forEach(c => c.setAttribute('aria-pressed', c === b)); save(); paint(); };
+const seg = (el, vals, labels, key, after) => {
+ el.innerHTML = vals.map((v,i) => `<button data-v="${v}" aria-pressed="${st[key]===v}">${labels[i]}</button>`).join('');
+ el.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; st[key] = b.dataset.v; [...el.children].forEach(c => c.setAttribute('aria-pressed', c === b)); save(); after(); };
 };
-seg($('season'), SEASONS, 'season'); seg($('weather'), WEATHER, 'weather');
+function applyLang(){
+ const t = TT(); document.documentElement.lang = st.lang; document.title = t.title;
+ $('ttl').textContent = t.title; $('tag').textContent = t.tag; $('hint').textContent = t.hint;
+ $('dttl').textContent = t.diary; $('diary').setAttribute('aria-label', t.diary); $('rlab').textContent = t.rank; $('reset').textContent = t.reset;
+ $('cfly').textContent = t.fly; $('cclose').textContent = t.close; $('ltime').textContent = t.time; $('lseason').textContent = t.season; $('lweather').textContent = t.weather;
+ seg($('season'), SEASONS, t.seasons, 'season', paint); seg($('weather'), WEATHER, t.wx, 'weather', paint);
+ seg($('lang'), LANGS, LANGS.map(l => l.toUpperCase()), 'lang', applyLang);
+ POI.forEach(p => { if (p.el) p.el.lastChild.textContent = p.name; });
+ if (typeof renderDiary === 'function' && POI[0].el) renderDiary();
+ if (cur) select(cur, false);
+}
 $('time').value = st.time;
 $('time').oninput = (e) => { st.time = +e.target.value; save(); light(); };
 
+let cur = null;
 const labels = POI.map(p => { const b = document.createElement('button'); b.className = 'lbl'; b.innerHTML = `<span class="dot">${p.id}</span><span></span>`; b.lastChild.textContent = p.name; b.onclick = () => select(p, true); $('labels').appendChild(b); p.el = b; p.y = H(p.x, p.z) + (p.id === 10 ? 12 : p.id === 7 ? 10 : 4); return b; });
+applyLang();
 function renderDiary(){
  const n = POI.filter(p => st.visited[p.id]).length;
  $('list').innerHTML = POI.map(p => `<li><button data-id="${p.id}" class="${st.visited[p.id]?'on':''}"><span class="dot">${p.id}</span><span></span></button></li>`).join('');
  [...$('list').querySelectorAll('button')].forEach((b,i) => { b.lastChild.textContent = POI[i].name + (st.visited[POI[i].id] ? ' ✓' : ''); b.onclick = () => select(POI[i], true); });
  POI.forEach(p => p.el.classList.toggle('on', !!st.visited[p.id]));
- $('cnt').textContent = `${n} / ${NP}`; $('dtoggle').textContent = `Deník ${n}/${NP}`;
+ $('cnt').textContent = `${n} / ${NP}`; $('dtoggle').textContent = `${TT().dbtn} ${n}/${NP}`;
  $('prog').style.width = (n/NP*100) + '%';
- $('rank').textContent = RANKS.filter(r => n >= r[0]).pop()[1];
+ $('rank').textContent = TT().ranks[RANKS.filter(r => n >= r).length - 1];
 }
 $('dtoggle').onclick = () => { const o = $('diary').classList.toggle('open'); $('dtoggle').setAttribute('aria-expanded', o); };
 $('reset').onclick = () => { st.visited = {}; save(); renderDiary(); };
-let cur = null;
 function select(p, fly){
  cur = p; $('card').style.display = 'block';
- $('cname').textContent = p.name; $('cbg').textContent = p.bg; $('cdesc').textContent = p.desc;
- $('diary').classList.remove('open');
- if (fly) flyTo(p);
+ $('cname').textContent = p.name; $('cbg').textContent = st.lang === 'bg' ? p.names[0] : p.names[1]; $('cdesc').textContent = p.desc;
+ const ph = PHOTOS[p.id], im = $('cimg'), cr = $('ccred');
+ if (ph) { im.src = ph.f; im.alt = p.name; im.hidden = false; cr.textContent = `${TT().photo}: ${ph.a} · ${ph.l} · Wikimedia Commons`; cr.href = ph.u; cr.hidden = false; } else { im.hidden = true; cr.hidden = true; }
+ if (fly) { $('diary').classList.remove('open'); flyTo(p); }
 }
 $('cfly').onclick = () => cur && flyTo(cur);
 $('cclose').onclick = () => { $('card').style.display = 'none'; };
@@ -771,7 +829,7 @@ let toastT;
 function collect(p){
  if (st.visited[p.id]) return;
  st.visited[p.id] = Date.now(); save(); renderDiary();
- const t = $('toast'); t.textContent = `Objeveno: ${p.name}`; t.classList.add('show');
+ const t = $('toast'); t.textContent = `${TT().found}: ${p.name}`; t.classList.add('show');
  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2200);
 }
 
@@ -788,8 +846,8 @@ function frame(){
   camera.position.y += Math.sin(e*Math.PI) * 40;
   if (flight.t >= 1) { collect(flight.p); flight = null; }
  }
- controls.target.x = Math.max(-940, Math.min(500, controls.target.x));
- controls.target.z = Math.max(-330, Math.min(1080, controls.target.z));
+ controls.target.x = Math.max(-1430, Math.min(560, controls.target.x));
+ controls.target.z = Math.max(-330, Math.min(1780, controls.target.z));
  controls.update();
  const tgt = controls.target, dist = camera.position.distanceTo(tgt);
  for (const p of POI) if (!st.visited[p.id] && dist < 120 && Math.hypot(tgt.x-p.x, tgt.z-p.z) < 18) collect(p);
@@ -820,7 +878,7 @@ function frame(){
   M.scale.set(.9 * (.35 + .65*Math.abs(Math.sin(et*7 + i))), 1, .9); M.updateMatrix(); birdM.setMatrixAt(i, M.matrix);
  });
  birdM.instanceMatrix.needsUpdate = true;
- clouds.children.forEach(c => { c.position.x += 3*dt; if (c.position.x > 520) c.position.x = -960; });
+ clouds.children.forEach(c => { c.position.x += 3*dt; if (c.position.x > 580) c.position.x = -1460; });
  const W = innerWidth, Hh = innerHeight;
  for (const p of POI) {
   v.set(p.x, p.y, p.z); const d = v.distanceTo(camera.position); v.project(camera);
