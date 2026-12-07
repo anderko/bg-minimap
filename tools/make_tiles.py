@@ -33,6 +33,9 @@ SKIP_HW = {'footway', 'path', 'steps', 'cycleway', 'service', 'track', 'corridor
            'proposed', 'construction'}
 TILES = {}
 STATS = {'ways': 0, 'nodes': 0}
+BORDER_RELS = {}    # relation id -> [level, name, English name, [way ids]]
+BORDER_WAYS = {}    # way id -> lowest admin level it belongs to
+BORDER_GEOM = {}    # way id -> [(x, z), ...]
 
 
 def px(lon): return (lon - 24.749) * 8257
@@ -188,6 +191,59 @@ def add_way(t, lonlat):
                 tile((i, j))['a' if cls == 'WATER' else 'l'].append(J(f) if cls == 'WATER' else J([cls, f]))
 
 
+def add_border_rel(rid, level, name, name_en, way_ids):
+    BORDER_RELS[rid] = [level, name, name_en, list(way_ids)]
+    for w in way_ids:
+        BORDER_WAYS[w] = min(level, BORDER_WAYS.get(w, 99))
+
+
+def add_border_way(wid, lonlat):
+    if len(lonlat) > 1:
+        BORDER_GEOM[wid] = [(px(lo), pz(la)) for lo, la in lonlat]
+
+
+def simplify(pts, tol):
+    """Douglas-Peucker, iterative."""
+    if len(pts) < 3: return pts
+    keep = [False] * len(pts)
+    keep[0] = keep[-1] = True
+    stack = [(0, len(pts) - 1)]
+    while stack:
+        a, b = stack.pop()
+        ax, az = pts[a]; bx, bz = pts[b]
+        dx, dz = bx - ax, bz - az
+        L = math.hypot(dx, dz) or 1e-9
+        best, bi = 0.0, -1
+        for i in range(a + 1, b):
+            d = abs((pts[i][0] - ax) * dz - (pts[i][1] - az) * dx) / L
+            if d > best: best, bi = d, i
+        if best > tol:
+            keep[bi] = True
+            stack.append((a, bi)); stack.append((bi, b))
+    return [p for p, k in zip(pts, keep) if k]
+
+
+def write_borders(out):
+    """Province (level 6) and municipality (level 8) borders with label points."""
+    os.makedirs(out, exist_ok=True)
+    good, labels = set(), {6: [], 8: []}
+    for rid, (lv, name, en, ways) in BORDER_RELS.items():
+        have = [w for w in ways if w in BORDER_GEOM]
+        if not ways or len(have) < 0.9 * len(ways) or not name: continue      # clipped foreign units are incomplete
+        xs = [p[0] for w in have for p in BORDER_GEOM[w]]
+        zs = [p[1] for w in have for p in BORDER_GEOM[w]]
+        labels[lv].append([int(round((min(xs) + max(xs)) / 2)), int(round((min(zs) + max(zs)) / 2)), name, en])
+        good.update(have)
+    lines = {6: [], 8: []}
+    for w in good:
+        lv = BORDER_WAYS[w]
+        p = simplify(BORDER_GEOM[w], 12.0)
+        lines[6 if lv <= 6 else 8].append([int(round(v)) for q in p for v in q])
+    with open(os.path.join(out, 'borders.json'), 'w', encoding='utf-8') as fh:
+        fh.write(J({'v': 1, 'p': labels[6], 'm': labels[8], 'l6': lines[6], 'l8': lines[8]}))
+    print('borders: %d provinces, %d municipalities, %d + %d lines' % (len(labels[6]), len(labels[8]), len(lines[6]), len(lines[8])))
+
+
 def write(out):
     os.makedirs(out, exist_ok=True)
     keys, size = [], 0
@@ -204,14 +260,32 @@ def write(out):
 
 
 def from_json(path):
-    for e in json.load(open(path, encoding='utf-8')):
+    els = json.load(open(path, encoding='utf-8'))
+    for e in els:
+        t = e.get('tags') or {}
+        if e['type'] == 'relation' and t.get('boundary') == 'administrative' and t.get('admin_level') in ('6', '8'):
+            add_border_rel(e['id'], int(t['admin_level']), t.get('name', ''), t.get('name:en', ''), [m['ref'] for m in e.get('members', []) if m['type'] == 'way'])
+    for e in els:
         t = e.get('tags') or {}
         if e['type'] == 'node': add_node(t, e['lon'], e['lat'])
-        elif e['type'] == 'way': add_way(t, [(g['lon'], g['lat']) for g in e.get('geometry', []) if g])
+        elif e['type'] == 'way':
+            ll = [(g['lon'], g['lat']) for g in e.get('geometry', []) if g]
+            if e.get('id') in BORDER_WAYS: add_border_way(e['id'], ll)
+            add_way(t, ll)
 
 
 def from_pbf(path):
     import osmium
+
+    class Relations(osmium.SimpleHandler):
+        def relation(self, r):
+            if r.tags.get('boundary') != 'administrative': return
+            lv = r.tags.get('admin_level')
+            if lv not in ('6', '8'): return
+            add_border_rel(r.id, int(lv), r.tags.get('name', ''), r.tags.get('name:en', ''), [m.ref for m in r.members if m.type == 'w'])
+
+    Relations().apply_file(path)
+    print('border relations: %d, ways: %d' % (len(BORDER_RELS), len(BORDER_WAYS)))
 
     class Handler(osmium.SimpleHandler):
         def node(self, n):
@@ -222,6 +296,12 @@ def from_pbf(path):
                 except Exception: pass
 
         def way(self, w):
+            if w.id in BORDER_WAYS:
+                bp = []
+                for nd in w.nodes:
+                    try: bp.append((nd.lon, nd.lat))
+                    except Exception: pass
+                add_border_way(w.id, bp)
             if len(w.tags) == 0: return
             t = {tag.k: tag.v for tag in w.tags}
             if not ('building' in t or 'highway' in t or 'waterway' in t or 'railway' in t or 'landuse' in t
@@ -238,7 +318,7 @@ def from_pbf(path):
 if __name__ == '__main__':
     a = sys.argv[1:]
     t0 = time.time()
-    if a and a[0] == '--json': from_json(a[1]); write(a[2])
-    elif len(a) == 2: from_pbf(a[0]); write(a[1])
+    if a and a[0] == '--json': from_json(a[1]); write(a[2]); write_borders(a[2])
+    elif len(a) == 2: from_pbf(a[0]); write(a[1]); write_borders(a[1])
     else: sys.exit(__doc__)
     print('done in %.0f s' % (time.time() - t0))

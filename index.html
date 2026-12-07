@@ -72,7 +72,8 @@ body,button,input{font-family:'Nunito',ui-rounded,'SF Pro Rounded','Sofia Sans',
 body.picking #gl{cursor:crosshair}
 #edu .wpad{display:grid;grid-template-columns:repeat(3,48px);gap:6px;justify-content:center;margin:8px 0}#edu .wpad button{height:44px;border-radius:12px;border:2px solid #16291f;border-bottom-width:4px;background:#f4f1e6;color:#1d2b25;font-size:18px;touch-action:none}
 body.walking #labels .lbl:not(.vil),body.walking #nav{display:none!important}
-.vtx{position:absolute;left:0;top:0;display:none;pointer-events:none;white-space:nowrap;color:#fff;font-weight:900;font-size:15px;text-shadow:-1.5px -1.5px 0 #1d2b25,1.5px -1.5px 0 #1d2b25,-1.5px 1.5px 0 #1d2b25,1.5px 1.5px 0 #1d2b25,0 3px 4px rgba(0,0,0,.35)}.vtx.big{font-size:20px}.vtx.sm{font-size:12px;font-weight:800}
+.vtx{position:absolute;left:0;top:0;display:none;pointer-events:none;white-space:nowrap;color:#fff;font-weight:900;font-size:15px;text-shadow:-1.5px -1.5px 0 #1d2b25,1.5px -1.5px 0 #1d2b25,-1.5px 1.5px 0 #1d2b25,1.5px 1.5px 0 #1d2b25,0 3px 4px rgba(0,0,0,.35)}.adm{position:absolute;left:0;top:0;display:none;pointer-events:none;white-space:nowrap;font-weight:900;font-size:13px;letter-spacing:2px;text-transform:uppercase;color:#b02a1c;text-shadow:-1px -1px 0 #fff,1px -1px 0 #fff,-1px 1px 0 #fff,1px 1px 0 #fff}.adm.m{color:#6a2f91;font-size:11px;letter-spacing:1px}body.chal-h .adm{display:none!important}
+.vtx.big{font-size:20px}.vtx.sm{font-size:12px;font-weight:800}
 .lbl.vil .dot{width:16px;height:16px;font-size:10px;text-shadow:none;border:1.5px solid #fff}
 .sg span,.plbl{background:#fff;color:#1d2b25;border:2px solid #1d2b25;border-radius:9px;font-weight:800;box-shadow:0 2px 0 rgba(29,43,37,.3)}
 .ic{border:2px solid #1d2b25}
@@ -232,7 +233,7 @@ body.clean #nav{display:grid!important}
   <div id="dbody" data-tab="p"><div id="dtabs" role="tablist"><button role="tab" data-t="p"></button><button role="tab" data-t="q"></button><button role="tab" data-t="m"></button></div><div id="list"></div>
   <details id="qsec" open><summary><span id="qttl"></span><span id="qcnt"></span></summary><button id="qask" class="btn" style="width:100%;margin:2px 0 10px"></button><ul id="qlist"></ul></details>
   <details id="tlsec" open><summary><span id="tlttl"></span></summary><input id="era" type="range" min="0" max="5" step="1" value="0" aria-labelledby="tlttl"><div id="eralab"></div><p id="eratxt"></p></details>
-  <details id="layers" open><summary><span id="lttl"></span></summary><div id="lchips"></div></details>
+  <details id="layers" open><summary><span id="lttl"></span></summary><div id="lchips"></div><label id="bdw" style="display:flex;gap:8px;align-items:center;min-height:36px;padding:4px;font-weight:700;cursor:pointer"><input type="checkbox" id="bdt" style="width:18px;height:18px"><span id="bdl"></span></label></details>
   <button id="reset" class="btn ghost" style="margin-top:10px"></button></div>
  </section>
  <section id="card" class="pnl" aria-live="polite">
@@ -2641,7 +2642,7 @@ function frameBody(){
  qualityStep(dt);
  if (!flight && (BGC || window._noBG) && pampD(controls.target.x, controls.target.z) > 120 && !inResBox(controls.target.x, controls.target.z)) { controls.target.x = Math.max(-1890, Math.min(870, controls.target.x)); controls.target.z = Math.max(-470, Math.min(2650, controls.target.z)); }
  controls.update();
- if (window._fogB) { const fk = Math.max(1, camera.position.distanceTo(controls.target)/1500); scene.fog.near = window._fogB[0]*fk; scene.fog.far = window._fogB[1]*fk; }
+ if (window._fogB) { const fd_ = camera.position.distanceTo(controls.target), fk = Math.max(1, fd_/1500)*(fd_ > 5000 ? 5 : 1); scene.fog.near = window._fogB[0]*fk; scene.fog.far = window._fogB[1]*fk; }
  if (window._walkStep) window._walkStep(dt);
  const tgt = controls.target, dist = camera.position.distanceTo(tgt);
  { const nn = dist > 6000 ? 40 : dist > 1500 ? 6 : 1; if (camera.near !== nn) { camera.near = nn; camera.updateProjectionMatrix(); } }
@@ -2946,6 +2947,19 @@ body.chal-h .vtx,body.chal-h .lbl,body.chal-h .plbl,body.chal-h .hero,body.chal-
  $('hchal').onclick = cStart; cPaintBtn();
  { let d0 = null; const gl = $('gl'); gl.addEventListener('pointerdown', e => { d0 = [e.clientX, e.clientY, performance.now()]; }); gl.addEventListener('pointerup', e => { if (!d0 || !CH.on || !CH.wait || flight) { d0 = null; return; } const mv = Math.hypot(e.clientX - d0[0], e.clientY - d0[1]), dt = performance.now() - d0[2]; d0 = null; if (mv > 8 || dt > 700) return; const q = pickFar(e.clientX, e.clientY); if (q) cAnswer(q[0], q[1]); }); }
  let cl_ = -1, cg_ = ''; const s2 = window._sndStep; window._sndStep = (dt) => { if (s2) s2(dt); if (cl_ !== L() || cg_ !== st.grade) { cl_ = L(); cg_ = st.grade; cPaintBtn(); } if (!CH.on || !CH.g) return; const W = innerWidth, Hh = innerHeight; [[pinG, CH.g], [pinT, CH.tp]].forEach(([el, q]) => { hv.set(q[0], Math.max(H(q[0], q[1]), -15.9), q[1]).project(camera); const vis = hv.z < 1 && Math.abs(hv.x) < 1.1 && Math.abs(hv.y) < 1.1; el.style.display = vis ? 'block' : 'none'; if (vis) el.style.transform = `translate(${(hv.x*.5+.5)*W}px, ${(-hv.y*.5+.5)*Hh}px) translate(-50%,-100%)`; }); };
+}
+/* ---------- borders of provinces and municipalities (built with the detail tiles: tiles/borders.json) ---------- */
+{ const BT = ['Borders of provinces and municipalities','Граници на области и общини','Hranice oblastí a obcí','Hranice oblastí a obcí','Grenzen der Provinzen und Gemeinden']; let J_ = null, grp = null, bl_ = -1; const labs = [], bv = new THREE.Vector3(); if (st.borders === undefined) st.borders = true;
+ fetch('tiles/borders.json').then(r => r.ok ? r.json() : null).then(j => { if (j && j.v === 1) J_ = j; }).catch(() => {});
+ const build = () => { grp = new THREE.Group(); const hy = (x, z) => Math.max(H(x, z), -15.9) + 2;
+  const mk = (L, col, op) => { const P = []; L.forEach(f => { for (let k = 2; k < f.length; k += 2) { const ax = f[k-2], az = f[k-1], bx = f[k], bz = f[k+1], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az)/150)); for (let q = 0; q < n; q++) { const x1 = ax + (bx - ax)*q/n, z1 = az + (bz - az)*q/n, x2 = ax + (bx - ax)*(q + 1)/n, z2 = az + (bz - az)*(q + 1)/n; P.push(x1, hy(x1, z1), z1, x2, hy(x2, z2), z2); } } }); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); const m = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: op, depthTest: false })); m.frustumCulled = false; m.renderOrder = 5; grp.add(m); };
+  mk(J_.l8, '#7b3fa0', .5); mk(J_.l6, '#c0392b', .9); scene.add(grp); grp.visible = !!st.borders;
+  [[J_.p, 'p'], [J_.m, 'm']].forEach(([L, k]) => L.forEach(q => labs.push({ x: q[0], z: q[1], y: H(q[0], q[1]) + 30, n: q[2], ne: q[3], k, el: null, vis: false }))); };
+ $('bdt').checked = !!st.borders; $('bdt').onchange = () => { st.borders = $('bdt').checked; save(); if (grp) grp.visible = st.borders; };
+ const s3 = window._sndStep; window._sndStep = (dt) => { if (s3) s3(dt); if (bl_ !== LI()) { bl_ = LI(); $('bdl').textContent = BT[LI()]; labs.forEach(l => { if (l.el) l.el.textContent = bgName(l.n, l.ne); }); }
+  if (!grp) { if (J_ && BGC) build(); return; } const cp = camera.position, tg = controls.target, dist = Math.hypot(cp.x - tg.x, cp.y - tg.y, cp.z - tg.z), W = innerWidth, Hh = innerHeight;
+  labs.forEach(l => { let vis = st.borders && (l.k === 'p' ? dist > 1500 && dist < 60000 : dist > 300 && dist < 7000 && Math.hypot(l.x - tg.x, l.z - tg.z) < 5000); if (vis) { bv.set(l.x, l.y, l.z).project(camera); vis = bv.z < 1 && Math.abs(bv.x) < 1.05 && Math.abs(bv.y) < 1.05; }
+   if (vis) { if (!l.el) { l.el = document.createElement('div'); l.el.className = 'adm' + (l.k === 'm' ? ' m' : ''); l.el.textContent = bgName(l.n, l.ne); $('labels').appendChild(l.el); } l.el.style.transform = `translate(${(bv.x*.5+.5)*W}px, ${(-bv.y*.5+.5)*Hh}px) translate(-50%,-50%)`; if (!l.vis) { l.el.style.display = 'block'; l.vis = true; } } else if (l.vis) { l.el.style.display = 'none'; l.vis = false; } }); };
 }
 $('load').remove();
 frame();
