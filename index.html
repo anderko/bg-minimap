@@ -2744,8 +2744,8 @@ function frameBody(){
  const hideInst = (b) => { const sv = []; REGIONS.forEach(r => r.pv.traverse(o => { if (!o.isInstancedMesh || !o.instanceMatrix) return; const a = o.instanceMatrix.array; let ch = false; for (let i = 0; i < o.count; i++) { const k = i*16, x = a[k+12], z = a[k+14]; if (x > b[0] && x < b[1] && z > b[2] && z < b[3] && (a[k] || a[k+5] || a[k+10])) { sv.push([o, i, a.slice(k, k + 12)]); for (let n = 0; n < 12; n++) a[k+n] = 0; ch = true; } } if (ch) o.instanceMatrix.needsUpdate = true; })); return sv; };
  const showInst = (sv) => { const touched = new Set(); sv.forEach(([o, i, m]) => { o.instanceMatrix.array.set(m, i*16); touched.add(o); }); touched.forEach(o => { o.instanceMatrix.needsUpdate = true; }); };
  const blocked = (b) => (b[1] > -1900 && b[0] < 880 && b[3] > -480 && b[2] < 2660) || TOWN_MAN.concat(RES_MAN).some(m => b[1] > m.bbox[0] && b[0] < m.bbox[1] && b[3] > m.bbox[2] && b[2] < m.bbox[3]) || [PAMP, CHEP].filter(Boolean).some(j => { const D = j.dem; return b[1] > D.x0 && b[0] < D.x0 + (D.nx-1)*D.dx && b[3] > D.z0 && b[2] < D.z0 + (D.nz-1)*D.dx; });
- const loadTile = async (i, j) => { const key = 'live' + i + '_' + j, b = [i*TS, i*TS + TS, j*TS, j*TS + TS]; busy = true; say(LT_.load[LI()], 20000);
-  try { const [els, dem] = await Promise.all([getOSM(b), getDEM(b)]); if (!els || !dem) { if (okNet !== false) { fails++; cool = performance.now() + 15000; say(LT_.busy[LI()]); } else $('toast').classList.remove('show'); return; } okNet = true;
+ const loadTile = async (i, j, quiet) => { const key = 'live' + i + '_' + j, b = [i*TS, i*TS + TS, j*TS, j*TS + TS]; busy = true; if (!quiet) say(LT_.load[LI()], 20000);
+  try { const [els, dem] = await Promise.all([getOSM(b), getDEM(b)]); if (!els || !dem) { if (okNet !== false) { fails++; cool = performance.now() + 15000; if (!quiet) say(LT_.busy[LI()]); else $('toast').classList.remove('show'); } else $('toast').classList.remove('show'); return; } okNet = true;
    const T = parse(els, b); T.dem = dem; if (T.bld.length + T.roads.length < 3) { EMPTY.add(key); $('toast').classList.remove('show'); return; }
    const fineR = [PROV, EAST].filter(Boolean).find(q => { const D = q.dem; return b[0] > D.x0 && b[1] < D.x0 + (D.nx-1)*D.dx && b[2] > D.z0 && b[3] < D.z0 + (D.nz-1)*D.dx; });
    const m = { key, bbox: b, island: !fineR, named: [], name: T.name, nameEn: T.nameEn, live: true }; REGIONS.forEach(r => r.addBox(key, b));
@@ -2755,8 +2755,8 @@ function frameBody(){
  window._liveStep = (dt) => { tk += dt; if (tk < .5) return; tk = 0; if (okNet === false || !BGC) return; const tg = controls.target, cp = camera.position, dist = Math.hypot(cp.x - tg.x, cp.y - tg.y, cp.z - tg.z);
   LIVE.forEach((L, key) => { if (Math.hypot(L.cx - tg.x, L.cz - tg.z) > 1100 + Math.min(600, dist)) dropTile(key); });
   if (busy || flight || dist > 420 || performance.now() < cool) return; const D = BGC.dem; if (tg.x < D.x0 || tg.x > D.x0 + (D.nx-1)*D.dx || tg.z < D.z0 || tg.z > D.z0 + (D.nz-1)*D.dx) return;
-  const ci = Math.floor(tg.x/TS), cj = Math.floor(tg.z/TS); let best = null, bd = 1e9; for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) { const i = ci + a, j = cj + c, key = 'live' + i + '_' + j; if (LIVE.has(key) || EMPTY.has(key)) continue; const d = Math.hypot((i + .5)*TS - tg.x, (j + .5)*TS - tg.z); if (d < bd && (a === 0 && c === 0 || d < 250)) { const b = [i*TS, i*TS + TS, j*TS, j*TS + TS]; if (blocked(b) || patchH(D, (i + .5)*TS, (j + .5)*TS) <= -15.95) { EMPTY.add(key); continue; } bd = d; best = [i, j]; } }
-  if (best) loadTile(best[0], best[1]); };
+  const ci = Math.floor(tg.x/TS), cj = Math.floor(tg.z/TS); let best = null, bd = 1e9; for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) { const i = ci + a, j = cj + c, key = 'live' + i + '_' + j; if (LIVE.has(key) || EMPTY.has(key)) continue; const d = Math.hypot((i + .5)*TS - tg.x, (j + .5)*TS - tg.z); if (d < bd && (a === 0 && c === 0 || d < 250)) { const b = [i*TS, i*TS + TS, j*TS, j*TS + TS]; if (blocked(b) || patchH(D, (i + .5)*TS, (j + .5)*TS) <= -15.95) { EMPTY.add(key); continue; } bd = d; best = [i, j, !(a === 0 && c === 0)]; } }
+  if (best) loadTile(best[0], best[1], best[2]); };
 }
 $('load').remove();
 frame();
