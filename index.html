@@ -2982,7 +2982,7 @@ function addCountry(j){
  const far = (x, z) => x < -1899 || x > 879 || z < -479 || z > 2659;
  POI.forEach(p => { if (far(p.x, p.z)) p.y = poiY(p); }); SG.forEach(q => { if (far(q.x, q.z)) q.y = sgY(q); });
  horizon.visible = false; SIDX = null; if (window._hv) { const dy = H(controls.target.x, controls.target.z) - controls.target.y; controls.target.y += dy; camera.position.y += dy; window._hv = 0; }
- fetch('bg-villages.json').then(q => q.ok ? q.json() : null).then(V => { try { if (V) addVillages(V, r); } catch (e) { showErr(e); } }).catch(() => {}).then(() => fetch('tiles/abroad.json')).then(q => q && q.ok ? q.json() : null).then(V => { try { if (V && V.length) addVillages(V, r); } catch (e) { showErr(e); } }).catch(() => {});
+ fetch('bg-villages.json').then(q => q.ok ? q.json() : null).then(V => { try { if (V) addVillages(V, r); } catch (e) { showErr(e); } }).catch(() => {}).then(() => fetch('tiles/abroad.json')).then(q => q && q.ok ? q.json() : null).then(V => { try { if (V && V.length) addVillages(V, r); } catch (e) { showErr(e); } }).catch(() => {}).then(() => fetch('tiles/districts.json')).then(q => q && q.ok ? q.json() : null).then(V => { try { if (V && V.length) addVillages(V, r); } catch (e) { showErr(e); } }).catch(() => {});
 }
 /* every town, village and hamlet of the country: house clusters in map chunks and labels created only near the camera */
 function addVillages(V, RG){
@@ -2992,10 +2992,10 @@ function addVillages(V, RG){
  const CS = 4000, CH = new Map(), chunk = (x, z) => { const k = Math.floor(x/CS) + ',' + Math.floor(z/CS); let c = CH.get(k); if (!c) { c = { cx: (Math.floor(x/CS) + .5)*CS, cz: (Math.floor(z/CS) + .5)*CS, H: [], L: [], on: false }; CH.set(k, c); } return c; };
  let sd = 7; const rnd = () => { sd = (sd*1664525 + 1013904223) % 4294967296; return sd/4294967296; };
  const WALL = ['#f4efe4', '#efe6d2', '#f7f3ea', '#e9dfc9'].map(c => new THREE.Color(c)), ROOF = ['#b5533a', '#a8482f', '#c06a4a', '#9c4a36'].map(c => new THREE.Color(c));
- V.forEach(([x, z, t, n, ne, pop]) => { if (inMain(x, z)) return; const dup = (known.get(n) || []).some(p => Math.hypot(p[0] - x, p[1] - z) < 150); if (dup && (t === 'v' || t === 'h' || inFine(x, z))) return;
+ V.forEach(([x, z, t, n, ne, pop]) => { if (inMain(x, z) && t !== 'q') return; const dup = (known.get(n) || []).some(p => Math.hypot(p[0] - x, p[1] - z) < 150); if (dup && (t === 'v' || t === 'h' || t === 'q' || inFine(x, z))) return;
   const y0 = H(x, z); if (y0 < -15.9) return; const c = chunk(x, z);
-  if (!dup) { c.L.push({ x, z, y: y0 + 3, n, ne, far: t === 'h' ? 1500 : t === 'v' ? 4500 : 7000, pr: (t === 'h' ? 0 : t === 'v' ? 1e6 : 3e6) + (pop || 0), el: null, vis: false, sm: t === 'h' }); RG.places.push([x, z, t === 'h' ? 'hamlet' : t === 'v' ? 'village' : 'town', n, ne, pop]); }
-  if (inFine(x, z) && (t === 't' || t === 'c')) return;
+  if (!dup) { c.L.push({ x, z, y: y0 + 3, n, ne, far: t === 'h' ? 1500 : t === 'q' ? 2500 : t === 'v' ? 4500 : 7000, pr: (t === 'h' ? 0 : t === 'q' ? 5e5 : t === 'v' ? 1e6 : 3e6) + (pop || 0), el: null, vis: false, sm: t === 'h' || t === 'q' }); RG.places.push([x, z, t === 'h' || t === 'q' ? 'hamlet' : t === 'v' ? 'village' : 'town', n, ne, pop]); }
+  if (t === 'q' || (inFine(x, z) && (t === 't' || t === 'c'))) return;
   const cnt = t === 'c' ? 110 : t === 't' ? 45 : t === 'h' ? 4 : Math.max(6, Math.min(26, Math.round((pop || 500)/45))), Rr = 5 + Math.sqrt(cnt)*3.4, ang = rnd()*3.14, P = [];
   for (let k = 0, tr = 0; k < cnt && tr < cnt*6; tr++) { const a = rnd()*6.283, d = Math.sqrt(rnd())*Rr, hx = x + Math.cos(a)*d, hz = z + Math.sin(a)*d*.8; if (P.some(q => Math.abs(q[0] - hx) < 1.7 && Math.abs(q[1] - hz) < 1.5)) continue; const hy = H(hx, hz); if (hy < -15.9) continue; P.push([hx, hz]); c.H.push([hx, hy, hz, ang + (rnd() < .3 ? 1.57 : 0), Math.floor(rnd()*4), .85 + rnd()*.4]); k++; } });
  const vg = new THREE.Group(); RG.pv.add(vg); const wallG = new THREE.BoxGeometry(1.2, .75, .95).translate(0, .37, 0), roofG = new THREE.ConeGeometry(.92, .6, 4).rotateY(Math.PI/4).scale(1, 1, .8).translate(0, 1.05, 0), wM = new THREE.MeshLambertMaterial(), rM = new THREE.MeshLambertMaterial(), M = new THREE.Object3D();
