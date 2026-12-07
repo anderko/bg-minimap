@@ -223,7 +223,7 @@ body.clean #nav{display:grid!important}
 (async () => {
 const $ = (id) => document.getElementById(id);
 let OSM = null;
-let DEM = null, PHOTOS = {}, SIGHTS = [], PAMP = null, CHIR = null, PROV = null;
+let DEM = null, PHOTOS = {}, SIGHTS = [], PAMP = null, CHIR = null, PROV = null, TOWN_MAN = [];
 const EXTRA_TOWNS = [];
 await Promise.all([
  fetch('poi.json').then(r => r.ok ? r.json() : []).then(j => { SIGHTS = (j || []).concat(SIGHTS); }).catch(() => {}),
@@ -232,9 +232,8 @@ await Promise.all([
  fetch('osm-rodopi.json').then(r => r.ok ? r.json() : null).then(j => { OSM = j; }).catch(() => {}),
  fetch('dem.json').then(r => r.ok ? r.json() : null).then(j => { DEM = j; }).catch(() => {}),
  fetch('pamporovo.json').then(r => r.ok ? r.json() : null).then(j => { PAMP = j; }).catch(() => {}),
- fetch('chirpan.json').then(r => r.ok ? r.json() : null).then(j => { CHIR = j; }).catch(() => {}),
  fetch('province-sz.json').then(r => r.ok ? r.json() : null).then(j => { PROV = j; }).catch(() => {}),
- fetch('sztowns.json').then(r => r.ok ? r.json() : []).then(j => { (j || []).forEach(t => EXTRA_TOWNS.push(t)); }).catch(() => {})
+ fetch('towns.json').then(r => r.ok ? r.json() : []).then(j => { TOWN_MAN = j || []; }).catch(() => {})
 ]);
 if (!window.THREE || !THREE.MapControls) { $('load').textContent = 'The 3D library could not be loaded. Try reloading the page.'; throw new Error('three missing'); }
 
@@ -466,7 +465,7 @@ function patchH(D, x, z){
  return (((e(i,j)*(1-u) + e(i+1,j)*u)*(1-w) + (e(i,j+1)*(1-u) + e(i+1,j+1)*u)*w) - 160) / 10 * VEX;
 }
 const pampH = (x, z) => patchH(PAMP.dem, x, z), chirH = (x, z) => patchH(CHIR.dem, x, z);
-const PATCHES = [PAMP, CHIR, ...EXTRA_TOWNS, PROV].filter(Boolean).map(j => j.dem);
+const PATCHES = [PAMP, PROV].filter(Boolean).map(j => j.dem);
 const patchClamp = (D, x, z) => [Math.min(D.x0 + (D.nx-1)*D.dx, Math.max(D.x0, x)), Math.min(D.z0 + (D.nz-1)*D.dx, Math.max(D.z0, z))];
 const patchD = (x, z) => { let best = { d: 1e9, D: null }; for (const D of PATCHES) { const [cx, cz] = patchClamp(D, x, z), d = Math.hypot(x - cx, z - cz); if (d === 0) return { d, D }; if (d < best.d) best = { d, D }; } return best; };
 const pampD = (x, z) => patchD(x, z).d;
@@ -1503,7 +1502,7 @@ function searchIndex(){
  if (PAMP) { const sub = () => AREA.pam.n[LI()], fly = (x, z, n) => () => { flyTo({ x, z, y: H(x, z) + 2, sight: true }); const t = $('toast'); t.textContent = n(); t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2200); };
   PAMP.named.forEach(n => { const c = n[2] === 'peak' ? 'pk' : n[2] === 'alpine_hut' ? 'hu' : n[2] === 'viewpoint' ? 'vp' : 'at', lab = () => bgName(n[3], n[4]); out.push({ keys: [n[3], n[4]].map(norm).join('|'), label: lab, sub, c, go: fly(n[0], n[1], lab) }); });
   if (PROVSTEP.places) { const psub = () => AREA.sz.n[LI()]; PROVSTEP.places.forEach(q => { if (!q[3]) return; const lab = () => bgName(q[3], q[4]); out.push({ keys: [q[3], q[4]].map(norm).join('|'), label: lab, sub: psub, c: q[2] === 'city' || q[2] === 'town' ? 'th' : 'at', go: fly(q[0], q[1], lab) }); }); }
-  if (CHIR) { const csub = () => GROUPS[4].name[LI()]; const seenC = new Set(); CHIR.named.forEach(n => { if (seenC.has(n[3])) return; seenC.add(n[3]); const lab = () => bgName(n[3], n[4]); out.push({ keys: [n[3], n[4]].map(norm).join('|'), label: lab, sub: csub, c: n[2] === 'place_of_worship' ? 'ch' : n[2] === 'museum' ? 'mu' : n[2] === 'monument' ? 'mo' : n[2] === 'community_centre' ? 'cc' : 'at', go: fly(n[0], n[1], lab) }); }); }
+  { const csub = () => GROUPS[4].name[LI()]; const seenC = new Set(); TOWN_MAN.forEach(m => m.named.forEach(n => { if (seenC.has(n[3])) return; seenC.add(n[3]); const lab = () => bgName(n[3], n[4]); out.push({ keys: [n[3], n[4]].map(norm).join('|'), label: lab, sub: () => bgName(m.name, m.nameEn), c: n[2] === 'place_of_worship' ? 'ch' : n[2] === 'museum' ? 'mu' : n[2] === 'monument' || n[2] === 'memorial' ? 'mo' : n[2] === 'community_centre' ? 'cc' : n[2] === 'archaeological_site' ? 'ru' : n[2] === 'school' ? 'sc' : 'at', go: fly(n[0], n[1], lab) }); })); }
   const seenN = new Set(); [...PAMP.pistes, ...PAMP.lifts].forEach(e => { if (!e.n || seenN.has(e.n)) return; seenN.add(e.n); const q = e.p[Math.floor(e.p.length/2)], lab = () => bgName(e.n, e.ne); out.push({ keys: [e.n, e.ne].map(norm).join('|'), label: lab, sub, c: e.t ? 'at' : 'vp', go: fly(q[0], q[1], lab) }); }); }
  return out;
 }
@@ -1915,19 +1914,39 @@ function buildTown(T){
   cpM.instanceMatrix.needsUpdate = true;
   if (railR) { TRN.s += TRN.v*dt; if (TRN.s > railR.len + 60 || TRN.s < -60) TRN.v = -TRN.v; for (let k = 0; k < 4; k++) { const s = TRN.s - k*3.6*Math.sign(TRN.v), q = along(railR, Math.max(0, Math.min(railR.len, s))); M.position.set(q[0], chirH(q[0], q[1]) + .07, q[1]); M.rotation.set(0, -q[2], 0); M.scale.set(1, 1, 1); M.updateMatrix(); if (s < 0 || s > railR.len) { M.scale.set(0, 0, 0); M.updateMatrix(); } trM.setMatrixAt(k, M.matrix); } trM.instanceMatrix.needsUpdate = true; }
  };
- TOWNS.push({ T, paint: paintT, step: stepT, relabel });
+ const hT = { T, paint: paintT, step: stepT, relabel, cg, CL, mats: [roadsM.material] }; TOWNS.push(hT); return hT;
 }
-if (CHIR) buildTown(CHIR);
-for (const T of EXTRA_TOWNS) buildTown(T);
-window._cp = (P, snow) => TOWNS.forEach(t => t.paint(P, snow)); window._cstep = (dt, et) => TOWNS.forEach(t => t.step(dt, et)); window._crelabel = () => TOWNS.forEach(t => t.relabel());
+/* towns are built when you fly close and removed again when you leave, to keep the map fast */
+const TLOAD = {};
+async function loadTown(m){
+ TLOAD[m.key] = 'loading';
+ try { const r = await fetch('towns/' + m.key + '.json'); if (!r.ok) throw 0; const T = await r.json(); if (TLOAD[m.key] !== 'loading') return;
+  T.key = m.key; PATCHES.unshift(T.dem); if (window._provLower) window._provLower(m.key, true);
+  const h = buildTown(T), MAPm = toFlat(h.cg); h.mats = h.mats.map(x => MAPm.get(x) || x); if (window._lastPaint) h.paint(...window._lastPaint); TLOAD[m.key] = h;
+ } catch (e) { TLOAD[m.key] = null; }
+}
+function unloadTown(m){
+ const h = TLOAD[m.key]; TLOAD[m.key] = null; if (!h || h === 'loading') return;
+ scene.remove(h.cg); h.cg.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+ h.CL.forEach(l => l.el.remove()); const ti = TOWNS.indexOf(h); if (ti >= 0) TOWNS.splice(ti, 1);
+ const di = PATCHES.indexOf(h.T.dem); if (di >= 0) PATCHES.splice(di, 1);
+ h.mats.forEach(mt => { const k = ROADMATS.indexOf(mt); if (k >= 0) ROADMATS.splice(k, 1); });
+ if (window._provLower) window._provLower(m.key, false);
+}
+let tmTick = 1;
+window._townMgr = (dt) => { tmTick += dt; if (tmTick < .5) return; tmTick = 0; const tg = controls.target, cp = camera.position, far = Math.max(0, cp.distanceTo(tg) - 600)*.5;
+ TOWN_MAN.forEach(m => { const bx = m.bbox, d = Math.hypot(Math.max(bx[0] - tg.x, 0, tg.x - bx[1]), Math.max(bx[2] - tg.z, 0, tg.z - bx[3])) + far;
+  if (d < 900 && !TLOAD[m.key]) loadTown(m); else if (d > 2000 && TLOAD[m.key]) unloadTown(m); }); };
+window._cp = (P, snow) => { window._lastPaint = [P, snow]; TOWNS.forEach(t => t.paint(P, snow)); }; window._cstep = (dt, et) => TOWNS.forEach(t => t.step(dt, et)); window._crelabel = () => TOWNS.forEach(t => t.relabel());
 /* ---------- Stara Zagora province: coarse terrain, real roads, rivers, reservoirs, simplified villages ---------- */
 const PROVSTEP = {};
 if (PROV) {
  PROV.res = PROV.res.filter(p => p.length > 2); PROV.lu = PROV.lu.filter(([k, p]) => p.length > 2); PROV.water = PROV.water.filter(([n, p]) => p.length > 2);
  const D = PROV.dem, PW = (D.nx - 1)*D.dx, PD = (D.nz - 1)*D.dx, pv = new THREE.Group(); scene.add(pv);
- const fine = (x, z) => { for (const P of PATCHES) { if (P === D) continue; if (x >= P.x0 && x <= P.x0 + (P.nx-1)*P.dx && z >= P.z0 && z <= P.z0 + (P.nz-1)*P.dx) return true; } return false; };
+ const fine = (x, z) => TOWN_MAN.some(m => x >= m.bbox[0] && x <= m.bbox[1] && z >= m.bbox[2] && z <= m.bbox[3]);
  const g = new THREE.PlaneGeometry(PW, PD, D.nx - 1, D.nz - 1); g.rotateX(-Math.PI/2); g.translate(D.x0 + PW/2, 0, D.z0 + PD/2);
- const gp = g.attributes.position; for (let i = 0; i < gp.count; i++) { const x = gp.getX(i), z = gp.getZ(i); gp.setY(i, patchH(D, x, z) - (fine(x, z) ? 3 : 0)); }
+ const gp = g.attributes.position, TIDX = {}; for (let i = 0; i < gp.count; i++) { const x = gp.getX(i), z = gp.getZ(i); gp.setY(i, patchH(D, x, z)); for (const m of TOWN_MAN) if (x >= m.bbox[0] && x <= m.bbox[1] && z >= m.bbox[2] && z <= m.bbox[3]) (TIDX[m.key] = TIDX[m.key] || []).push(i); }
+ window._provLower = (key, on) => { (TIDX[key] || []).forEach(i => gp.setY(i, patchH(D, gp.getX(i), gp.getZ(i)) - (on ? 3 : 0))); gp.needsUpdate = true; };
  g.computeVertexNormals(); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(gp.count*3), 3));
  const ter = new THREE.Mesh(g, lowpoly(25)); ter.receiveShadow = true; pv.add(ter);
  /* land-use class per vertex: forest, vineyard, orchard, residential */
@@ -1961,6 +1980,56 @@ if (PROV) {
  const WP = []; PROV.water.forEach(([n, p]) => { if (p.length < 4) return; let y = 1e9; p.forEach(([x, z]) => { y = Math.min(y, H(x, z)); }); const sh = new THREE.Shape(p.map(([x, z]) => new THREE.Vector2(x, z))), sg_ = new THREE.ShapeGeometry(sh), a = sg_.attributes.position, idx = sg_.index ? sg_.index.array : null, n_ = idx ? idx.length : a.count; for (let i = 0; i < n_; i++) { const k = idx ? idx[i] : i; WP.push(a.getX(k), y + .25, a.getY(k)); } });
  const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(WP, 3)); wg.computeVertexNormals();
  const lakes = new THREE.Mesh(wg, new THREE.MeshPhongMaterial({ color: '#8cc4dc', shininess: 60, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); pv.add(lakes);
+ /* life on the water: sailboats, rowing and motor boats, windsurfers, kitesurfers, swimmers, kayaks on rivers */
+ const LAKES = []; PROV.water.forEach(([n, p]) => { if (p.length < 4) return; let A = 0, x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, y = 1e9; p.forEach((q, k) => { const r = p[(k+1) % p.length]; A += q[0]*r[1] - r[0]*q[1]; x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); z0 = Math.min(z0, q[1]); z1 = Math.max(z1, q[1]); y = Math.min(y, H(q[0], q[1])); }); A = Math.abs(A)/2; if (A > 350) LAKES.push({ n, p, A, b: [x0, x1, z0, z1], y: y + .25, cx: (x0 + x1)/2, cz: (z0 + z1)/2 }); });
+ const inLake = (L, x, z) => x > L.b[0] && x < L.b[1] && z > L.b[2] && z < L.b[3] && pip(x, z, L.p);
+ const shoreD = (L, x, z) => { let d = 1e9; for (let k = 0; k < L.p.length; k++) { const a = L.p[k], b = L.p[(k+1) % L.p.length], dx = b[0]-a[0], dz = b[1]-a[1], l = dx*dx + dz*dz || 1, t = Math.max(0, Math.min(1, ((x-a[0])*dx + (z-a[1])*dz)/l)); d = Math.min(d, Math.hypot(x - a[0] - dx*t, z - a[1] - dz*t)); } return d; };
+ const spot = (L, near) => { for (let t = 0; t < 80; t++) { const x = L.b[0] + rr()*(L.b[1] - L.b[0]), z = L.b[2] + rr()*(L.b[3] - L.b[2]); if (!inLake(L, x, z)) continue; const d = shoreD(L, x, z); if (near ? d < 4 : d > 6) return [x, z]; } return null; };
+ const CR = [], SW = [];
+ LAKES.forEach(L => { const add = (kind, n, sp) => { for (let i = 0; i < n; i++) { const s = spot(L, false); if (s) CR.push({ L, kind, x: s[0], z: s[1], a: rr()*6.28, sp: sp*(.7 + rr()*.6), turn: 0 }); } };
+  add('sail', Math.min(10, Math.floor(L.A/900)), 1.1); add('row', Math.min(6, Math.floor(L.A/1200) + 1), .35); add('motor', Math.min(4, Math.floor(L.A/2500)), 3);
+  if (L.A > 2500) { add('wind', Math.min(6, Math.floor(L.A/2000)), 2); add('kite', Math.min(4, Math.floor(L.A/3000)), 3); }
+  for (let i = 0; i < Math.min(14, Math.floor(L.A/150)); i++) { const s = spot(L, true); if (s) SW.push({ L, x: s[0], z: s[1], hx: s[0], hz: s[1], a: rr()*6.28, ph: rr()*6 }); } });
+ const RIVK = []; PROV.rivers.forEach(([n, p]) => { if (p.length < 6) return; let len = 0; for (let k = 1; k < p.length; k++) len += Math.hypot(p[k][0]-p[k-1][0], p[k][1]-p[k-1][1]); if (len > 300 && rr() < .5) RIVK.push({ p, len, s: rr()*len, v: .8 + rr()*.5 }); });
+ const hullG = merge([[new THREE.BoxGeometry(1.5, .26, .55).translate(0, .13, 0), '#f6f3ea'], [new THREE.ConeGeometry(.28, .5, 4).rotateZ(-Math.PI/2).rotateX(Math.PI/4).scale(1, .5, 1).translate(1, .13, 0), '#f6f3ea'], [new THREE.CylinderGeometry(.03, .03, 2.1, 5).translate(.2, 1.3, 0), '#d9d9d9']]);
+ const sailShape = new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(0, 1.85), new THREE.Vector2(-1.0, 0)]);
+ const sailG = merge([[new THREE.ShapeGeometry(sailShape).translate(.2, .35, 0), '#ffffff']]);
+ const rowG = merge([[new THREE.BoxGeometry(1.1, .22, .45).translate(0, .11, 0), '#8a5a3a'], [new THREE.BoxGeometry(.18, .3, .22).translate(0, .38, 0), '#ffffff'], [new THREE.SphereGeometry(.09, 6, 4).translate(0, .6, 0), '#e9c6a5'], [new THREE.BoxGeometry(.04, .02, 1.2).translate(.05, .3, 0).rotateY(.3), '#6b4a2e']]);
+ const motorG = merge([[new THREE.BoxGeometry(1.4, .3, .6).translate(0, .15, 0), '#ffffff'], [new THREE.BoxGeometry(.5, .25, .5).translate(-.1, .42, 0), '#2a3a4a'], [new THREE.BoxGeometry(.2, .05, .62).translate(.4, .3, 0), '#ffffff']]);
+ const surfer = [[new THREE.BoxGeometry(.11, .38, .08).translate(0, .24, .06), '#2d3640'], [new THREE.BoxGeometry(.11, .38, .08).translate(0, .24, -.06), '#2d3640'], [new THREE.BoxGeometry(.18, .36, .26).translate(0, .6, 0), '#ffffff'], [new THREE.SphereGeometry(.09, 6, 4).translate(0, .87, 0), '#e9c6a5']];
+ const windG = merge([[new THREE.BoxGeometry(1.0, .05, .26).translate(0, .03, 0), '#f6f3ea'], ...surfer, [new THREE.CylinderGeometry(.02, .02, 1.7, 4).rotateX(-.25).translate(.15, .9, .25), '#d9d9d9']]);
+ const wsailG = new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(0, 1.6), new THREE.Vector2(.9, .15)])).rotateX(-.25).translate(.15, .1, .32);
+ const kiteBoardG = merge([[new THREE.BoxGeometry(.75, .05, .28).translate(0, .03, 0), '#f6f3ea'], ...surfer]);
+ const kiteG = new THREE.SphereGeometry(1.2, 10, 4, 0, Math.PI*2, 0, .9).scale(1.6, .55, .7);
+ const swimG = merge([[new THREE.SphereGeometry(.1, 7, 5).translate(0, .05, 0), '#e9c6a5'], [new THREE.SphereGeometry(.105, 7, 4, 0, 6.3, 0, 1.5).translate(0, .07, 0), '#ffffff'], [new THREE.BoxGeometry(.5, .04, .07).translate(.05, .0, .12), '#e9c6a5'], [new THREE.BoxGeometry(.5, .04, .07).translate(.05, .0, -.12), '#e9c6a5']]);
+ const kayakG = merge([[new THREE.BoxGeometry(1.1, .14, .22).translate(0, .07, 0), '#f39c12'], [new THREE.BoxGeometry(.16, .24, .18).translate(0, .26, 0), '#c0392b'], [new THREE.SphereGeometry(.08, 6, 4).translate(0, .45, 0), '#e9c6a5'], [new THREE.BoxGeometry(.03, .02, .9).translate(0, .3, 0).rotateY(.8), '#333']]);
+ const byKind = (k) => CR.filter(c => c.kind === k);
+ const mkI = (geo, n, col, flat) => { const m = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, side: flat ? THREE.DoubleSide : THREE.FrontSide }), Math.max(1, n)); for (let i = 0; i < Math.max(1, n); i++) m.setColorAt(i, C(col ? col[i % col.length] : '#ffffff')); m.castShadow = true; m.frustumCulled = false; pv.add(m); return m; };
+ const SAILC = ['#e74c3c', '#f1c40f', '#ffffff', '#3498db', '#e67e22', '#9b59b6'], KITEC = ['#e84393', '#00b894', '#fdcb6e', '#0984e3', '#d63031'];
+ const W = { sail: byKind('sail'), row: byKind('row'), motor: byKind('motor'), wind: byKind('wind'), kite: byKind('kite') };
+ const WM = { sail: mkI(hullG, W.sail.length), sails: mkI(sailG, W.sail.length, SAILC, true), row: mkI(rowG, W.row.length), motor: mkI(motorG, W.motor.length), wind: mkI(windG, W.wind.length, ['#ffd166', '#06d6a0', '#ef476f']), wsail: mkI(wsailG, W.wind.length, SAILC, true), kite: mkI(kiteBoardG, W.kite.length, ['#118ab2', '#ef476f']), kites: mkI(kiteG, W.kite.length, KITEC, true), swim: mkI(swimG, SW.length, ['#e74c3c', '#f1c40f', '#3498db', '#ffffff', '#2ecc71']), kayak: mkI(kayakG, RIVK.length) };
+ const lineG = new THREE.BufferGeometry(); lineG.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(W.kite.length*12), 3)); const kiteLines = new THREE.LineSegments(lineG, new THREE.LineBasicMaterial({ color: '#2a2a2a' })); kiteLines.frustumCulled = false; pv.add(kiteLines);
+ const wind = { a: .7 };
+ PROVSTEP.water = (dt, et) => {
+  const cp = camera.position, warm = st.season === 'leto' || (st.season === 'jaro' && st.weather === 'jasno'), cold = st.season === 'zima', day = sm(-.12, .25, Math.sin((st.time-6)/12*Math.PI)), calm = st.weather !== 'dest' && st.weather !== 'snih';
+  const show = { sail: !cold && day > .2, sails: !cold && day > .2, row: !cold && day > .2, motor: !cold && day > .2, wind: warm && day > .3 && calm, wsail: warm && day > .3 && calm, kite: warm && day > .3 && calm, kites: warm && day > .3 && calm, swim: st.season === 'leto' && day > .4 && calm, kayak: !cold && day > .2 };
+  for (const k in WM) WM[k].visible = show[k]; kiteLines.visible = show.kite;
+  if (!Object.values(show).some(Boolean)) return;
+  const near = (x, z) => Math.hypot(x - cp.x, z - cp.z) < 1600;
+  const move = (c, dt) => { const nx = c.x + Math.cos(c.a)*c.sp*dt, nz = c.z + Math.sin(c.a)*c.sp*dt; if (inLake(c.L, nx, nz) && shoreD(c.L, nx, nz) > 2.5) { c.x = nx; c.z = nz; if (rr() < dt*.1) c.turn = (rr() - .5)*.6; c.a += c.turn*dt; } else c.a += 1.5 + rr(); };
+  const put = (m, i, x, y, z, ry, s, rz) => { M.position.set(x, y, z); M.rotation.set(0, ry, rz || 0); M.scale.set(s, s, s); M.updateMatrix(); m.setMatrixAt(i, M.matrix); };
+  ['sail', 'row', 'motor', 'wind', 'kite'].forEach(k => { W[k].forEach((c, i) => { if (!near(c.x, c.z)) return; if (k === 'sail' || k === 'wind' || k === 'kite') { const da = ((wind.a + (Math.sin(c.a*3) > 0 ? 1.2 : -1.2)) - c.a); c.a += Math.sin(da)*dt*.3; } move(c, dt);
+   const bob = Math.sin(et*2 + c.x)*.03, heel = k === 'sail' || k === 'wind' ? .15 : 0;
+   put(WM[k], i, c.x, c.L.y + bob, c.z, -c.a, k === 'row' ? .9 : 1, heel);
+   if (k === 'sail') put(WM.sails, i, c.x, c.L.y + bob, c.z, -c.a, 1, heel);
+   if (k === 'wind') put(WM.wsail, i, c.x, c.L.y + bob, c.z, -c.a, 1, heel);
+   if (k === 'kite') { const kx = c.x + Math.cos(wind.a)*9, kz = c.z + Math.sin(wind.a)*9, ky = c.L.y + 8 + Math.sin(et*.8 + i)*1.2; put(WM.kites, i, kx, ky, kz, -wind.a + Math.PI/2, 1, Math.sin(et*.8 + i)*.3);
+    const la = lineG.attributes.position.array, o = i*12; la[o] = c.x; la[o+1] = c.L.y + .6; la[o+2] = c.z; la[o+3] = kx - .8; la[o+4] = ky - .3; la[o+5] = kz; la[o+6] = c.x; la[o+7] = c.L.y + .6; la[o+8] = c.z; la[o+9] = kx + .8; la[o+10] = ky - .3; la[o+11] = kz; } }); WM[k].instanceMatrix.needsUpdate = true; });
+  WM.sails.instanceMatrix.needsUpdate = WM.wsail.instanceMatrix.needsUpdate = WM.kites.instanceMatrix.needsUpdate = true; lineG.attributes.position.needsUpdate = true;
+  if (show.swim) { SW.forEach((s, i) => { if (!near(s.x, s.z)) return; const nx = s.x + Math.cos(s.a)*.25*dt, nz = s.z + Math.sin(s.a)*.25*dt; if (Math.hypot(nx - s.hx, nz - s.hz) < 4 && inLake(s.L, nx, nz)) { s.x = nx; s.z = nz; } else s.a += 2; put(WM.swim, i, s.x, s.L.y - .02 + Math.sin(et*3 + s.ph)*.03, s.z, -s.a, 1, 0); }); WM.swim.instanceMatrix.needsUpdate = true; }
+  RIVK.forEach((k, i) => { k.s += k.v*dt; if (k.s > k.len) k.s = 0; let s = k.s, j = 1, acc = 0; const p = k.p; for (; j < p.length; j++) { const l = Math.hypot(p[j][0]-p[j-1][0], p[j][1]-p[j-1][1]); if (acc + l >= s) break; acc += l; } j = Math.min(j, p.length - 1); const a = p[j-1], b = p[j], l = Math.hypot(b[0]-a[0], b[1]-a[1]) || 1, f = Math.min(1, (s - acc)/l), x = a[0] + (b[0]-a[0])*f, z = a[1] + (b[1]-a[1])*f;
+   put(WM.kayak, i, x, H(x, z) + .12, z, -Math.atan2(b[1]-a[1], b[0]-a[0]), 1, Math.sin(et*3 + i)*.08); }); WM.kayak.instanceMatrix.needsUpdate = true;
+ };
  /* simplified houses in villages (towns with real buildings are skipped) */
  const HS = [], PL = PROV.places.filter(q => !isNaN(q[0]));
  const resB = PROV.res.map(p => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; p.forEach(([x, z]) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }); return { p, b: [x0, x1, z0, z1] }; });
@@ -1989,7 +2058,7 @@ if (PROV) {
   DEC.forEach((t, i) => { c.set(S === 'podzim' ? (i % 3 ? '#e0913a' : '#c95f34') : S === 'zima' ? '#7d6c55' : S === 'jaro' ? '#86c063' : (i % 2 ? '#5f9e4f' : '#4f8a3a')); if (snow) c.lerp(snowC, .5); decM.setColorAt(i, c); }); decM.instanceColor.needsUpdate = true;
   HS.forEach((h, i) => { c.set(HR[h[5]]); if (snow) c.lerp(snowC, .88); rM.setColorAt(i, c); }); rM.instanceColor.needsUpdate = true;
  };
- window._provPaint = (P, snow) => PROVSTEP.paint(P, snow); window._provStep = () => PROVSTEP.step();
+ window._provPaint = (P, snow) => PROVSTEP.paint(P, snow); window._provStep = (dt, et) => { PROVSTEP.step(); if (pv.visible) PROVSTEP.water(dt || .016, et || 0); };
  PROVSTEP.step = () => { const cp = camera.position, W = innerWidth, Hh = innerHeight, inProv = cp.x > D.x0 - 3000;
   pv.visible = inProv; VL.forEach(l => { if (!inProv) { if (l.vis) { l.el.style.display = 'none'; l.vis = false; } return; } const d = Math.hypot(l.x - cp.x, l.z - cp.z, l.y - cp.y); let vis = d < l.far; if (vis) { v.set(l.x, l.y, l.z).project(camera); vis = v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05; if (vis) l.el.style.transform = `translate(${(v.x*.5+.5)*W}px, ${(-v.y*.5+.5)*Hh}px) translate(-50%,-50%)`; } if (vis !== l.vis) { l.el.style.display = vis ? 'block' : 'none'; l.vis = vis; } }); };
 }
@@ -1997,10 +2066,13 @@ if (PROV) {
 /* ---------- loop ---------- */
 function resize(){ const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w/h; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
-{ const MAP = new Map(); scene.traverse(o => { const m = o.material; if (!m || !m.isMeshLambertMaterial || String(m.onBeforeCompile).includes('uNight')) return;
+function toFlat(root){ const MAP = new Map(); root.traverse(o => { const m = o.material; if (!m || !m.isMeshLambertMaterial || String(m.onBeforeCompile).includes('uNight')) return;
   let n = MAP.get(m); if (!n) { n = new THREE.MeshPhongMaterial({ color: m.color, vertexColors: m.vertexColors, side: m.side, transparent: m.transparent, opacity: m.opacity, polygonOffset: m.polygonOffset, polygonOffsetFactor: m.polygonOffsetFactor, polygonOffsetUnits: m.polygonOffsetUnits, emissive: m.emissive, flatShading: true, shininess: 0, specular: 0x000000, depthWrite: m.depthWrite }); MAP.set(m, n); }
   o.material = n; });
- for (let i = 0; i < ROADMATS.length; i++) if (MAP.has(ROADMATS[i])) ROADMATS[i] = MAP.get(ROADMATS[i]); }
+ for (let i = 0; i < ROADMATS.length; i++) if (MAP.has(ROADMATS[i])) ROADMATS[i] = MAP.get(ROADMATS[i]);
+ root.traverse(o => { if (o.isInstancedMesh && !o.instanceColor) for (let i = 0; i < o.count; i++) o.setColorAt(i, new THREE.Color('#ffffff')); });
+ return MAP; }
+toFlat(scene);
 scene.traverse(o => { if (o.isInstancedMesh) { if (!o.instanceColor) { for (let i = 0; i < o.count; i++) o.setColorAt(i, new THREE.Color('#ffffff')); } } });
 paint(); renderDiary();
 const v = new THREE.Vector3(), clock = new THREE.Clock();
@@ -2066,7 +2138,8 @@ function frameBody(){
  if (window._pstep) window._pstep(dt, et);
  if (window._lifeStep) window._lifeStep(dt, et);
  if (window._cstep) window._cstep(dt, et);
- if (window._provStep) window._provStep();
+ if (window._provStep) window._provStep(dt, et);
+ if (window._townMgr) window._townMgr(dt);
  renderer.render(scene, camera);
 }
 $('load').remove();
