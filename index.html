@@ -66,6 +66,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--ochre);outline-
 #nav button{width:44px;height:44px;border:0;border-radius:10px;background:var(--line);font-size:20px;font-weight:700}
 #nav button:active{background:var(--ochre)}
 @media(max-width:700px){#nav{bottom:150px}}
+#fps{position:absolute;left:8px;bottom:4px;font:11px/1.2 monospace;color:#fff;text-shadow:0 0 3px #000;pointer-events:none;opacity:.8}
 #toast{position:absolute;left:50%;top:16px;transform:translate(-50%,-80px);background:var(--ochre);color:#1d1404;font-weight:800;padding:10px 18px;border-radius:999px;transition:transform .35s;pointer-events:none;white-space:nowrap}
 #toast.show{transform:translate(-50%,0)}
 #labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
@@ -118,6 +119,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--ochre);outline-
   <div class="grp"><span id="lweather">Weather</span><div class="seg" id="weather"></div></div>
  </div>
  <div id="toast"></div>
+ <div id="fps" aria-hidden="true"></div>
  <div id="load">Loading landscape…</div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -687,6 +689,7 @@ busM.castShadow = true; scene.add(busM);
 const parkM = new THREE.InstancedMesh(carG, carMat, Math.max(1, PARK.length));
 const parkCols = ['#c8372b','#f2f2ee','#2b2f36','#2f5d8e','#9aa1a8','#d8d4cc','#4a6e3c','#7a1f2b'];
 PARK.forEach((q,i) => { M.position.set(q[0], H(q[0],q[1]), q[1]); M.rotation.set(0,q[2],0); M.scale.set(.5,.5,.5); M.updateMatrix(); parkM.setMatrixAt(i, M.matrix); parkM.setColorAt(i, C(parkCols[q[3]])); });
+if (!PARK.length) { parkM.setColorAt(0, C('#fff')); parkM.count = 0; }
 scene.add(parkM);
 const cars = []; const carCols = ['#c8372b','#f2f2ee','#2b2f36','#2f5d8e','#9aa1a8','#d8d4cc','#4a6e3c','#7a1f2b'];
 const OCW = OCARS.flatMap(r => Array(r.w).fill(r));
@@ -872,18 +875,28 @@ function groundStep(dt){
  const cg = H(camera.position.x, camera.position.z) + 4; if (camera.position.y < cg) camera.position.y = cg;
 }
 /* adaptive quality: drop shadows / resolution if the frame rate is low */
-let fpsT = 0, fpsN = 0, quality = 2;
+let fpsT = 0, fpsN = 0, quality = 2, settled = false, lastFps = 0;
 function qualityStep(dt){
- if (quality === 0) return; fpsT += dt; fpsN++;
- if (fpsT > 2.5) { const fps = fpsN / fpsT; fpsT = 0; fpsN = 0;
-  if (fps < 28) { quality--; if (quality === 1) { renderer.shadowMap.enabled = false; scene.traverse(o => { if (o.material) o.material.needsUpdate = true; }); } else { PR = 1; renderer.setPixelRatio(1); resize(); } } else if (fps > 45) quality = 0; }
+ fpsT += dt; fpsN++;
+ if (fpsT > 1.5) { const fps = fpsN / fpsT; lastFps = fps; fpsT = 0; fpsN = 0; $('fps').textContent = `${fps.toFixed(0)} fps · q${quality} · ${renderer.info.render.calls} dc · ${(renderer.info.render.triangles/1e6).toFixed(1)}M tri`;
+  if (settled || quality === 0) return;
+  if (fps < 28) { quality--; if (quality === 1) { renderer.shadowMap.enabled = false; scene.traverse(o => { if (o.material) o.material.needsUpdate = true; }); } else { PR = 1; renderer.setPixelRatio(1); resize(); } } else if (fps > 45) settled = true; }
 }
 /* ---------- loop ---------- */
 function resize(){ const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w/h; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
+scene.traverse(o => { if (o.isInstancedMesh) { if (!o.instanceColor) { for (let i = 0; i < o.count; i++) o.setColorAt(i, new THREE.Color('#ffffff')); } } });
 paint(); renderDiary();
 const v = new THREE.Vector3(), clock = new THREE.Clock();
+let errShown = 0;
+function showErr(e){ if (errShown++ > 3) return; let b = $('err'); if (!b) { b = document.createElement('pre'); b.id = 'err'; b.style.cssText = 'position:absolute;left:14px;top:140px;max-width:min(520px,calc(100% - 28px));max-height:40%;overflow:auto;background:#fff3f0;color:#7a1f10;border:1px solid #e0a090;border-radius:10px;padding:10px;font:12px/1.4 monospace;white-space:pre-wrap;z-index:9;pointer-events:auto'; document.getElementById('app').appendChild(b); } b.textContent += String(e && (e.stack || e.message) || e).slice(0, 600) + '\n'; }
+addEventListener('error', (e) => showErr(e.error || e.message));
+addEventListener('unhandledrejection', (e) => showErr(e.reason));
 function frame(){
+ requestAnimationFrame(frame);
+ try { frameBody(); } catch (e) { showErr(e); }
+}
+function frameBody(){
  const dt = Math.min(.05, clock.getDelta());
  if (flight) {
   flight.t = Math.min(1, flight.t + dt/1.6); const e = flight.t < .5 ? 2*flight.t**2 : 1 - (-2*flight.t+2)**2/2;
@@ -935,7 +948,6 @@ function frame(){
  }
  const near = dist < 380; [vrMesh, postMesh, fenMesh, gardMesh, poolMesh, balMesh, swMesh, dMesh, chMesh, unitMesh, parkM].forEach(m => { if (m) m.visible = near; });
  renderer.render(scene, camera);
- requestAnimationFrame(frame);
 }
 $('load').remove();
 frame();
