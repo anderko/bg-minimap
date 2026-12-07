@@ -33,6 +33,9 @@ SKIP_HW = {'footway', 'path', 'steps', 'cycleway', 'service', 'track', 'corridor
            'proposed', 'construction'}
 TILES = {}
 STATS = {'ways': 0, 'nodes': 0}
+# In Bulgaria's OpenStreetMap data provinces (oblasti) are admin_level 4 and municipalities (obshtini) level 5.
+# Internally they are kept as 6 (province) and 8 (municipality).
+ADMIN = {'4': 6, '5': 8}
 BORDER_RELS = {}    # relation id -> [level, name, English name, [way ids]]
 BORDER_WAYS = {}    # way id -> lowest admin level it belongs to
 BORDER_GEOM = {}    # way id -> [(x, z), ...]
@@ -263,8 +266,8 @@ def from_json(path):
     els = json.load(open(path, encoding='utf-8'))
     for e in els:
         t = e.get('tags') or {}
-        if e['type'] == 'relation' and t.get('boundary') == 'administrative' and t.get('admin_level') in ('6', '8'):
-            add_border_rel(e['id'], int(t['admin_level']), t.get('name', ''), t.get('name:en', ''), [m['ref'] for m in e.get('members', []) if m['type'] == 'way'])
+        if e['type'] == 'relation' and t.get('boundary') == 'administrative' and t.get('admin_level') in ADMIN:
+            add_border_rel(e['id'], ADMIN[t['admin_level']], t.get('name', ''), t.get('name:en', ''), [m['ref'] for m in e.get('members', []) if m['type'] == 'way'])
     for e in els:
         t = e.get('tags') or {}
         if e['type'] == 'node': add_node(t, e['lon'], e['lat'])
@@ -281,8 +284,8 @@ def from_pbf(path):
         def relation(self, r):
             if r.tags.get('boundary') != 'administrative': return
             lv = r.tags.get('admin_level')
-            if lv not in ('6', '8'): return
-            add_border_rel(r.id, int(lv), r.tags.get('name', ''), r.tags.get('name:en', ''), [m.ref for m in r.members if m.type == 'w'])
+            if lv not in ADMIN: return
+            add_border_rel(r.id, ADMIN[lv], r.tags.get('name', ''), r.tags.get('name:en', ''), [m.ref for m in r.members if m.type == 'w'])
 
     Relations().apply_file(path)
     print('border relations: %d, ways: %d' % (len(BORDER_RELS), len(BORDER_WAYS)))
