@@ -236,8 +236,7 @@ body.clean #nav{display:grid!important}
   <button data-a="in" aria-label="Zoom in">+</button><button data-a="out" aria-label="Zoom out">−</button>
   <button data-a="rl" aria-label="Rotate left">⟲</button><button data-a="rr" aria-label="Rotate right">⟳</button>
   <button data-a="up" aria-label="Tilt">⤒</button><button data-a="home" aria-label="Reset view">⌂</button>
-  <button data-a="clean" id="bclean" aria-pressed="false" aria-label="Hide panels" style="grid-column:span 2;width:auto;font-size:14px">◱</button>
-  <button id="shr" aria-label="Share this view" style="grid-column:span 2;width:auto;font-size:16px">🔗</button>
+  <button data-a="clean" id="bclean" aria-pressed="false" aria-label="Hide panels" style="font-size:14px">◱</button><button id="shr" aria-label="Share this view" style="font-size:16px">🔗</button>
  </div>
  <div id="ctl" class="pnl">
   <div class="grp"><label for="time" id="ltime">Time</label><input id="time" type="range" min="0" max="24" step="0.25" value="15"><span id="tlab">15:00</span></div>
@@ -2814,7 +2813,7 @@ function frameBody(){
   /* while flying somewhere, start fetching the destination tile right away */
   if (flight && flight.tt && flight.tc && performance.now() > cool && Math.hypot(flight.tc.x - flight.tt.x, flight.tc.y - flight.tt.y, flight.tc.z - flight.tt.z) < 650) { const i = Math.floor(flight.tt.x/TS), j = Math.floor(flight.tt.z/TS); if (tileOK(i, j)) want(i, j); }
   if (busy || flight || dist > 650 || performance.now() < cool) return; if (tg.x < D.x0 || tg.x > D.x0 + (D.nx-1)*D.dx || tg.z < D.z0 || tg.z > D.z0 + (D.nz-1)*D.dx) return;
-  const ci = Math.floor(tg.x/TS), cj = Math.floor(tg.z/TS); let best = null, bd = 1e9; for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) { const i = ci + a, j = cj + c, key = 'live' + i + '_' + j; if (LIVE.has(key) || EMPTY.has(key)) continue; const d = Math.hypot((i + .5)*TS - tg.x, (j + .5)*TS - tg.z); if (d < bd && (a === 0 && c === 0 || d < 250)) { const b = [i*TS, i*TS + TS, j*TS, j*TS + TS]; if (blocked(b) || patchH(D, (i + .5)*TS, (j + .5)*TS) <= -15.95) { EMPTY.add(key); continue; } bd = d; best = [i, j, !(a === 0 && c === 0)]; } }
+  const ci = Math.floor(tg.x/TS), cj = Math.floor(tg.z/TS); let best = null, bd = 1e9; for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) { const i = ci + a, j = cj + c, key = 'live' + i + '_' + j; if (LIVE.has(key) || EMPTY.has(key)) continue; const d = Math.hypot((i + .5)*TS - tg.x, (j + .5)*TS - tg.z); if (d < bd && (a === 0 && c === 0 || d < 250)) { const b = [i*TS, i*TS + TS, j*TS, j*TS + TS]; if (blocked(b) || [.1, .5, .9].every(u => [.1, .5, .9].every(w => patchH(D, (i + u)*TS, (j + w)*TS) <= -15.95))) { EMPTY.add(key); continue; } bd = d; best = [i, j, !(a === 0 && c === 0)]; } }
   if (best) loadTile(best[0], best[1], best[2]); };
 }
 /* ---------- shareable view: the address carries position, zoom, direction, season, time and weather ---------- */
