@@ -38,13 +38,29 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--ochre);outline-
 .rank b{color:var(--ink)}
 .bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:var(--ochre);transition:width .5s}
-#list{list-style:none;margin:10px 0 0;padding:0;overflow-y:auto;display:flex;flex-direction:column;gap:3px}
+#dbody{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+#diary.col #dbody{display:none}
+.dh{display:flex;align-items:center;gap:4px}.dh h2{flex:1}
+.ib{width:36px;height:36px;border:0;border-radius:8px;background:none;font-size:20px;line-height:1;color:var(--mut)}.ib:hover{background:var(--line);color:var(--ink)}
+#diary.col #dcol{transform:rotate(-90deg)}
+#list{margin:10px 0 0;padding:0;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
+#list details{border-top:1px solid var(--line);padding-top:4px}
+#list summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:15px;padding:6px 4px;min-height:36px}
+#list summary::-webkit-details-marker{display:none}
+#list summary::before{content:"▸";margin-right:6px;color:var(--mut);transition:transform .2s}
+#list details[open] summary::before{transform:rotate(90deg)}
+#list summary span:first-child{flex:1}#list summary span:last-child{font-weight:600;color:var(--mut);font-size:13px}
+#list ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
 #list button{width:100%;display:flex;gap:8px;align-items:center;text-align:left;background:none;border:0;border-radius:8px;padding:6px 8px;min-height:36px;font-size:15px}
 #list button:hover{background:var(--line)}
 .dot{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;color:#fff;background:#8a96a3}
 .on .dot{background:var(--ok)}
 .on span:last-child{color:var(--ok)}
-#dtoggle{display:none}
+#dtoggle{display:none;position:absolute;right:14px;top:14px;min-height:44px}
+body.dh-off #dtoggle{display:block}
+body.dh-off #diary{display:none}
+body.clean .pnl,body.clean #dtoggle,body.clean #labels,body.clean #fps{display:none!important}
+body.clean #nav{display:grid!important}
 #card{left:14px;bottom:96px;width:min(340px,calc(100% - 28px));padding:14px 16px;display:none}
 #card h3{margin:0;font:800 22px/1.1 'Sofia Sans Condensed',sans-serif}
 #card .bg{font-size:14px;color:var(--mut)}
@@ -77,9 +93,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--ochre);outline-
 #load{position:absolute;inset:0;display:grid;place-items:center;color:#eef2f6;font-size:18px;background:#0d1a33}
 @media(max-width:700px){
  #brand{max-width:calc(100% - 120px);padding:10px 12px}#brand h1{font-size:24px}#brand small{display:none}
- #dtoggle{display:block;position:absolute;right:14px;top:14px;min-height:44px}
+ #dtoggle{display:block}
  #diary{display:none;top:70px;width:calc(100% - 28px);max-height:calc(100% - 260px)}
  #diary.open{display:flex}
+ body.dh-off #diary.open{display:flex}
  #ctl{gap:8px;padding:8px}#time{width:100px}
  #card{bottom:150px}
 }
@@ -95,11 +112,11 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--ochre);outline-
  </div>
  <button id="dtoggle" class="btn" aria-expanded="false">Diary</button>
  <section id="diary" class="pnl" aria-label="Travel diary">
-  <h2 id="dttl"></h2>
+  <div class="dh"><h2 id="dttl"></h2><button id="dcol" class="ib" aria-expanded="true">▾</button><button id="dhide" class="ib">×</button></div>
   <div class="rank"><span><span id="rlab"></span>: <b id="rank"></b></span><span id="cnt"></span></div>
   <div class="bar"><i id="prog"></i></div>
-  <ul id="list"></ul>
-  <button id="reset" class="btn ghost" style="margin-top:10px"></button>
+  <div id="dbody"><div id="list"></div>
+  <button id="reset" class="btn ghost" style="margin-top:10px"></button></div>
  </section>
  <section id="card" class="pnl" aria-live="polite">
   <img id="cimg" alt="" hidden>
@@ -112,6 +129,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--ochre);outline-
   <button data-a="in" aria-label="Zoom in">+</button><button data-a="out" aria-label="Zoom out">−</button>
   <button data-a="rl" aria-label="Rotate left">⟲</button><button data-a="rr" aria-label="Rotate right">⟳</button>
   <button data-a="up" aria-label="Tilt">⤒</button><button data-a="home" aria-label="Reset view">⌂</button>
+  <button data-a="clean" id="bclean" aria-pressed="false" aria-label="Hide panels" style="grid-column:span 2;width:auto;font-size:14px">◱</button>
  </div>
  <div id="ctl" class="pnl">
   <div class="grp"><label for="time" id="ltime">Time</label><input id="time" type="range" min="0" max="24" step="0.25" value="15"><span id="tlab">15:00</span></div>
@@ -140,11 +158,11 @@ if (!window.THREE || !THREE.MapControls) { $('load').textContent = 'The 3D libra
 const riverZ = (x) => -105 + 12 * Math.sin(x / 90) + 6 * Math.sin(x / 37);
 const LANGS = ['en','bg','cs','sk','de'];
 const TXT = {
- en: { photo:'Photo', title:'Rodopi 3D', tag:'Fly over Rodopi municipality and the Rhodope foothills and collect 31 places in your diary.', hint:'Drag = pan · right button / two fingers = rotate · wheel = zoom. Villages from real data © OpenStreetMap contributors (ODbL), terrain Copernicus DEM via Open-Meteo; Plovdiv simplified.', diary:'Travel diary', rank:'Rank', reset:'Clear diary', fly:'Fly here', close:'Close', time:'Time', season:'Season', weather:'Weather', seasons:['Spring','Summer','Autumn','Winter'], wx:['Clear','Cloudy','Fog','Rain','Snow'], found:'Discovered', load:'Loading landscape…', dbtn:'Diary', ranks:['Tourist','Day-tripper','Explorer','Rhodope expert','Guardian of Trimontium','Rhodope legend'], fail:'The 3D library could not be loaded. Try reloading the page.' },
- bg: { photo:'Снимка', title:'Родопи 3D', tag:'Прелети над община Родопи и подножието на Родопите и събери 31 места в дневника си.', hint:'Влачене = преместване · десен бутон / два пръста = завъртане · колелце = мащаб. Селата по реални данни © сътрудници на OpenStreetMap (ODbL), релеф Copernicus DEM чрез Open-Meteo; Пловдив е опростен.', diary:'Дневник на пътуванията', rank:'Ранг', reset:'Изчисти дневника', fly:'Лети дотук', close:'Затвори', time:'Час', season:'Сезон', weather:'Време', seasons:['Пролет','Лято','Есен','Зима'], wx:['Ясно','Облачно','Мъгла','Дъжд','Сняг'], found:'Открито', load:'Зареждане на терена…', dbtn:'Дневник', ranks:['Турист','Излетник','Изследовател','Познавач на Родопите','Пазител на Тримонциум','Легенда на Родопите'], fail:'3D библиотеката не се зареди. Опитай да презаредиш страницата.' },
- cs: { photo:'Foto', title:'Rodopi 3D', tag:'Leť nad obcí Rodopi a podhůřím Rodop a sbírej 31 míst do deníku.', hint:'Táhni = posun · pravé tlačítko / dva prsty = otáčení · kolečko = přiblížení. Vesnice podle skutečných dat © přispěvatelé OpenStreetMap (ODbL), terén Copernicus DEM přes Open-Meteo; Plovdiv zjednodušený.', diary:'Deník výletů', rank:'Hodnost', reset:'Vymazat deník', fly:'Přeletět sem', close:'Zavřít', time:'Čas', season:'Období', weather:'Počasí', seasons:['Jaro','Léto','Podzim','Zima'], wx:['Jasno','Oblačno','Mlha','Déšť','Sníh'], found:'Objeveno', load:'Načítám krajinu…', dbtn:'Deník', ranks:['Turista','Výletník','Průzkumník','Znalec Rodop','Strážce Trimontia','Legenda Rodop'], fail:'Knihovnu 3D se nepodařilo načíst. Zkus stránku obnovit.' },
- sk: { photo:'Foto', title:'Rodopi 3D', tag:'Leť nad obcou Rodopi a podhorím Rodopov a zbieraj 31 miest do denníka.', hint:'Ťahaj = posun · pravé tlačidlo / dva prsty = otáčanie · koliesko = priblíženie. Dediny podľa skutočných dát © prispievatelia OpenStreetMap (ODbL), terén Copernicus DEM cez Open-Meteo; Plovdiv zjednodušený.', diary:'Denník výletov', rank:'Hodnosť', reset:'Vymazať denník', fly:'Preletieť sem', close:'Zavrieť', time:'Čas', season:'Obdobie', weather:'Počasie', seasons:['Jar','Leto','Jeseň','Zima'], wx:['Jasno','Oblačno','Hmla','Dážď','Sneh'], found:'Objavené', load:'Načítavam krajinu…', dbtn:'Denník', ranks:['Turista','Výletník','Prieskumník','Znalec Rodopov','Strážca Trimontia','Legenda Rodopov'], fail:'Knižnicu 3D sa nepodarilo načítať. Skús stránku obnoviť.' },
- de: { photo:'Foto', title:'Rodopi 3D', tag:'Flieg über die Gemeinde Rodopi und die Ausläufer der Rhodopen und sammle 31 Orte in deinem Tagebuch.', hint:'Ziehen = verschieben · rechte Taste / zwei Finger = drehen · Mausrad = zoomen. Dörfer nach echten Daten © OpenStreetMap-Mitwirkende (ODbL), Gelände Copernicus DEM über Open-Meteo; Plowdiw vereinfacht.', diary:'Reisetagebuch', rank:'Rang', reset:'Tagebuch löschen', fly:'Hierher fliegen', close:'Schließen', time:'Zeit', season:'Jahreszeit', weather:'Wetter', seasons:['Frühling','Sommer','Herbst','Winter'], wx:['Klar','Bewölkt','Nebel','Regen','Schnee'], found:'Entdeckt', load:'Landschaft wird geladen…', dbtn:'Tagebuch', ranks:['Tourist','Ausflügler','Entdecker','Rhodopen-Kenner','Hüter von Trimontium','Legende der Rhodopen'], fail:'Die 3D-Bibliothek konnte nicht geladen werden. Lade die Seite neu.' }
+ en: { col:'Collapse diary', hide:'Hide diary', clean:'Hide panels for free flight', photo:'Photo', title:'Rodopi 3D', tag:'Fly over Rodopi municipality and the Rhodope foothills and collect 31 places in your diary.', hint:'Drag = pan · right button / two fingers = rotate · wheel = zoom. Villages from real data © OpenStreetMap contributors (ODbL), terrain Copernicus DEM via Open-Meteo; Plovdiv simplified.', diary:'Travel diary', rank:'Rank', reset:'Clear diary', fly:'Fly here', close:'Close', time:'Time', season:'Season', weather:'Weather', seasons:['Spring','Summer','Autumn','Winter'], wx:['Clear','Cloudy','Fog','Rain','Snow'], found:'Discovered', load:'Loading landscape…', dbtn:'Diary', ranks:['Tourist','Day-tripper','Explorer','Rhodope expert','Guardian of Trimontium','Rhodope legend'], fail:'The 3D library could not be loaded. Try reloading the page.' },
+ bg: { col:'Свий дневника', hide:'Скрий дневника', clean:'Скрий панелите за свободен полет', photo:'Снимка', title:'Родопи 3D', tag:'Прелети над община Родопи и подножието на Родопите и събери 31 места в дневника си.', hint:'Влачене = преместване · десен бутон / два пръста = завъртане · колелце = мащаб. Селата по реални данни © сътрудници на OpenStreetMap (ODbL), релеф Copernicus DEM чрез Open-Meteo; Пловдив е опростен.', diary:'Дневник на пътуванията', rank:'Ранг', reset:'Изчисти дневника', fly:'Лети дотук', close:'Затвори', time:'Час', season:'Сезон', weather:'Време', seasons:['Пролет','Лято','Есен','Зима'], wx:['Ясно','Облачно','Мъгла','Дъжд','Сняг'], found:'Открито', load:'Зареждане на терена…', dbtn:'Дневник', ranks:['Турист','Излетник','Изследовател','Познавач на Родопите','Пазител на Тримонциум','Легенда на Родопите'], fail:'3D библиотеката не се зареди. Опитай да презаредиш страницата.' },
+ cs: { col:'Sbalit deník', hide:'Skrýt deník', clean:'Skrýt panely pro volný let', photo:'Foto', title:'Rodopi 3D', tag:'Leť nad obcí Rodopi a podhůřím Rodop a sbírej 31 míst do deníku.', hint:'Táhni = posun · pravé tlačítko / dva prsty = otáčení · kolečko = přiblížení. Vesnice podle skutečných dat © přispěvatelé OpenStreetMap (ODbL), terén Copernicus DEM přes Open-Meteo; Plovdiv zjednodušený.', diary:'Deník výletů', rank:'Hodnost', reset:'Vymazat deník', fly:'Přeletět sem', close:'Zavřít', time:'Čas', season:'Období', weather:'Počasí', seasons:['Jaro','Léto','Podzim','Zima'], wx:['Jasno','Oblačno','Mlha','Déšť','Sníh'], found:'Objeveno', load:'Načítám krajinu…', dbtn:'Deník', ranks:['Turista','Výletník','Průzkumník','Znalec Rodop','Strážce Trimontia','Legenda Rodop'], fail:'Knihovnu 3D se nepodařilo načíst. Zkus stránku obnovit.' },
+ sk: { col:'Zbaliť denník', hide:'Skryť denník', clean:'Skryť panely pre voľný let', photo:'Foto', title:'Rodopi 3D', tag:'Leť nad obcou Rodopi a podhorím Rodopov a zbieraj 31 miest do denníka.', hint:'Ťahaj = posun · pravé tlačidlo / dva prsty = otáčanie · koliesko = priblíženie. Dediny podľa skutočných dát © prispievatelia OpenStreetMap (ODbL), terén Copernicus DEM cez Open-Meteo; Plovdiv zjednodušený.', diary:'Denník výletov', rank:'Hodnosť', reset:'Vymazať denník', fly:'Preletieť sem', close:'Zavrieť', time:'Čas', season:'Obdobie', weather:'Počasie', seasons:['Jar','Leto','Jeseň','Zima'], wx:['Jasno','Oblačno','Hmla','Dážď','Sneh'], found:'Objavené', load:'Načítavam krajinu…', dbtn:'Denník', ranks:['Turista','Výletník','Prieskumník','Znalec Rodopov','Strážca Trimontia','Legenda Rodopov'], fail:'Knižnicu 3D sa nepodarilo načítať. Skús stránku obnoviť.' },
+ de: { col:'Tagebuch einklappen', hide:'Tagebuch ausblenden', clean:'Panels für freien Flug ausblenden', photo:'Foto', title:'Rodopi 3D', tag:'Flieg über die Gemeinde Rodopi und die Ausläufer der Rhodopen und sammle 31 Orte in deinem Tagebuch.', hint:'Ziehen = verschieben · rechte Taste / zwei Finger = drehen · Mausrad = zoomen. Dörfer nach echten Daten © OpenStreetMap-Mitwirkende (ODbL), Gelände Copernicus DEM über Open-Meteo; Plowdiw vereinfacht.', diary:'Reisetagebuch', rank:'Rang', reset:'Tagebuch löschen', fly:'Hierher fliegen', close:'Schließen', time:'Zeit', season:'Jahreszeit', weather:'Wetter', seasons:['Frühling','Sommer','Herbst','Winter'], wx:['Klar','Bewölkt','Nebel','Regen','Schnee'], found:'Entdeckt', load:'Landschaft wird geladen…', dbtn:'Tagebuch', ranks:['Tourist','Ausflügler','Entdecker','Rhodopen-Kenner','Hüter von Trimontium','Legende der Rhodopen'], fail:'Die 3D-Bibliothek konnte nicht geladen werden. Lade die Seite neu.' }
 };
 /* id, x, z, names [en,bg,cs,sk,de], descriptions [en,bg,cs,sk,de] */
 const POI = [
@@ -182,6 +200,10 @@ const POI = [
 ].map(([id,x,z,names,descs]) => ({ id, x, z: z === null ? riverZ(x) : z, names, descs }));
 
 const NP = POI.length;
+const GROUPS = [
+ { ids: (i) => i <= 20, name: ['Plovdiv','Пловдив','Plovdiv','Plovdiv','Plowdiw'] },
+ { ids: (i) => i > 20, name: ['Rodopi municipality','Община Родопи','Obec Rodopi','Obec Rodopi','Gemeinde Rodopi'] }
+];
 const RANKS = [0, 2, 5, 10, 18, 31];
 const SEASONS = ['jaro','leto','podzim','zima'];
 const WEATHER = ['jasno','oblacno','mlha','dest','snih'];
@@ -798,6 +820,7 @@ function applyLang(){
  const t = TT(); document.documentElement.lang = st.lang; document.title = t.title;
  $('ttl').textContent = t.title; $('tag').textContent = t.tag; $('hint').textContent = t.hint;
  $('dttl').textContent = t.diary; $('diary').setAttribute('aria-label', t.diary); $('rlab').textContent = t.rank; $('reset').textContent = t.reset;
+ $('dcol').setAttribute('aria-label', t.col); $('dcol').title = t.col; $('dhide').setAttribute('aria-label', t.hide); $('dhide').title = t.hide; $('bclean').title = t.clean; $('bclean').setAttribute('aria-label', t.clean);
  $('cfly').textContent = t.fly; $('cclose').textContent = t.close; $('ltime').textContent = t.time; $('lseason').textContent = t.season; $('lweather').textContent = t.weather;
  seg($('season'), SEASONS, t.seasons, 'season', paint); seg($('weather'), WEATHER, t.wx, 'weather', paint);
  seg($('lang'), LANGS, LANGS.map(l => l.toUpperCase()), 'lang', applyLang);
@@ -813,14 +836,22 @@ const labels = POI.map(p => { const b = document.createElement('button'); b.clas
 applyLang();
 function renderDiary(){
  const n = POI.filter(p => st.visited[p.id]).length;
- $('list').innerHTML = POI.map(p => `<li><button data-id="${p.id}" class="${st.visited[p.id]?'on':''}"><span class="dot">${p.id}</span><span></span></button></li>`).join('');
- [...$('list').querySelectorAll('button')].forEach((b,i) => { b.lastChild.textContent = POI[i].name + (st.visited[POI[i].id] ? ' ✓' : ''); b.onclick = () => select(POI[i], true); });
+ st.groups = st.groups || {};
+ $('list').innerHTML = GROUPS.map((g, gi) => { const ps = POI.filter(p => g.ids(p.id)), k = ps.filter(p => st.visited[p.id]).length;
+  return `<details data-g="${gi}" ${st.groups[gi] === false ? '' : 'open'}><summary><span></span><span>${k} / ${ps.length}</span></summary><ul>${ps.map(p => `<li><button data-id="${p.id}" class="${st.visited[p.id]?'on':''}"><span class="dot">${p.id}</span><span></span></button></li>`).join('')}</ul></details>`; }).join('');
+ [...$('list').querySelectorAll('details')].forEach(d => { const gi = +d.dataset.g; d.querySelector('summary span').textContent = GROUPS[gi].name[LI()]; d.addEventListener('toggle', () => { st.groups[gi] = d.open; save(); }); });
+ [...$('list').querySelectorAll('button[data-id]')].forEach(b => { const p = POI.find(q => q.id === +b.dataset.id); b.lastChild.textContent = p.name + (st.visited[p.id] ? ' ✓' : ''); b.onclick = () => select(p, true); });
  POI.forEach(p => p.el.classList.toggle('on', !!st.visited[p.id]));
  $('cnt').textContent = `${n} / ${NP}`; $('dtoggle').textContent = `${TT().dbtn} ${n}/${NP}`;
  $('prog').style.width = (n/NP*100) + '%';
  $('rank').textContent = TT().ranks[RANKS.filter(r => n >= r).length - 1];
 }
-$('dtoggle').onclick = () => { const o = $('diary').classList.toggle('open'); $('dtoggle').setAttribute('aria-expanded', o); };
+$('dtoggle').onclick = () => { if (document.body.classList.contains('dh-off') && innerWidth > 700) { document.body.classList.remove('dh-off'); st.dHidden = false; save(); return; } const o = $('diary').classList.toggle('open'); $('dtoggle').setAttribute('aria-expanded', o); };
+$('dcol').onclick = () => { const c = $('diary').classList.toggle('col'); $('dcol').setAttribute('aria-expanded', !c); st.dCol = c; save(); };
+$('dhide').onclick = () => { document.body.classList.add('dh-off'); $('diary').classList.remove('open'); st.dHidden = true; save(); };
+if (st.dCol) { $('diary').classList.add('col'); $('dcol').setAttribute('aria-expanded', false); }
+if (st.dHidden) document.body.classList.add('dh-off');
+if (st.clean) { document.body.classList.add('clean'); $('bclean').setAttribute('aria-pressed', true); }
 $('reset').onclick = () => { st.visited = {}; save(); renderDiary(); };
 function select(p, fly){
  cur = p; $('card').style.display = 'block';
@@ -854,6 +885,7 @@ function rotBy(a){ const d = camera.position.clone().sub(controls.target); d.app
 function tiltBy(a){ const d = camera.position.clone().sub(controls.target), sph = new THREE.Spherical().setFromVector3(d); sph.phi = Math.min(controls.maxPolarAngle, Math.max(.15, sph.phi + a)); camera.position.copy(controls.target).add(new THREE.Vector3().setFromSpherical(sph)); }
 const held = {};
 $('nav').addEventListener('pointerdown', (e) => { const b = e.target.closest('button'); if (!b) return; e.preventDefault(); const a = b.dataset.a;
+ if (a === 'clean') { const on = document.body.classList.toggle('clean'); b.setAttribute('aria-pressed', on); st.clean = on; save(); return; }
  if (a === 'home') { flight = { t:0, ft: controls.target.clone(), fc: camera.position.clone(), tt: HOME.t.clone(), tc: HOME.c.clone(), p: null }; return; }
  held.btn = a; });
 addEventListener('pointerup', () => { held.btn = null; }); addEventListener('pointercancel', () => { held.btn = null; });
