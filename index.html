@@ -44,7 +44,18 @@ body,button,input{font-family:'Nunito',ui-rounded,'SF Pro Rounded','Sofia Sans',
 .lbl.on .dot{background:#2f8f5a}
 .lbl.vil{background:none;border:0;box-shadow:none;color:#fff;font-size:18px;font-weight:900;padding:0;text-shadow:-1.5px -1.5px 0 #1d2b25,1.5px -1.5px 0 #1d2b25,-1.5px 1.5px 0 #1d2b25,1.5px 1.5px 0 #1d2b25,0 3px 4px rgba(0,0,0,.35)}
 .lbl.vil::after,.lbl.vil::before{display:none}
-#tools{flex-wrap:wrap;margin-top:6px}#tools button{font-size:13px;padding:4px 8px}
+#brand{width:min(330px,calc(100% - 28px));max-width:none;padding:10px 14px}
+#brand .bh{display:flex;align-items:center;gap:2px}#brand .bh h1{flex:1;font-size:26px}
+#brand .brow{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}#brand .brow .lang{margin-top:0}#brand .lang button{padding:3px 7px;min-height:30px;font-size:12.5px}
+#srch{margin-top:8px}
+#tools{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:8px}
+#tools button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px 5px;border:0;border-radius:10px;background:rgba(0,0,0,.22);color:var(--ink);font-size:11.5px;font-weight:700;line-height:1.15;min-width:0}
+#tools button i{font-style:normal;font-size:19px;line-height:1.1}#tools button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tools button:hover{background:rgba(255,255,255,.14)}#tools button[aria-pressed=true]{background:#f4d35e;color:#1d2b25}
+#binfo{margin-top:8px;padding-top:6px;border-top:1px solid var(--line)}
+#brand.min #bbody{display:none}
+#brand #sq{background:#fff4c9;color:#1d2b25;border:2px solid #16291f;font-weight:700}#brand #sq::placeholder{color:#7a7458}
+@media (min-width:760px){#app #edu{left:358px;top:14px;transform:none;max-height:calc(100% - 130px)}}
 #edu{left:14px;top:50%;transform:translateY(-50%);width:min(340px,calc(100% - 28px));max-height:calc(100% - 200px);overflow:auto;padding:14px 16px;z-index:12}
 #edu h3{margin:0 0 6px;font-weight:900}#edu .eh{margin:4px 0;color:var(--mut);font-size:13px}#edu .eq{margin:8px 0;font-size:15px;line-height:1.45}
 #edu .estat{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}#edu .estat span{font-size:11px;color:var(--mut);display:flex;flex-direction:column}#edu .estat b{font-size:16px;color:var(--ink)}
@@ -192,13 +203,13 @@ body.clean #nav{display:grid!important}
  <div id="sights"></div>
  <div id="labels"></div>
  <div id="brand" class="pnl">
-  <h1 id="ttl">Rodopi 3D</h1>
-  <p id="tag"></p>
-  <div class="seg lang" id="lang" aria-label="Language"></div>
-  <div class="seg lang" id="mode" aria-label="Mode"></div>
-  <div class="seg lang tools" id="tools" aria-label="School tools"></div>
-  <small id="hint"></small>
+  <div class="bh"><h1 id="ttl">Rodopi 3D</h1><button id="hbtn" class="ib" aria-expanded="false" aria-controls="binfo" aria-label="Info">ⓘ</button><button id="bmin" class="ib" aria-expanded="true" aria-label="Collapse">▾</button></div>
+  <div id="bbody">
   <div id="srch"><input id="sq" type="search" autocomplete="off" aria-label="Search"><div id="sres" hidden></div></div>
+  <div class="brow"><div class="seg lang" id="lang" aria-label="Language"></div><div class="seg lang" id="mode" aria-label="Mode"></div></div>
+  <div id="tools" aria-label="Tools"></div>
+  <div id="binfo" hidden><p id="tag"></p><small id="hint"></small></div>
+  </div>
  </div>
  <button id="dtoggle" class="btn" aria-expanded="false">Diary</button>
  <section id="diary" class="pnl" aria-label="Travel diary">
@@ -2172,7 +2183,7 @@ function pickGround(cx, cy){
 let EDU = { tool: null }; const edu = $('edu');
 const eduOpen = (html) => { edu.innerHTML = html; edu.hidden = false; };
 let eduClose = () => { edu.hidden = true; EDU = { tool: null }; rulerClear(); lessonMarks([]); document.body.classList.remove('picking'); renderTools(); };
-function renderTools(){ const box = $('tools'); box.innerHTML = ''; [['ruler','📏'],['lesson','🎓'],['story','📜'],['dig','⛏'],['order','🕰']].forEach(([k, ic]) => { const b = document.createElement('button'); b.textContent = ic + ' ' + ET(k); b.setAttribute('aria-pressed', EDU.tool === k); b.onclick = () => { if (EDU.tool === k) eduClose(); else openTool(k); }; box.appendChild(b); }); }
+function renderTools(){ const box = $('tools'); box.innerHTML = ''; [['ruler','📏'],['lesson','🎓'],['story','📜'],['dig','⛏'],['order','🕰']].forEach(([k, ic]) => { const b = document.createElement('button'); b.innerHTML = '<i>' + ic + '</i><span>' + ET(k) + '</span>'; b.title = ET(k); b.setAttribute('aria-pressed', EDU.tool === k); b.onclick = () => { if (EDU.tool === k) eduClose(); else openTool(k); }; box.appendChild(b); }); }
 function openTool(k){ eduClose(); EDU.tool = k; renderTools(); ({ ruler: rulerOpen, lesson: lessonHome, story: storyOpen, dig: digOpen, order: orderOpen })[k](); }
 /* click detection on the map (short tap without dragging) */
 { let d0 = null; $('gl').addEventListener('pointerdown', e => { d0 = [e.clientX, e.clientY, performance.now()]; });
@@ -2265,6 +2276,8 @@ function orderRender(){
  edu.querySelectorAll('.evs button').forEach(b => b.onclick = () => { O.picked.push(O.ev.find(e => e[0] === +b.dataset.y)); if (O.picked.length === O.ev.length && O.picked.every((e, i, a) => !i || a[i-1][0] < e[0])) { st.qok = (st.qok || 0) + 1; save(); renderQuests(); } orderRender(); });
  if ($('oundo')) $('oundo').onclick = () => { O.picked.pop(); orderRender(); }; if ($('oagain')) $('oagain').onclick = orderOpen; $('ex').onclick = eduClose;
 }
+$('hbtn').onclick = () => { const o = $('binfo').hidden; $('binfo').hidden = !o; $('hbtn').setAttribute('aria-expanded', o); };
+$('bmin').onclick = () => { const m = $('brand').classList.toggle('min'); $('bmin').textContent = m ? '▸' : '▾'; $('bmin').setAttribute('aria-expanded', !m); };
 renderTools();
 window._eduLang = () => { renderTools(); if (EDU.tool === 'ruler') rulerRender(); };
 
@@ -2311,7 +2324,7 @@ window._tourStep = (dt) => { if (!TOURS) return; if (flight) return; TOURS.t += 
 $('gl').addEventListener('pointerdown', () => { if (TOURS) eduClose(); });
 { const ec = eduClose; eduClose = function(){ walkExit(); TOURS = null; ec(); }; }
 { const ot = openTool; openTool = function(k){ if (k === 'walk' || k === 'tour') { eduClose(); EDU.tool = k; renderTools(); (k === 'walk' ? walkOpen : tourOpen)(); } else ot(k); }; }
-{ const rt = renderTools; renderTools = function(){ rt(); const box = $('tools'); [['walk', '🚶'], ['tour', '🎬']].forEach(([k, ic]) => { const b = document.createElement('button'); b.textContent = ic + ' ' + ET(k); b.setAttribute('aria-pressed', EDU.tool === k); b.onclick = () => { if (EDU.tool === k) eduClose(); else openTool(k); }; box.appendChild(b); }); }; }
+{ const rt = renderTools; renderTools = function(){ rt(); const box = $('tools'); [['walk', '🚶'], ['tour', '🎬']].forEach(([k, ic]) => { const b = document.createElement('button'); b.innerHTML = '<i>' + ic + '</i><span>' + ET(k) + '</span>'; b.title = ET(k); b.setAttribute('aria-pressed', EDU.tool === k); b.onclick = () => { if (EDU.tool === k) eduClose(); else openTool(k); }; box.appendChild(b); }); }; }
 renderTools();
 window.WALKON = () => WALK.on;
 /* ---------- loop ---------- */
