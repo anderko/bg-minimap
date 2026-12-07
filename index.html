@@ -237,6 +237,7 @@ body.clean #nav{display:grid!important}
   <button data-a="rl" aria-label="Rotate left">⟲</button><button data-a="rr" aria-label="Rotate right">⟳</button>
   <button data-a="up" aria-label="Tilt">⤒</button><button data-a="home" aria-label="Reset view">⌂</button>
   <button data-a="clean" id="bclean" aria-pressed="false" aria-label="Hide panels" style="grid-column:span 2;width:auto;font-size:14px">◱</button>
+  <button id="shr" aria-label="Share this view" style="grid-column:span 2;width:auto;font-size:16px">🔗</button>
  </div>
  <div id="ctl" class="pnl">
   <div class="grp"><label for="time" id="ltime">Time</label><input id="time" type="range" min="0" max="24" step="0.25" value="15"><span id="tlab">15:00</span></div>
@@ -2619,7 +2620,7 @@ function frameBody(){
  if (!flight && !(window.WALKON && window.WALKON())) { navStep(dt); groundStep(dt); }
  if (window._tourStep) window._tourStep(dt);
  qualityStep(dt);
- if (!flight && pampD(controls.target.x, controls.target.z) > 120 && !inResBox(controls.target.x, controls.target.z)) { controls.target.x = Math.max(-1890, Math.min(870, controls.target.x)); controls.target.z = Math.max(-470, Math.min(2650, controls.target.z)); }
+ if (!flight && (BGC || window._noBG) && pampD(controls.target.x, controls.target.z) > 120 && !inResBox(controls.target.x, controls.target.z)) { controls.target.x = Math.max(-1890, Math.min(870, controls.target.x)); controls.target.z = Math.max(-470, Math.min(2650, controls.target.z)); }
  controls.update();
  if (window._fogB) { const fk = Math.max(1, camera.position.distanceTo(controls.target)/1500); scene.fog.near = window._fogB[0]*fk; scene.fog.far = window._fogB[1]*fk; }
  if (window._walkStep) window._walkStep(dt);
@@ -2816,6 +2817,21 @@ function frameBody(){
   const ci = Math.floor(tg.x/TS), cj = Math.floor(tg.z/TS); let best = null, bd = 1e9; for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) { const i = ci + a, j = cj + c, key = 'live' + i + '_' + j; if (LIVE.has(key) || EMPTY.has(key)) continue; const d = Math.hypot((i + .5)*TS - tg.x, (j + .5)*TS - tg.z); if (d < bd && (a === 0 && c === 0 || d < 250)) { const b = [i*TS, i*TS + TS, j*TS, j*TS + TS]; if (blocked(b) || patchH(D, (i + .5)*TS, (j + .5)*TS) <= -15.95) { EMPTY.add(key); continue; } bd = d; best = [i, j, !(a === 0 && c === 0)]; } }
   if (best) loadTile(best[0], best[1], best[2]); };
 }
+/* ---------- shareable view: the address carries position, zoom, direction, season, time and weather ---------- */
+{ const SL = { copied: ['Link to this view copied','Връзката към този изглед е копирана','Odkaz na tento pohled zkopírován','Odkaz na tento pohľad skopírovaný','Link zu dieser Ansicht kopiert'], share: ['Share this view','Сподели този изглед','Sdílet tento pohled','Zdieľať tento pohľad','Diese Ansicht teilen'] };
+ const BASE = /github\.io$/.test(location.hostname) ? location.origin + location.pathname : 'https://anderko.github.io/bg-minimap/';
+ const viewHash = () => { const t = controls.target, c = camera.position, dx = c.x - t.x, dy = c.y - t.y, dz = c.z - t.z, d = Math.hypot(dx, dy, dz) || 1; return '#' + [(42.142 - t.z/11132).toFixed(5), (24.749 + t.x/8257).toFixed(5), Math.round(d*10), Math.round(Math.atan2(dx, dz)*180/Math.PI), Math.round(Math.acos(Math.max(-1, Math.min(1, dy/d)))*180/Math.PI), st.season, st.time, st.weather].join(','); };
+ const applyHash = () => { const p = decodeURIComponent(location.hash.slice(1)).split(','); if (p.length < 5) return false; const lat = +p[0], lon = +p[1], d = Math.max(12, Math.min(34000, +p[2]/10)), az = +p[3]*Math.PI/180, po = Math.max(.05, Math.min(1.42, +p[4]*Math.PI/180)); if (![lat, lon, d, az, po].every(isFinite) || lat < 41 || lat > 44.5 || lon < 22 || lon > 29) return false;
+  const x = (lon - 24.749)*8257, z = (42.142 - lat)*11132, y = H(x, z); controls.target.set(x, y, z); camera.position.set(x + d*Math.sin(po)*Math.sin(az), y + d*Math.cos(po), z + d*Math.sin(po)*Math.cos(az)); controls.update(); flight = null; if (!BGC) window._hv = 1;
+  if (SEASONS.includes(p[5])) st.season = p[5]; if (isFinite(+p[6]) && p[6] !== undefined && p[6] !== '') st.time = Math.max(0, Math.min(24, +p[6])); if (WEATHER.includes(p[7])) st.weather = p[7];
+  try { $('time').value = st.time; applyLang(); paint(); light(); } catch (e) {} return true; };
+ try { if (location.hash.length > 8) applyHash(); } catch (e) {}
+ addEventListener('hashchange', () => { try { if (location.hash !== last) applyHash(); } catch (e) {} });
+ let last = '', tk = 0; const step0 = window._liveStep; window._liveStep = (dt) => { if (step0) step0(dt); tk += dt; if (tk < 1.2 || flight) return; tk = 0; const h = viewHash(); if (h !== last) { last = h; try { history.replaceState(null, '', h); } catch (e) {} } };
+ const sh = $('shr'); sh.title = SL.share[LI()]; sh.onclick = async () => { const url = BASE + viewHash(), t = $('toast'), done = (m) => { t.textContent = m; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 3500); };
+  try { if (navigator.share && /Mobi|Android|iPhone|iPad/.test(navigator.userAgent)) { await navigator.share({ title: document.title, url }); return; } } catch (e) {}
+  try { await navigator.clipboard.writeText(url); done(SL.copied[LI()]); } catch (e) { const i = document.createElement('input'); i.value = url; i.style.cssText = 'position:fixed;left:10px;right:10px;bottom:10px;z-index:99999;padding:10px;font-size:14px'; document.body.appendChild(i); i.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e2) {} if (ok) { i.remove(); done(SL.copied[LI()]); } else { done(url); setTimeout(() => i.remove(), 15000); } } };
+}
 $('load').remove();
 frame();
 function addCountry(j){
@@ -2826,7 +2842,7 @@ function addCountry(j){
  if (window._lastPaint) r.paint(...window._lastPaint);
  const far = (x, z) => x < -1899 || x > 879 || z < -479 || z > 2659;
  POI.forEach(p => { if (far(p.x, p.z)) p.y = poiY(p); }); SG.forEach(q => { if (far(q.x, q.z)) q.y = sgY(q); });
- horizon.visible = false; SIDX = null;
+ horizon.visible = false; SIDX = null; if (window._hv) { const dy = H(controls.target.x, controls.target.z) - controls.target.y; controls.target.y += dy; camera.position.y += dy; window._hv = 0; }
  fetch('bg-villages.json').then(q => q.ok ? q.json() : null).then(V => { try { if (V) addVillages(V, r); } catch (e) { showErr(e); } }).catch(() => {});
 }
 /* every town, village and hamlet of the country: house clusters in map chunks and labels created only near the camera */
