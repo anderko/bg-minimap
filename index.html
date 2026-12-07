@@ -50,6 +50,7 @@ body,button,input{font-family:'Nunito',ui-rounded,'SF Pro Rounded','Sofia Sans',
 #fx{position:absolute;inset:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 55%,rgba(40,30,10,.28) 100%)}
 #fx::after{content:"";position:absolute;inset:0;opacity:.07;mix-blend-mode:overlay;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
 #gl{filter:saturate(1.06) contrast(1.03)}
+#sights .sg span{background:#fff;color:#1d2b25;border:2px solid #1d2b25;border-radius:9px;font-weight:800;font-size:12.5px;padding:1px 8px;box-shadow:0 2px 0 rgba(29,43,37,.3)}
 </style>
 </head>
 <body>
@@ -1254,7 +1255,15 @@ if (st.clean) { document.body.classList.add('clean'); $('bclean').setAttribute('
 $('reset').onclick = () => { st.visited = {}; save(); renderDiary(); };
 /* points of interest layer */
 var SG = SIGHTS.filter(q => q[0] > -1900 && q[0] < 880 && q[1] > -480 && q[1] < 2660).map(([x, z, c, name, nameEn, ele, civ, idx]) => (c === 'an' ? { x, z, c, sp: civ, i: idx, get name(){ return ANIM[civ].names[LI()]; }, nameEn: '', ele: 0, y: 0, el: null } : { x, z, c, name, nameEn, ele, civ, y: 0, el: null }));
-SG.forEach(q => { q.y = H(q.x, q.z) + (q.c === 'wf' ? 7 : q.c === 'mo' ? 3.4 : q.c === 'an' ? (q.sp === 'stork' ? 3.2 : 1.8) : 2.5); const b = document.createElement('button'); b.className = 'sg'; b.innerHTML = icon(q.c) + '<span></span>'; b.lastChild.textContent = q.name || ''; if (!q.name) b.lastChild.remove(); b.onclick = (e) => { e.stopPropagation(); selectSight(q, false); }; $('sights').appendChild(b); q.el = b; });
+SG.forEach(q => { q.y = H(q.x, q.z) + (q.c === 'wf' ? 7 : q.c === 'mo' ? 3.4 : q.c === 'an' ? (q.sp === 'stork' ? 3.2 : 1.8) : 2.5); const b = document.createElement('button'); b.className = 'sg'; b.innerHTML = icon(q.c) + '<span></span>'; b.onclick = (e) => { e.stopPropagation(); selectSight(q, false); }; $('sights').appendChild(b); q.el = b; });
+const TRL = { а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ж:'zh',з:'z',и:'i',й:'y',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'h',ц:'ts',ч:'ch',ш:'sh',щ:'sht',ъ:'a',ь:'y',ю:'yu',я:'ya' };
+const translit = (s) => s.replace(/[а-яА-Я]/g, (ch) => { const lo = ch.toLowerCase(), t = TRL[lo] ?? ch; return ch === lo ? t : t.charAt(0).toUpperCase() + t.slice(1); });
+const bgName = (n, ne) => st.lang === 'bg' ? n : (ne || translit(n));
+const SING = { ch: ['Church','Църква','Kostel','Kostol','Kirche'], th: ['Town hall','Кметство','Obecní úřad','Obecný úrad','Rathaus'], cc: ['Community centre','Читалище','Kulturní dům','Kultúrny dom','Kulturhaus'], mu: ['Museum','Музей','Muzeum','Múzeum','Museum'], mo: ['Monument','Паметник','Pomník','Pamätník','Denkmal'], ru: ['Ruin','Руина','Zřícenina','Zrúcanina','Ruine'], wf: ['Waterfall','Водопад','Vodopád','Vodopád','Wasserfall'], vp: ['Viewpoint','Гледка','Vyhlídka','Vyhliadka','Aussichtspunkt'], cv: ['Cave','Пещера','Jeskyně','Jaskyňa','Höhle'], hu: ['Mountain hut','Хижа','Chata','Chata','Hütte'], pk: ['Peak','Връх','Vrchol','Vrchol','Gipfel'], sp: ['Spring','Извор','Pramen','Prameň','Quelle'], at: ['Sight','Забележителност','Zajímavost','Zaujímavosť','Sehenswürdigkeit'], sc: ['School','Училище','Škola','Škola','Schule'], un: ['University','Университет','Univerzita','Univerzita','Universität'], kg: ['Kindergarten','Детска градина','Mateřská škola','Materská škola','Kindergarten'] };
+const VILIDS = [21,22,23,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,54];
+SG.forEach(q => { if (q.c === 'an') return; let best = null, bd = 160; for (const p of POI) { if (!VILIDS.includes(p.id) && p.id !== 0) continue; const d = Math.hypot(p.x - q.x, p.z - q.z); if (d < bd) { bd = d; best = p; } } q.vil = best; });
+function sgLabel(q){ if (q.c === 'an') return q.name; if (q.name) return bgName(q.name, q.nameEn); const s = (SING[q.c] || SING.at)[LI()]; return q.vil ? s + ' · ' + q.vil.name : s; }
+function relabelSG(){ SG.forEach(q => { let sp = q.el.children[1]; if (!sp) { sp = document.createElement('span'); q.el.appendChild(sp); } sp.textContent = sgLabel(q); }); }
 { const ED = SG.filter(q => q.c === 'sc' || q.c === 'un' || q.c === 'kg');
  const pinG = merge([[new THREE.CylinderGeometry(.06, .06, 3.2, 5).translate(0, 1.6, 0), '#f4f1e6'], [new THREE.BoxGeometry(.05, .8, 1.2).translate(0, 2.8, .62), '#ffffff'], [new THREE.SphereGeometry(.16, 6, 4).translate(0, 3.3, 0), '#f4d35e']]);
  const pinM = new THREE.InstancedMesh(pinG, new THREE.MeshLambertMaterial({ vertexColors: true }), Math.max(1, ED.length));
@@ -1274,7 +1283,7 @@ $('dykn').onclick = () => { FI = (FI + 1) % FQ.length; $('dykx').textContent = F
 function selectSight(q, fly){
  cur = { sight: q }; $('card').style.display = 'block';
  $('cimg').hidden = true; $('ccred').hidden = true;
- $('cname').textContent = q.name || CATS[q.c][LI()];
+ $('cname').textContent = sgLabel(q);
  $('cbg').textContent = CATS[q.c][LI()] + (q.ele ? ` · ${q.ele} m` : '');
  $('cdesc').textContent = q.nameEn && q.nameEn !== q.name ? q.nameEn : '';
  showFact(q.c === 'an' ? ANIM[q.sp].fact : CFACTS[q.c], q.x, q.z);
@@ -1289,7 +1298,7 @@ function sightsStep(){
   const on = st.layers[q.c] && !(q.c === 'an' && st.mode === 'students'); let vis = false;
   if (on) { const dx = q.x - cp.x, dz = q.z - cp.z, dy = q.y - cp.y, d2 = dx*dx + dy*dy + dz*dz;
    if (d2 < 420*420) { v.set(q.x, q.y, q.z).project(camera); vis = v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05;
-    if (vis) { const d = Math.sqrt(d2); const ef = st.era && q.c !== 'an' && sightEra(q) !== st.era; q.el.style.transform = `translate(${(v.x*.5+.5)*W - 11}px, ${(-v.y*.5+.5)*Hh - 11}px)`; q.el.style.zIndex = String(900 - Math.round(d/2)); const lab = q.el.children[1]; if (lab) lab.style.display = d < 170 ? '' : 'none'; q.el.style.opacity = ef ? .2 : d > 300 ? .75 : 1; } } }
+    if (vis) { const d = Math.sqrt(d2); const ef = st.era && q.c !== 'an' && sightEra(q) !== st.era; q.el.style.transform = `translate(${(v.x*.5+.5)*W - 11}px, ${(-v.y*.5+.5)*Hh - 11}px)`; q.el.style.zIndex = String(900 - Math.round(d/2)); const lab = q.el.children[1]; if (lab) lab.style.display = d < (q.name ? 340 : 240) ? '' : 'none'; q.el.style.opacity = ef ? .2 : d > 300 ? .75 : 1; } } }
   if (q.vis !== vis) { q.el.style.display = vis ? 'flex' : 'none'; q.vis = vis; }
  }
 }
@@ -1475,7 +1484,7 @@ function runSearch(){
  box.hidden = false;
 }
 function goHit(i){ const e = sHits[i]; if (!e) return; $('sres').hidden = true; $('sq').value = ''; $('sq').blur(); e.go(); }
-window._srchLang = () => { $('sq').placeholder = QL.search[LI()]; if (window._prelabel) window._prelabel(); if (window._crelabel) window._crelabel(); }; window._srchLang();
+window._srchLang = () => { $('sq').placeholder = QL.search[LI()]; if (window._prelabel) window._prelabel(); if (window._crelabel) window._crelabel(); relabelSG(); }; window._srchLang();
 $('sq').addEventListener('input', runSearch);
 $('sq').addEventListener('keydown', (ev) => { ev.stopPropagation(); const box = $('sres'); if (ev.key === 'Enter') goHit(sSel); else if (ev.key === 'Escape') { box.hidden = true; $('sq').blur(); } else if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') { ev.preventDefault(); sSel = (sSel + (ev.key === 'ArrowDown' ? 1 : -1) + sHits.length) % Math.max(1, sHits.length); [...box.children].forEach((b, k) => b.classList.toggle('on', k === sSel)); } });
 $('sq').addEventListener('blur', () => setTimeout(() => { $('sres').hidden = true; }, 200));
@@ -1557,9 +1566,6 @@ function qualityStep(dt){
   if (fps < 28) { quality--; if (quality === 1) { renderer.shadowMap.enabled = false; scene.traverse(o => { if (o.material) o.material.needsUpdate = true; }); } else { PR = 1; renderer.setPixelRatio(1); resize(); } } else if (fps > 45) settled = true; }
 }
 /* ---------- Pamporovo ski resort: real OSM pistes, lifts, buildings; skiers and chairlift riders ---------- */
-const TRL = { а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ж:'zh',з:'z',и:'i',й:'y',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'h',ц:'ts',ч:'ch',ш:'sh',щ:'sht',ъ:'a',ь:'y',ю:'yu',я:'ya' };
-const translit = (s) => s.replace(/[а-яА-Я]/g, (ch) => { const lo = ch.toLowerCase(), t = TRL[lo] ?? ch; return ch === lo ? t : t.charAt(0).toUpperCase() + t.slice(1); });
-const bgName = (n, ne) => st.lang === 'bg' ? n : (ne || translit(n));
 const PSTEP = { on: false };
 if (PAMP) {
  const D = PAMP.dem, PW = (D.nx - 1)*D.dx, PD = (D.nz - 1)*D.dx;
