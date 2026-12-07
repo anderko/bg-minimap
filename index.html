@@ -44,6 +44,7 @@ body,button,input{font-family:'Nunito',ui-rounded,'SF Pro Rounded','Sofia Sans',
 .lbl.on .dot{background:#2f8f5a}
 .lbl.vil{background:none;border:0;box-shadow:none;color:#fff;font-size:18px;font-weight:900;padding:0;text-shadow:-1.5px -1.5px 0 #1d2b25,1.5px -1.5px 0 #1d2b25,-1.5px 1.5px 0 #1d2b25,1.5px 1.5px 0 #1d2b25,0 3px 4px rgba(0,0,0,.35)}
 .lbl.vil::after,.lbl.vil::before{display:none}
+.vtx{position:absolute;left:0;top:0;display:none;pointer-events:none;white-space:nowrap;color:#fff;font-weight:900;font-size:15px;text-shadow:-1.5px -1.5px 0 #1d2b25,1.5px -1.5px 0 #1d2b25,-1.5px 1.5px 0 #1d2b25,1.5px 1.5px 0 #1d2b25,0 3px 4px rgba(0,0,0,.35)}.vtx.big{font-size:20px}
 .lbl.vil .dot{width:16px;height:16px;font-size:10px;text-shadow:none;border:1.5px solid #fff}
 .sg span,.plbl{background:#fff;color:#1d2b25;border:2px solid #1d2b25;border-radius:9px;font-weight:800;box-shadow:0 2px 0 rgba(29,43,37,.3)}
 .ic{border:2px solid #1d2b25}
@@ -222,7 +223,8 @@ body.clean #nav{display:grid!important}
 (async () => {
 const $ = (id) => document.getElementById(id);
 let OSM = null;
-let DEM = null, PHOTOS = {}, SIGHTS = [], PAMP = null, CHIR = null;
+let DEM = null, PHOTOS = {}, SIGHTS = [], PAMP = null, CHIR = null, PROV = null;
+const EXTRA_TOWNS = [];
 await Promise.all([
  fetch('poi.json').then(r => r.ok ? r.json() : []).then(j => { SIGHTS = (j || []).concat(SIGHTS); }).catch(() => {}),
  fetch('schools.json').then(r => r.ok ? r.json() : []).then(j => { SIGHTS = SIGHTS.concat((j || []).map(([x, z, a, n, ne]) => [x, z, a === 'kindergarten' ? 'kg' : a === 'school' ? 'sc' : 'un', n, ne, 0, ''])); }).catch(() => {}),
@@ -230,7 +232,9 @@ await Promise.all([
  fetch('osm-rodopi.json').then(r => r.ok ? r.json() : null).then(j => { OSM = j; }).catch(() => {}),
  fetch('dem.json').then(r => r.ok ? r.json() : null).then(j => { DEM = j; }).catch(() => {}),
  fetch('pamporovo.json').then(r => r.ok ? r.json() : null).then(j => { PAMP = j; }).catch(() => {}),
- fetch('chirpan.json').then(r => r.ok ? r.json() : null).then(j => { CHIR = j; }).catch(() => {})
+ fetch('chirpan.json').then(r => r.ok ? r.json() : null).then(j => { CHIR = j; }).catch(() => {}),
+ fetch('province-sz.json').then(r => r.ok ? r.json() : null).then(j => { PROV = j; }).catch(() => {}),
+ fetch('sztowns.json').then(r => r.ok ? r.json() : []).then(j => { (j || []).forEach(t => EXTRA_TOWNS.push(t)); }).catch(() => {})
 ]);
 if (!window.THREE || !THREE.MapControls) { $('load').textContent = 'The 3D library could not be loaded. Try reloading the page.'; throw new Error('three missing'); }
 
@@ -305,7 +309,19 @@ const POI = [
  [57,-574,5623,['Snezhanka peak & TV tower','Връх Снежанка и телевизионната кула','Vrchol Sněžanka a televizní věž','Vrchol Snežanka a televízna veža','Gipfel Sneschanka & Fernsehturm'],['The top of Pamporovo at 1,926 m. Most chairlifts end here, next to the TV tower with its viewing platform.','Най-високата точка на Пампорово – 1926 м. Повечето седалкови лифтове стигат дотук, до телевизионната кула с площадка за наблюдение.','Nejvyšší bod Pamporova, 1 926 m. Většina sedačkových lanovek končí tady u televizní věže s vyhlídkou.','Najvyšší bod Pamporova, 1 926 m. Väčšina sedačkových lanoviek končí tu pri televíznej veži s vyhliadkou.','Der höchste Punkt von Pamporovo, 1.926 m. Die meisten Sessellifte enden hier am Fernsehturm mit Aussichtsplattform.']],
  [58,4762,-645,['Chirpan','Чирпан','Čirpan','Čirpan','Tschirpan'],['A town in Stara Zagora province on the Upper Thracian Plain, birthplace of the poet Peyo Yavorov. Streets and buildings from OpenStreetMap.','Град в област Стара Загора, в Горнотракийската низина, родното място на поета Пейо Яворов. Улиците и сградите са по OpenStreetMap.','Město v oblasti Stara Zagora v Hornothrácké nížině, rodiště básníka Pejo Javorova. Ulice a budovy podle OpenStreetMap.','Mesto v oblasti Stara Zagora v Hornotráckej nížine, rodisko básnika Pejo Javorova. Ulice a budovy podľa OpenStreetMap.','Stadt in der Provinz Stara Sagora in der Oberthrakischen Tiefebene, Geburtsort des Dichters Pejo Jaworow. Straßen und Gebäude nach OpenStreetMap.']],
  [59,4770,-668,['Peyo Yavorov House Museum','Къща музей „Пейо Яворов“','Dům-muzeum Pejo Javorova','Dom-múzeum Pejo Javorova','Pejo-Jaworow-Hausmuseum'],['The house museum of Peyo Yavorov, one of Bulgaria\'s best-known poets, who was born in Chirpan.','Къща музей на Пейо Яворов – един от най-известните български поети, роден в Чирпан.','Dům-muzeum Pejo Javorova, jednoho z nejznámějších bulharských básníků, rodáka z Čirpanu.','Dom-múzeum Pejo Javorova, jedného z najznámejších bulharských básnikov, rodáka z Čirpanu.','Hausmuseum von Pejo Jaworow, einem der bekanntesten Dichter Bulgariens, der in Tschirpan geboren wurde.']],
- [60,4790,-614,['Church of St Archangel Michael','Църква „Свети Архангел Михаил“','Kostel sv. archanděla Michaela','Kostol sv. archanjela Michala','Kirche des Erzengels Michael'],['One of the Orthodox churches of Chirpan.','Един от православните храмове в Чирпан.','Jeden z pravoslavných kostelů v Čirpanu.','Jeden z pravoslávnych kostolov v Čirpane.','Eine der orthodoxen Kirchen von Tschirpan.']]
+ [60,4790,-614,['Church of St Archangel Michael','Църква „Свети Архангел Михаил“','Kostel sv. archanděla Michaela','Kostol sv. archanjela Michala','Kirche des Erzengels Michael'],['One of the Orthodox churches of Chirpan.','Един от православните храмове в Чирпан.','Jeden z pravoslavných kostelů v Čirpanu.','Jeden z pravoslávnych kostolov v Čirpane.','Eine der orthodoxen Kirchen von Tschirpan.']],
+ [61,7239,-3148,['Stara Zagora','Стара Загора','Stara Zagora','Stara Zagora','Stara Sagora'],['Capital of the province, one of the oldest cities in Europe, rebuilt with straight streets after it burned in 1877.','Областният център, един от най-старите градове в Европа, построен наново с прави улици след опожаряването през 1877 г.','Krajské město, jedno z nejstarších v Evropě, po požáru v roce 1877 postavené znovu s rovnými ulicemi.','Krajské mesto, jedno z najstarších v Európe, po požiari v roku 1877 postavené nanovo s rovnými ulicami.','Provinzhauptstadt, eine der ältesten Städte Europas, nach dem Brand von 1877 mit geraden Straßen neu aufgebaut.']],
+ [62,7239,-3174,['Augusta Traiana forum','Античен форум „Августа Траяна“','Antické fórum Augusta Traiana','Antické fórum Augusta Traiana','Antikes Forum Augusta Traiana'],['The Roman forum of Augusta Traiana – the Roman name of Stara Zagora, after Emperor Trajan – in the middle of the modern city.','Римският форум на Августа Траяна – римското име на Стара Загора, по император Траян – в центъра на днешния град.','Římské fórum Augusty Traiany – římského jména Staré Zagory podle císaře Traiana – uprostřed dnešního města.','Rímske fórum Augusty Traiany – rímskeho mena Starej Zagory podľa cisára Traiana – uprostred dnešného mesta.','Das römische Forum von Augusta Traiana – der römische Name Stara Sagoras nach Kaiser Trajan – mitten in der heutigen Stadt.']],
+ [63,7115,-3145,['Neolithic Dwellings Museum','Музей „Неолитни жилища“','Muzeum neolitických obydlí','Múzeum neolitických obydlí','Museum der Jungsteinzeit-Häuser'],['Two houses from the 6th millennium BC, preserved where they stood – among the best-preserved Neolithic homes in Europe.','Две къщи от VI хилядолетие пр.н.е., запазени на мястото си – сред най-добре запазените неолитни жилища в Европа.','Dva domy z 6. tisíciletí př. n. l. zachované na původním místě – patří k nejzachovalejším neolitickým obydlím v Evropě.','Dva domy zo 6. tisícročia pred n. l. zachované na pôvodnom mieste – patria k najzachovalejším neolitickým obydliam v Európe.','Zwei Häuser aus dem 6. Jahrtausend v. Chr. an ihrem Originalplatz – unter den am besten erhaltenen jungsteinzeitlichen Häusern Europas.']],
+ [64,5320,-5311,['Kazanlak','Казанлък','Kazanlak','Kazanlak','Kasanlak'],['The town of the Rose Valley, between the Balkan Mountains and Sredna Gora, famous for Bulgarian rose oil.','Градът в Розовата долина, между Стара планина и Средна гора, прочут с българското розово масло.','Město v Růžovém údolí mezi Starou planinou a Srednou Gorou, proslulé bulharským růžovým olejem.','Mesto v Ružovom údolí medzi Starou planinou a Srednou Gorou, preslávené bulharským ružovým olejom.','Die Stadt im Rosental zwischen Balkan und Sredna Gora, berühmt für bulgarisches Rosenöl.']],
+ [65,5368,-5385,['Thracian Tomb of Kazanlak','Казанлъшка тракийска гробница','Thrácká hrobka v Kazanlaku','Trácka hrobka v Kazanlaku','Thrakergrab von Kasanlak'],['A Thracian tomb from the 4th century BC with famous frescoes, on the UNESCO World Heritage list since 1979.','Тракийска гробница от IV в. пр.н.е. с прочути стенописи, в списъка на ЮНЕСКО от 1979 г.','Thrácká hrobka ze 4. století př. n. l. se slavnými freskami, na seznamu UNESCO od roku 1979.','Trácka hrobka zo 4. storočia pred n. l. so slávnymi freskami, na zozname UNESCO od roku 1979.','Thrakisches Grab aus dem 4. Jh. v. Chr. mit berühmten Fresken, seit 1979 UNESCO-Welterbe.']],
+ [66,5279,-5357,['Rose Museum','Музей на розата','Muzeum růže','Múzeum ruže','Rosenmuseum'],['A museum about rose growing and rose oil distilling, next to a rose garden.','Музей за розопроизводството и дестилирането на розово масло, до розариум.','Muzeum pěstování růží a destilace růžového oleje, vedle rozária.','Múzeum pestovania ruží a destilácie ružového oleja, vedľa rozária.','Ein Museum über Rosenanbau und Rosenöl-Destillation, neben einem Rosengarten.']],
+ [67,4790,-6390,['Shipka Memorial Church','Храм-паметник „Рождество Христово“','Pamětní chrám v Šipce','Pamätný chrám v Šipke','Gedächtniskirche Schipka'],['A church with golden domes built in memory of the soldiers who fell at Shipka Pass in the war of 1877–78.','Храм със златни куполи, издигнат в памет на загиналите на Шипченския проход във войната от 1877–78 г.','Chrám se zlatými kopulemi postavený na památku vojáků padlých v průsmyku Šipka ve válce 1877–78.','Chrám so zlatými kupolami postavený na pamiatku vojakov padlých v priesmyku Šipka vo vojne 1877–78.','Kirche mit goldenen Kuppeln zum Gedenken an die am Schipkapass im Krieg 1877–78 Gefallenen.']],
+ [68,4825,-6213,['Tomb of Seuthes III','Гробницата на Севт III (Голяма Косматка)','Hrobka Seutha III.','Hrobka Seutha III.','Grab von Seuthes III.'],['The Golyama Kosmatka mound, where archaeologists found the tomb of the Thracian king Seuthes III in 2004.','Могилата Голяма Косматка, където през 2004 г. археолози откриват гробницата на тракийския цар Севт III.','Mohyla Goljama Kosmatka, kde archeologové v roce 2004 objevili hrobku thráckého krále Seutha III.','Mohyla Goľama Kosmatka, kde archeológovia v roku 2004 objavili hrobku tráckeho kráľa Seutha III.','Der Hügel Goljama Kosmatka, in dem Archäologen 2004 das Grab des Thrakerkönigs Seuthes III. fanden.']],
+ [69,4639,-5319,['Koprinka reservoir','Язовир Копринка','Přehrada Koprinka','Priehrada Koprinka','Stausee Koprinka'],['A reservoir west of Kazanlak; the ancient Thracian city of Seuthopolis lies under its water.','Язовир западно от Казанлък; под водите му лежи древният тракийски град Севтополис.','Přehrada západně od Kazanlaku; pod její hladinou leží starověké thrácké město Seuthopolis.','Priehrada západne od Kazanlaku; pod jej hladinou leží staroveké trácke mesto Seuthopolis.','Stausee westlich von Kasanlak; unter seinem Wasser liegt die antike Thrakerstadt Seuthopolis.']],
+ [70,3773,-5033,['Pavel Banya','Павел баня','Pavel Baňa','Pavel Baňa','Pawel Banja'],['A spa town in the Rose Valley known for its warm mineral springs.','Балнеоложки град в Розовата долина, известен с топлите си минерални извори.','Lázeňské město v Růžovém údolí známé teplými minerálními prameny.','Kúpeľné mesto v Ružovom údolí známe teplými minerálnymi prameňmi.','Kurstadt im Rosental, bekannt für ihre warmen Mineralquellen.']],
+ [71,9783,-1637,['Radnevo','Раднево','Radnevo','Radnevo','Radnewo'],['A town in the coal-mining area of Maritsa Iztok, birthplace of the poet Geo Milev.','Град в миньорския район „Марица Изток“, родното място на поета Гео Милев.','Město v uhelné oblasti Marica-východ, rodiště básníka Gea Mileva.','Mesto v uhoľnej oblasti Marica-východ, rodisko básnika Gea Mileva.','Stadt im Kohlerevier Mariza-Ost, Geburtsort des Dichters Geo Milew.']],
+ [72,9234,33,['Galabovo','Гълъбово','Galabovo','Galabovo','Galabowo'],['The town next to the Maritsa Iztok energy complex, the largest in South-Eastern Europe.','Градът до енергийния комплекс „Марица Изток“ – най-големия в Югоизточна Европа.','Město u energetického komplexu Marica-východ, největšího v jihovýchodní Evropě.','Mesto pri energetickom komplexe Marica-východ, najväčšom v juhovýchodnej Európe.','Die Stadt am Energiekomplex Mariza-Ost, dem größten in Südosteuropa.']]
 ].map(([id,x,z,names,descs]) => ({ id, x, z: z === null ? riverZ(x) : z, names, descs }));
 
 const NP = POI.length;
@@ -401,7 +417,7 @@ const QUESTS = [
  ['era','vp',['all','students'],[['Time traveller','Visit places from 3 different eras'],['Пътешественик във времето','Посети места от 3 различни епохи'],['Cestovatel časem','Navštiv místa ze 3 různých období'],['Cestovateľ v čase','Navštív miesta z 3 rôznych období'],['Zeitreisender','Besuche Orte aus 3 Epochen']],3]
 ];
 
-const PCAT = { 58:'th', 59:'mu', 60:'ch', 56:'at', 57:'pk', 45:'wf', 46:'wf', 47:'ru', 48:'ru', 49:'ru', 50:'ru', 51:'vp', 52:'cv', 53:'hu' };
+const PCAT = { 61:'th', 62:'ru', 63:'mu', 64:'th', 65:'ru', 66:'mu', 67:'ch', 68:'ru', 69:'wf', 70:'th', 71:'th', 72:'th', 58:'th', 59:'mu', 60:'ch', 56:'at', 57:'pk', 45:'wf', 46:'wf', 47:'ru', 48:'ru', 49:'ru', 50:'ru', 51:'vp', 52:'cv', 53:'hu' };
 
 const CATS = { an: LT.animals, un: ["Universities & colleges", "Университети и колежи", "Univerzity a vysoké školy", "Univerzity a vysoké školy", "Universitäten & Hochschulen"], sc: ["Schools", "Училища", "Školy", "Školy", "Schulen"], kg: ["Kindergartens", "Детски градини", "Mateřské školy", "Materské školy", "Kindergärten"],
  "ch": ["Churches", "Църкви", "Kostely", "Kostoly", "Kirchen"], "th": ["Town halls", "Кметства", "Obecní úřady", "Obecné úrady", "Rathäuser"], "cc": ["Community centres", "Читалища", "Kulturní domy", "Kultúrne domy", "Kulturhäuser"], "mu": ["Museums", "Музеи", "Muzea", "Múzeá", "Museen"], "mo": ["Monuments", "Паметници", "Pomníky", "Pamätníky", "Denkmäler"], "ru": ["Ruins & fortresses", "Руини и крепости", "Zříceniny a pevnosti", "Zrúcaniny a pevnosti", "Ruinen & Festungen"], "wf": ["Waterfalls", "Водопади", "Vodopády", "Vodopády", "Wasserfälle"], "vp": ["Viewpoints", "Гледки", "Vyhlídky", "Vyhliadky", "Aussichtspunkte"], "cv": ["Caves", "Пещери", "Jeskyně", "Jaskyne", "Höhlen"], "hu": ["Huts", "Хижи", "Chaty", "Chaty", "Hütten"], "pk": ["Peaks", "Върхове", "Vrcholy", "Vrcholy", "Gipfel"], "sp": ["Springs", "Извори", "Prameny", "Pramene", "Quellen"], "at": ["Attractions", "Забележителности", "Zajímavosti", "Zaujímavosti", "Sehenswürdigkeiten"]};
@@ -413,7 +429,7 @@ const GROUPS = [
  { ids: (i) => (i > 20 && i <= 44) || i === 54 || i === 55, name: ['Rodopi municipality','Община Родопи','Obec Rodopi','Obec Rodopi','Gemeinde Rodopi'] },
  { ids: (i) => i > 44 && i < 54, name: ['Nature & history','Природа и история','Příroda a historie','Príroda a história','Natur & Geschichte'] },
  { ids: (i) => i === 56 || i === 57, name: ['Pamporovo','Пампорово','Pamporovo','Pamporovo','Pamporovo'] },
- { ids: (i) => i >= 58 && i <= 60, name: ['Stara Zagora province','Област Стара Загора','Oblast Stara Zagora','Oblasť Stara Zagora','Provinz Stara Sagora'] }
+ { ids: (i) => i >= 58 && i <= 72, name: ['Stara Zagora province','Област Стара Загора','Oblast Stara Zagora','Oblasť Stara Zagora','Provinz Stara Sagora'] }
 ];
 const RANKS = [0, 3, 8, 18, 32, 55];
 const SEASONS = ['jaro','leto','podzim','zima'];
@@ -450,9 +466,9 @@ function patchH(D, x, z){
  return (((e(i,j)*(1-u) + e(i+1,j)*u)*(1-w) + (e(i,j+1)*(1-u) + e(i+1,j+1)*u)*w) - 160) / 10 * VEX;
 }
 const pampH = (x, z) => patchH(PAMP.dem, x, z), chirH = (x, z) => patchH(CHIR.dem, x, z);
-const PATCHES = [PAMP, CHIR].filter(Boolean).map(j => j.dem);
+const PATCHES = [PAMP, CHIR, ...EXTRA_TOWNS, PROV].filter(Boolean).map(j => j.dem);
 const patchClamp = (D, x, z) => [Math.min(D.x0 + (D.nx-1)*D.dx, Math.max(D.x0, x)), Math.min(D.z0 + (D.nz-1)*D.dx, Math.max(D.z0, z))];
-const patchD = (x, z) => { let best = { d: 1e9, D: null }; for (const D of PATCHES) { const [cx, cz] = patchClamp(D, x, z), d = Math.hypot(x - cx, z - cz); if (d < best.d) best = { d, D }; } return best; };
+const patchD = (x, z) => { let best = { d: 1e9, D: null }; for (const D of PATCHES) { const [cx, cz] = patchClamp(D, x, z), d = Math.hypot(x - cx, z - cz); if (d === 0) return { d, D }; if (d < best.d) best = { d, D }; } return best; };
 const pampD = (x, z) => patchD(x, z).d;
 const MTN = (x, z, h) => DEM ? sm(40*VEX, 62*VEX, h) * sm(380, 560, z) : sm(MT0-30, MT0+80, z);
 function H(x,z){
@@ -1168,6 +1184,7 @@ function paint(){
  const tcol = (t) => { const tc = C(t[6] && st.season !== 'podzim' ? (t[5] ? '#2f5530' : '#4a6b36') : t[5] ? '#355e35' : P.tree[t[4]]); if (snow) tc.lerp(snowC, .55); return tc; };
  if (window._pp) window._pp(P, snow);
  if (window._cp) window._cp(P, snow);
+ if (window._provPaint) window._provPaint(P, snow);
  TD.forEach((t,i) => tMesh.setColorAt(i, tcol(t))); TC.forEach((t,i) => cMesh.setColorAt(i, tcol(t)));
  const roofC = (i) => { const rc = C(['#b5532f','#5d6680','#d9773f','#8a3f2e','#6f7891','#c0623a','#4f5870','#a4472b'][i%8]); if (snow) rc.lerp(snowC, .9); return rc; };
  GAB.forEach((q,i) => gMesh.setColorAt(i, roofC(i))); HIP.forEach((q,i) => hMesh.setColorAt(i, roofC(i+1)));
@@ -1398,6 +1415,21 @@ const AREA = {
    ['The Trakia motorway, linking Sofia with Burgas on the Black Sea, runs just south of Chirpan.','Магистрала „Тракия“, която свързва София с Бургас, минава точно на юг от Чирпан.','Dálnice Trakija, spojující Sofii s Burgasem u Černého moře, vede těsně jižně od Čirpanu.','Diaľnica Trakija, spájajúca Sofiu s Burgasom pri Čiernom mori, vedie tesne južne od Čirpanu.','Die Autobahn Trakija von Sofia nach Burgas am Schwarzen Meer verläuft knapp südlich von Tschirpan.'],
    ['The Tekirska river flows through the middle of the town.','Текирска река тече през средата на града.','Tekirska reka protéká středem města.','Tekirska reka preteká stredom mesta.','Die Tekirska reka fließt mitten durch die Stadt.']
   ] },
+ sz: { n: ['Stara Zagora province','Област Стара Загора','Oblast Stara Zagora','Oblasť Stara Zagora','Provinz Stara Sagora'],
+  q: [
+   [['What was Stara Zagora called in Roman times?','Как се е казвала Стара Загора по римско време?','Jak se Stará Zagora jmenovala v římských dobách?','Ako sa Stara Zagora volala v rímskych časoch?','Wie hieß Stara Sagora zur Römerzeit?'], [['Augusta Traiana','Августа Траяна','Augusta Traiana','Augusta Traiana','Augusta Traiana'], ['Philippopolis','Филипопол','Filippopolis','Filippopolis','Philippopolis'], ['Serdica','Сердика','Serdica','Serdica','Serdica']]],
+   [['Which flower is Kazanlak famous for?','С кое цвете е прочут Казанлък?','Kterou květinou je proslulý Kazanlak?','Ktorou kvetinou je preslávený Kazanlak?','Für welche Blume ist Kasanlak berühmt?'], [['The rose','Розата','Růží','Ružou','Die Rose'], ['The tulip','Лалето','Tulipánem','Tulipánom','Die Tulpe'], ['The sunflower','Слънчогледът','Slunečnicí','Slnečnicou','Die Sonnenblume']]],
+   [['Which UNESCO site is in Kazanlak?','Кой обект на ЮНЕСКО е в Казанлък?','Která památka UNESCO je v Kazanlaku?','Ktorá pamiatka UNESCO je v Kazanlaku?','Welche UNESCO-Stätte liegt in Kasanlak?'], [['The Thracian Tomb','Тракийската гробница','Thrácká hrobka','Trácka hrobka','Das Thrakergrab'], ['Rila Monastery','Рилският манастир','Rilský klášter','Rilský kláštor','Das Rila-Kloster'], ['Boyana Church','Боянската църква','Bojanský kostel','Bojanský kostol','Die Kirche von Bojana']]],
+   [['Which Thracian city lies under the Koprinka reservoir?','Кой тракийски град лежи под язовир Копринка?','Které thrácké město leží pod přehradou Koprinka?','Ktoré trácke mesto leží pod priehradou Koprinka?','Welche Thrakerstadt liegt unter dem Stausee Koprinka?'], [['Seuthopolis','Севтополис','Seuthopolis','Seuthopolis','Seuthopolis'], ['Pulpudeva','Пулпудева','Pulpudeva','Pulpudeva','Pulpudeva'], ['Odessos','Одесос','Odessos','Odessos','Odessos']]],
+   [['Which poet was born in Radnevo?','Кой поет е роден в Раднево?','Který básník se narodil v Radnevu?','Ktorý básnik sa narodil v Radneve?','Welcher Dichter wurde in Radnewo geboren?'], [['Geo Milev','Гео Милев','Geo Milev','Geo Milev','Geo Milew'], ['Peyo Yavorov','Пейо Яворов','Pejo Javorov','Pejo Javorov','Pejo Jaworow'], ['Hristo Botev','Христо Ботев','Christo Botev','Christo Botev','Christo Botew']]],
+   [['Between which mountains lies the Rose Valley?','Между кои планини е Розовата долина?','Mezi kterými horami leží Růžové údolí?','Medzi ktorými pohoriami leží Ružové údolie?','Zwischen welchen Gebirgen liegt das Rosental?'], [['Balkan Mts and Sredna Gora','Стара планина и Средна гора','Stará planina a Sredna Gora','Stará planina a Sredna Gora','Balkan und Sredna Gora'], ['Rila and Pirin','Рила и Пирин','Rila a Pirin','Rila a Pirin','Rila und Pirin'], ['Rhodopes and Strandzha','Родопи и Странджа','Rodopy a Strandža','Rodopy a Strandža','Rhodopen und Strandscha']]]
+  ],
+  f: [
+   ['Stara Zagora was burned in 1877 during the Russo-Turkish War and rebuilt with a regular grid of straight streets.','Стара Загора е опожарена през 1877 г. по време на Руско-турската война и е построена наново с правилна мрежа от прави улици.','Stará Zagora vyhořela v roce 1877 během rusko-turecké války a byla postavena znovu s pravidelnou sítí rovných ulic.','Stara Zagora vyhorela v roku 1877 počas rusko-tureckej vojny a bola postavená nanovo s pravidelnou sieťou rovných ulíc.','Stara Sagora brannte 1877 im Russisch-Türkischen Krieg nieder und wurde mit einem regelmäßigen Raster gerader Straßen neu gebaut.'],
+   ['The Rose Festival in Kazanlak is held every year at the beginning of June, when the roses are picked.','Празникът на розата в Казанлък се провежда всяка година в началото на юни, когато се берат розите.','Slavnosti růží v Kazanlaku se konají každý rok začátkem června, kdy se sbírají růže.','Slávnosti ruží v Kazanlaku sa konajú každý rok začiatkom júna, keď sa zbierajú ruže.','Das Rosenfest in Kasanlak findet jedes Jahr Anfang Juni statt, wenn die Rosen gepflückt werden.'],
+   ['Several tonnes of rose petals are needed to make a single kilogram of rose oil.','За един килограм розово масло са нужни няколко тона розов цвят.','Na jediný kilogram růžového oleje je potřeba několik tun růžových okvětních lístků.','Na jediný kilogram ružového oleja treba niekoľko ton ružových lupienkov.','Für ein einziges Kilogramm Rosenöl braucht man mehrere Tonnen Rosenblüten.'],
+   ['The area around Kazanlak is called the Valley of the Thracian Kings because of its many Thracian tombs.','Районът около Казанлък се нарича Долината на тракийските царе заради многото тракийски гробници.','Okolí Kazanlaku se kvůli mnoha thráckým hrobkám nazývá Údolí thráckých králů.','Okolie Kazanlaku sa pre množstvo tráckych hrobiek nazýva Údolie tráckych kráľov.','Die Gegend um Kasanlak heißt wegen ihrer vielen Thrakergräber Tal der Thrakerkönige.']
+  ] },
  pam: { n: ['Pamporovo','Пампорово','Pamporovo','Pamporovo','Pamporovo'],
   q: [
    [['Which colour marks the most difficult pistes?','С какъв цвят се отбелязват най-трудните писти?','Jakou barvou se značí nejtěžší sjezdovky?','Akou farbou sa značia najťažšie zjazdovky?','Welche Farbe kennzeichnet die schwierigsten Pisten?'], [['Black','Черен','Černou','Čiernou','Schwarz'], ['Blue','Син','Modrou','Modrou','Blau'], ['Green','Зелен','Zelenou','Zelenou','Grün']]],
@@ -1413,7 +1445,7 @@ const AREA = {
    ['Skiers ride on two skis, snowboarders stand sideways on one board.','Скиорите карат на две ски, а сноубордистите стоят странично на една дъска.','Lyžaři jezdí na dvou lyžích, snowboardisté stojí bokem na jednom prkně.','Lyžiari jazdia na dvoch lyžiach, snowboardisti stoja bokom na jednej doske.','Skifahrer fahren auf zwei Skiern, Snowboarder stehen seitlich auf einem Brett.']
   ] }
 };
-const areaAt = (x, z) => { if (x > 3000) return 'chir'; if (z > 4000) return 'pam'; if (Math.hypot(x, z*1.15) < 330) return 'plov'; let best = null, bd = 1e9; for (const p of POI) { const d = Math.hypot(p.x - x, p.z - z); if (d < bd) { bd = d; best = p; } } return best && best.id >= 45 && best.id <= 53 ? 'nat' : z > 1500 ? 'nat' : 'rod'; };
+const areaAt = (x, z) => { if (x > 3000) return Math.hypot(x - 4762, z + 645) < 450 ? 'chir' : 'sz'; if (z > 4000) return 'pam'; if (Math.hypot(x, z*1.15) < 330) return 'plov'; let best = null, bd = 1e9; for (const p of POI) { const d = Math.hypot(p.x - x, p.z - z); if (d < bd) { bd = d; best = p; } } return best && best.id >= 45 && best.id <= 53 ? 'nat' : z > 1500 ? 'nat' : 'rod'; };
 const curArea = () => areaAt(controls.target.x, controls.target.z);
 
 const QL = { near: ['Which place is closest to you right now?','Кое място е най-близо до теб в момента?','Které místo je ti teď nejblíž?','Ktoré miesto je ti teraz najbližšie?','Welcher Ort ist dir gerade am nächsten?'],
@@ -1470,6 +1502,7 @@ function searchIndex(){
  SG.forEach(q => { if (q.c === 'an' || !q.name) return; out.push({ keys: [q.name, q.nameEn].map(norm).join('|'), label: () => bgName(q.name, q.nameEn), sub: () => CATS[q.c][LI()], c: q.c, go: () => { selectSight(q, true); } }); });
  if (PAMP) { const sub = () => AREA.pam.n[LI()], fly = (x, z, n) => () => { flyTo({ x, z, y: H(x, z) + 2, sight: true }); const t = $('toast'); t.textContent = n(); t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2200); };
   PAMP.named.forEach(n => { const c = n[2] === 'peak' ? 'pk' : n[2] === 'alpine_hut' ? 'hu' : n[2] === 'viewpoint' ? 'vp' : 'at', lab = () => bgName(n[3], n[4]); out.push({ keys: [n[3], n[4]].map(norm).join('|'), label: lab, sub, c, go: fly(n[0], n[1], lab) }); });
+  if (PROVSTEP.places) { const psub = () => AREA.sz.n[LI()]; PROVSTEP.places.forEach(q => { if (!q[3]) return; const lab = () => bgName(q[3], q[4]); out.push({ keys: [q[3], q[4]].map(norm).join('|'), label: lab, sub: psub, c: q[2] === 'city' || q[2] === 'town' ? 'th' : 'at', go: fly(q[0], q[1], lab) }); }); }
   if (CHIR) { const csub = () => GROUPS[4].name[LI()]; const seenC = new Set(); CHIR.named.forEach(n => { if (seenC.has(n[3])) return; seenC.add(n[3]); const lab = () => bgName(n[3], n[4]); out.push({ keys: [n[3], n[4]].map(norm).join('|'), label: lab, sub: csub, c: n[2] === 'place_of_worship' ? 'ch' : n[2] === 'museum' ? 'mu' : n[2] === 'monument' ? 'mo' : n[2] === 'community_centre' ? 'cc' : 'at', go: fly(n[0], n[1], lab) }); }); }
   const seenN = new Set(); [...PAMP.pistes, ...PAMP.lifts].forEach(e => { if (!e.n || seenN.has(e.n)) return; seenN.add(e.n); const q = e.p[Math.floor(e.p.length/2)], lab = () => bgName(e.n, e.ne); out.push({ keys: [e.n, e.ne].map(norm).join('|'), label: lab, sub, c: e.t ? 'at' : 'vp', go: fly(q[0], q[1], lab) }); }); }
  return out;
@@ -1484,7 +1517,7 @@ function runSearch(){
  box.hidden = false;
 }
 function goHit(i){ const e = sHits[i]; if (!e) return; $('sres').hidden = true; $('sq').value = ''; $('sq').blur(); e.go(); }
-window._srchLang = () => { $('sq').placeholder = QL.search[LI()]; if (window._prelabel) window._prelabel(); if (window._crelabel) window._crelabel(); relabelSG(); }; window._srchLang();
+window._srchLang = () => { $('sq').placeholder = QL.search[LI()]; if (window._prelabel) window._prelabel(); if (window._crelabel) window._crelabel(); relabelSG(); if (window._provRelabel) window._provRelabel(); }; window._srchLang();
 $('sq').addEventListener('input', runSearch);
 $('sq').addEventListener('keydown', (ev) => { ev.stopPropagation(); const box = $('sres'); if (ev.key === 'Enter') goHit(sSel); else if (ev.key === 'Escape') { box.hidden = true; $('sq').blur(); } else if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') { ev.preventDefault(); sSel = (sSel + (ev.key === 'ArrowDown' ? 1 : -1) + sHits.length) % Math.max(1, sHits.length); [...box.children].forEach((b, k) => b.classList.toggle('on', k === sSel)); } });
 $('sq').addEventListener('blur', () => setTimeout(() => { $('sres').hidden = true; }, 200));
@@ -1515,7 +1548,7 @@ $('cclose').onclick = () => { $('card').style.display = 'none'; };
 let flight = null;
 function flyTo(p){
  const to = new THREE.Vector3(p.x, p.y - 2, p.z);
- const dir = camera.position.clone().sub(controls.target).setLength(p.sight ? 45 : p.id === 58 ? 160 : p.id === 56 ? 150 : p.id === 57 ? 80 : p.id >= 21 ? 55 : p.id === 14 || p.id === 15 ? 120 : 70);
+ const dir = camera.position.clone().sub(controls.target).setLength(p.sight ? 45 : p.id === 61 ? 260 : p.id === 64 ? 200 : p.id === 69 ? 260 : p.id === 58 ? 160 : p.id === 56 ? 150 : p.id === 57 ? 80 : p.id >= 21 ? 55 : p.id === 14 || p.id === 15 ? 120 : 70);
  dir.y = Math.max(dir.y, 30);
  flight = { t:0, ft: controls.target.clone(), fc: camera.position.clone(), tt: to, tc: to.clone().add(dir), p: p.sight ? null : p, dur: 1.6 + controls.target.distanceTo(to)/1600 };
 }
@@ -1755,15 +1788,19 @@ if (PAMP) {
 }
 
 /* ---------- Chirpan (Stara Zagora province): real OSM town, terrain, traffic and people ---------- */
-const CSTEP = {};
-if (CHIR) {
- const D = CHIR.dem, PW = (D.nx - 1)*D.dx, PD = (D.nz - 1)*D.dx, cg = new THREE.Group(); scene.add(cg);
+const TOWNS = [];
+function buildTown(T){
+ const chirH = (x, z) => patchH(T.dem, x, z);
+ { const tp = T.named.find(n => n[2] === 'town' || n[2] === 'city'); const D0 = T.dem; T.cx = tp ? tp[0] : D0.x0 + (D0.nx-1)*D0.dx/2; T.cz = tp ? tp[1] : D0.z0 + (D0.nz-1)*D0.dx/2;
+  const ds = T.bld.map(b => Math.hypot(b.p[0][0] - T.cx, b.p[0][1] - T.cz)).sort((a, b) => a - b); T.r = Math.max(120, ds[Math.floor(ds.length*.8)] || 175); }
+ const TCX = T.cx, TCZ = T.cz, TR_ = T.r;
+ const D = T.dem, PW = (D.nx - 1)*D.dx, PD = (D.nz - 1)*D.dx, cg = new THREE.Group(); scene.add(cg);
  const ctg = new THREE.PlaneGeometry(PW, PD, D.nx - 1, D.nz - 1); ctg.rotateX(-Math.PI/2); ctg.translate(D.x0 + PW/2, 0, D.z0 + PD/2);
  const ctp = ctg.attributes.position; for (let i = 0; i < ctp.count; i++) ctp.setY(i, chirH(ctp.getX(i), ctp.getZ(i)));
  ctg.computeVertexNormals(); ctg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(ctp.count*3), 3));
  const cTer = new THREE.Mesh(ctg, lowpoly(5)); cTer.receiveShadow = true; cg.add(cTer);
  /* land use per terrain vertex (polygon test with bounding boxes) */
- const LU = CHIR.lu.map(([k, p]) => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; p.forEach(([x, z]) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }); return { k, p, b: [x0, x1, z0, z1] }; });
+ const LU = T.lu.map(([k, p]) => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; p.forEach(([x, z]) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }); return { k, p, b: [x0, x1, z0, z1] }; });
  const luAt = (x, z) => { for (const l of LU) if (x > l.b[0] && x < l.b[1] && z > l.b[2] && z < l.b[3] && pip(x, z, l.p)) return l.k; return ''; };
  const CLU = new Array(ctp.count); for (let i = 0; i < ctp.count; i++) CLU[i] = luAt(ctp.getX(i), ctp.getZ(i));
  const G = 2.5, GX = Math.ceil(PW/G) + 1, GZ = Math.ceil(PD/G) + 1, gBuilt = new Uint8Array(GX*GZ), gRoad = new Uint8Array(GX*GZ);
@@ -1772,21 +1809,21 @@ if (CHIR) {
  function stamp(arr, p, r){ for (let k = 1; k < p.length; k++) { const a = p[k-1], b = p[k];
   for (let j = Math.max(0, Math.floor((Math.min(a[1],b[1]) - r - D.z0)/G)); j <= Math.min(GZ-1, Math.ceil((Math.max(a[1],b[1]) + r - D.z0)/G)); j++) for (let i = Math.max(0, Math.floor((Math.min(a[0],b[0]) - r - D.x0)/G)); i <= Math.min(GX-1, Math.ceil((Math.max(a[0],b[0]) + r - D.x0)/G)); i++) if (segD2(D.x0 + i*G, D.z0 + j*G, a, b) < r) arr[j*GX + i] = 1; } }
  const RWD = { motorway: 1.1, motorway_link: .5, trunk: .9, primary: .8, secondary: .65, secondary_link: .45, tertiary: .55, unclassified: .42, residential: .4, living_street: .35, service: .26, pedestrian: .45, footway: .14, path: .12, track: .22, steps: .14, cycleway: .14 };
- CHIR.roads.forEach(r => stamp(gRoad, r.p, (RWD[r.t] || .3) + .3));
+ T.roads.forEach(r => stamp(gRoad, r.p, (RWD[r.t] || .3) + .3));
  function ribbon(p, w, lift, cols){ const pts = []; for (let k = 1; k < p.length; k++) { const a = p[k-1], b = p[k], n = Math.max(1, Math.ceil(Math.hypot(b[0]-a[0], b[1]-a[1])/2)); for (let s = 0; s < n; s++) pts.push([a[0] + (b[0]-a[0])*s/n, a[1] + (b[1]-a[1])*s/n]); } pts.push(p[p.length-1]);
   const L = pts.map((q, k) => { const a = pts[Math.max(0, k-1)], b = pts[Math.min(pts.length-1, k+1)], dx = b[0]-a[0], dz = b[1]-a[1], l = Math.hypot(dx, dz) || 1; return [[q[0] - dz/l*w, q[1] + dx/l*w], [q[0] + dz/l*w, q[1] - dx/l*w]]; }), P = [], Cc = [];
   for (let k = 1; k < L.length; k++) { const [a0, a1] = L[k-1], [b0, b1] = L[k]; for (const q of [a0, a1, b1, a0, b1, b0]) { P.push(q[0], chirH(q[0], q[1]) + lift, q[1]); Cc.push(...cols); } } return [P, Cc]; }
  function ribbonMesh(list, mat){ const P = [], Cc = []; list.forEach(([pp, cc]) => { for (const v of pp) P.push(v); for (const v of cc) Cc.push(v); }); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3)); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.receiveShadow = true; cg.add(m); return m; }
  const ribMat = (f) => new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: f || -2, polygonOffsetUnits: f || -2 });
  const rc = (t) => C(t === 'motorway' || t === 'motorway_link' ? '#646a86' : t === 'track' || t === 'path' ? '#d9c9a4' : t === 'footway' || t === 'pedestrian' || t === 'steps' || t === 'cycleway' ? '#eadfc6' : '#7a8099');
- const roadsM = ribbonMesh(CHIR.roads.map(r => { const c = rc(r.t); return ribbon(r.p, RWD[r.t] || .3, .05, [c.r, c.g, c.b]); }), ribMat(-2));
+ const roadsM = ribbonMesh(T.roads.map(r => { const c = rc(r.t); return ribbon(r.p, RWD[r.t] || .3, .05, [c.r, c.g, c.b]); }), ribMat(-2));
  ROADMATS.push(roadsM.material);
- const waterM = ribbonMesh(CHIR.wl.map(w => ribbon(w.p, w.t === 'river' ? 1 : .45, .03, [.31, .53, .69])), ribMat(-3));
- const railM = ribbonMesh(CHIR.rail.map(p => ribbon(p, .28, .07, [.36, .3, .26])), ribMat(-3));
+ const waterM = ribbonMesh(T.wl.map(w => ribbon(w.p, w.t === 'river' ? 1 : .45, .03, [.31, .53, .69])), ribMat(-3));
+ const railM = ribbonMesh(T.rail.map(p => ribbon(p, .28, .07, [.36, .3, .26])), ribMat(-3));
  /* buildings: houses with red tiled hip roofs, blocks of flats with flat roofs and lit windows at night */
  const WP = [], WC = [], RP = [], RC = [], FL = [];
  const wallC = ['#efe6d6', '#e8dcc4', '#f2ead9', '#e0cfb1', '#d9c7a8', '#ece2cf'], roofC = ['#b5532f', '#5d6680', '#d9773f', '#6f7891'];
- CHIR.bld.forEach((b, n) => {
+ T.bld.forEach((b, n) => {
   let p = b.p.slice(); if (p.length > 2 && p[0][0] === p[p.length-1][0] && p[0][1] === p[p.length-1][1]) p.pop(); if (p.length < 3) return;
   let A = 0, cx = 0, cz = 0, x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, gmin = 1e9;
   p.forEach((q, k) => { const r = p[(k+1) % p.length]; A += q[0]*r[1] - r[0]*q[1]; cx += q[0]; cz += q[1]; x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); z0 = Math.min(z0, q[1]); z1 = Math.max(z1, q[1]); gmin = Math.min(gmin, chirH(q[0], q[1])); });
@@ -1812,20 +1849,27 @@ if (CHIR) {
  const TRS = []; let sd = 11; const rr = () => (sd = (sd*16807) % 2147483647) / 2147483647;
  for (let z = D.z0 + 2; z < D.z0 + PD - 2; z += 3.2) for (let x = D.x0 + 2; x < D.x0 + PW - 2; x += 3.2) {
   const px = x + (rr() - .5)*2.6, pz = z + (rr() - .5)*2.6, k = gi(px, pz); if (k < 0 || gBuilt[k] || gRoad[k]) continue;
-  const lu = luAt(px, pz), town = Math.hypot(px - 4765, (pz + 645)*1.1) < 175;
+  const lu = luAt(px, pz), town = Math.hypot(px - TCX, (pz - TCZ)*1.1) < TR_;
   const pr = lu === 'p' ? .75 : lu === 'w' ? .9 : lu === 'cm' ? .5 : lu === 'f' || lu === 'v' || lu === 's' || lu === 'i' ? 0 : town ? .3 : .05;
   if (rr() < pr) TRS.push([px, chirH(px, pz), pz, .55 + rr()*.5, rr()]); }
  const treeG = merge([[new THREE.CylinderGeometry(.06, .09, .7, 5).translate(0, .35, 0), '#6b4a2e'], [new THREE.SphereGeometry(.55, 7, 5).scale(1, 1.1, 1).translate(0, 1.1, 0), '#ffffff']]);
  const ctM = new THREE.InstancedMesh(treeG, new THREE.MeshLambertMaterial({ vertexColors: true }), Math.max(1, TRS.length)); ctM.castShadow = true;
  TRS.forEach((t, i) => { M.position.set(t[0], t[1] - .05, t[2]); M.rotation.set(0, t[4]*6, 0); M.scale.set(t[3], t[3], t[3]); M.updateMatrix(); ctM.setMatrixAt(i, M.matrix); ctM.setColorAt(i, C('#5e8f3e')); }); cg.add(ctM);
+ /* towns with few mapped buildings: fill residential areas with simple houses */
+ if (T.bld.length < 1500) { const HSx = [];
+  LU.filter(l => l.k === 'r').forEach(l => { for (let x = l.b[0]; x <= l.b[1]; x += 3.4) for (let z = l.b[2]; z <= l.b[3]; z += 3.4) { if (rr() < .4) continue; const px = x + (rr() - .5)*1.2, pz = z + (rr() - .5)*1.2, k = gi(px, pz); if (k < 0 || gBuilt[k] || gRoad[k] || !pip(px, pz, l.p)) continue; HSx.push([px, chirH(px, pz), pz, rr()*.4, .8 + rr()*.4, Math.floor(rr()*8)]); } });
+  if (HSx.length) { const hg_ = merge([[new THREE.BoxGeometry(1.2, .75, .95).translate(0, .37, 0), '#ffffff'], [new THREE.BoxGeometry(1.22, .12, .04).translate(0, .45, .48), '#3a3f4a']]), rg_ = new THREE.ConeGeometry(.92, .62, 4).rotateY(Math.PI/4).scale(1, 1, .8).translate(0, 1.06, 0);
+   const hm = new THREE.InstancedMesh(hg_, new THREE.MeshLambertMaterial({ vertexColors: true }), HSx.length), rm = new THREE.InstancedMesh(rg_, new THREE.MeshLambertMaterial(), HSx.length);
+   HSx.forEach((h, i) => { M.position.set(h[0], h[1] - .15, h[2]); M.rotation.set(0, h[3], 0); M.scale.set(h[4], h[4], h[4]); M.updateMatrix(); hm.setMatrixAt(i, M.matrix); rm.setMatrixAt(i, M.matrix); hm.setColorAt(i, C(wallC[h[5] % wallC.length])); rm.setColorAt(i, C(roofC[h[5] % roofC.length])); });
+   hm.castShadow = rm.castShadow = true; cg.add(hm, rm); } }
  /* street lamps along town streets */
- const LP = []; CHIR.roads.forEach(r => { if (!['residential', 'tertiary', 'secondary', 'pedestrian', 'unclassified', 'living_street'].includes(r.t)) return; let acc = 0; for (let k = 1; k < r.p.length; k++) { const a = r.p[k-1], b = r.p[k], l = Math.hypot(b[0]-a[0], b[1]-a[1]); for (let s = (8 - acc % 8); s < l; s += 8) { const x = a[0] + (b[0]-a[0])*s/l + (b[1]-a[1])/l*.7, z = a[1] + (b[1]-a[1])*s/l - (b[0]-a[0])/l*.7; LP.push(x, chirH(x, z) + .9, z); } acc += l; } });
+ const LP = []; T.roads.forEach(r => { if (!['residential', 'tertiary', 'secondary', 'pedestrian', 'unclassified', 'living_street'].includes(r.t)) return; let acc = 0; for (let k = 1; k < r.p.length; k++) { const a = r.p[k-1], b = r.p[k], l = Math.hypot(b[0]-a[0], b[1]-a[1]); for (let s = (8 - acc % 8); s < l; s += 8) { const x = a[0] + (b[0]-a[0])*s/l + (b[1]-a[1])/l*.7, z = a[1] + (b[1]-a[1])*s/l - (b[0]-a[0])/l*.7; LP.push(x, chirH(x, z) + .9, z); } acc += l; } });
  const lampG = new THREE.BufferGeometry(); lampG.setAttribute('position', new THREE.Float32BufferAttribute(LP, 3)); cg.add(new THREE.Points(lampG, lampM));
  /* cars and people moving along the real streets */
  const route = (p) => { const L = [0]; for (let k = 1; k < p.length; k++) L.push(L[k-1] + Math.hypot(p[k][0]-p[k-1][0], p[k][1]-p[k-1][1])); return { p, L, len: L[L.length-1] }; };
  const along = (r, s) => { const p = r.p; let j = 1; while (j < p.length - 1 && r.L[j] < s) j++; const a = p[j-1], b = p[j], f = Math.max(0, Math.min(1, (s - r.L[j-1]) / Math.max(.001, r.L[j] - r.L[j-1]))); return [a[0] + (b[0]-a[0])*f, a[1] + (b[1]-a[1])*f, Math.atan2(b[1]-a[1], b[0]-a[0])]; };
- const carRoutes = CHIR.roads.filter(r => ['motorway', 'secondary', 'tertiary', 'residential', 'unclassified'].includes(r.t)).map(r => Object.assign(route(r.p), { t: r.t })).filter(r => r.len > 15);
- const walkRoutes = CHIR.roads.filter(r => ['footway', 'pedestrian', 'residential', 'living_street'].includes(r.t)).map(r => Object.assign(route(r.p), { t: r.t })).filter(r => r.len > 10 && Math.hypot(r.p[0][0] - 4765, r.p[0][1] + 645) < 220);
+ const carRoutes = T.roads.filter(r => ['motorway', 'secondary', 'tertiary', 'residential', 'unclassified'].includes(r.t)).map(r => Object.assign(route(r.p), { t: r.t })).filter(r => r.len > 15);
+ const walkRoutes = T.roads.filter(r => ['footway', 'pedestrian', 'residential', 'living_street'].includes(r.t)).map(r => Object.assign(route(r.p), { t: r.t })).filter(r => r.len > 10 && Math.hypot(r.p[0][0] - TCX, r.p[0][1] - TCZ) < TR_*1.25);
  const cg2 = merge([[new THREE.BoxGeometry(2.0, .5, .9).translate(0, .4, 0), '#ffffff'], [new THREE.BoxGeometry(1.1, .4, .82).translate(-.15, .82, 0), '#2a3540'], ...[[.65, .45], [.65, -.45], [-.65, .45], [-.65, -.45]].map(([a, b]) => [new THREE.CylinderGeometry(.2, .2, .12, 8).rotateX(Math.PI/2).translate(a, .2, b), '#111'])]);
  const CARS = []; carRoutes.forEach(r => { const n = r.t === 'motorway' ? Math.ceil(r.len/40) : r.t === 'residential' ? (rr() < .5 ? 1 : 0) : Math.ceil(r.len/60); for (let i = 0; i < n; i++) CARS.push({ r, s: rr()*r.len, v: (r.t === 'motorway' ? 9 : r.t === 'residential' ? 2.2 : 4) * (rr() < .5 ? 1 : -1) }); });
  const CC = ['#c0392b', '#ecf0f1', '#2c3e50', '#7f8c8d', '#2980b9', '#f1c40f', '#27ae60', '#bdc3c7', '#8e44ad'];
@@ -1835,20 +1879,20 @@ if (CHIR) {
  const PEDS = []; walkRoutes.forEach(r => { const n = r.t === 'pedestrian' ? 8 : r.t === 'footway' ? 2 : 1; for (let i = 0; i < n; i++) PEDS.push({ r, s: rr()*r.len, v: (.3 + rr()*.2) * (rr() < .5 ? 1 : -1), side: (rr() - .5)*(RWD[r.t] || .4)*2 + (r.t === 'residential' ? (rr() < .5 ? .55 : -.55) : 0), kid: rr() < .2, ph: rr()*6 }); });
  const cpM = new THREE.InstancedMesh(pedG, new THREE.MeshLambertMaterial({ vertexColors: true }), Math.max(1, PEDS.length)); PEDS.forEach((p, i) => cpM.setColorAt(i, C(CC[(i*7) % CC.length]))); cpM.castShadow = true; cg.add(cpM);
  /* train on the railway */
- const railR = CHIR.rail.map(route).sort((a, b) => b.len - a.len)[0];
+ const railR = T.rail.map(route).sort((a, b) => b.len - a.len)[0];
  const trainG = merge([[new THREE.BoxGeometry(3.4, .9, .8).translate(0, .75, 0), '#2e7d4f'], [new THREE.BoxGeometry(3.4, .12, .82).translate(0, 1.25, 0), '#d9d9d9'], [new THREE.BoxGeometry(3.42, .25, .84).translate(0, .85, 0), '#e8e2c8']]);
  const trM = new THREE.InstancedMesh(trainG, new THREE.MeshLambertMaterial({ vertexColors: true }), 4); trM.castShadow = true; cg.add(trM); const TRN = { s: 0, v: 5 };
  /* labels for the named places */
  const CL = [], KEEP = ['museum', 'place_of_worship', 'monument', 'memorial', 'community_centre', 'park', 'marketplace', 'theatre', 'hospital', 'school', 'town', 'attraction', 'arts_centre', 'library'];
  const lc = { museum: '#b9770e', place_of_worship: '#8e44ad', monument: '#7f8c8d', memorial: '#7f8c8d', community_centre: '#2e86c1', park: '#27ae60', marketplace: '#d35400', school: '#5d6d7e', hospital: '#c0392b', town: '#14202e' };
- const seenC = new Set(); CHIR.named.forEach(n => { if (!KEEP.includes(n[2]) || seenC.has(n[3])) return; seenC.add(n[3]); const b = document.createElement('div'); b.className = 'plbl'; b.innerHTML = `<i style="background:${lc[n[2]] || '#566573'}"></i><span></span>`; $('labels').appendChild(b); CL.push({ x: n[0], z: n[1], y: chirH(n[0], n[1]) + 1.6, n: n[3], ne: n[4], el: b, town: n[2] === 'town' }); });
- window._crelabel = () => CL.forEach(l => { l.el.lastChild.textContent = bgName(l.n, l.ne); }); window._crelabel();
- window._cp = (P, snow) => {
+ const seenC = new Set(); T.named.forEach(n => { if (!KEEP.includes(n[2]) || seenC.has(n[3])) return; seenC.add(n[3]); const b = document.createElement('div'); b.className = 'plbl'; b.innerHTML = `<i style="background:${lc[n[2]] || '#566573'}"></i><span></span>`; $('labels').appendChild(b); CL.push({ x: n[0], z: n[1], y: chirH(n[0], n[1]) + 1.6, n: n[3], ne: n[4], el: b, town: n[2] === 'town' }); });
+ const relabel = () => CL.forEach(l => { l.el.lastChild.textContent = bgName(l.n, l.ne); }); relabel();
+ const paintT = (P, snow) => {
   const col = ctg.attributes.color, tn = ctg.attributes.normal, c = new THREE.Color(), S = st.season;
   const LC = { f: P.field, v: { jaro:'#7fa04f', leto:'#6f8c45', podzim:'#a87e3a', zima:'#8f846a' }[S], o: { jaro:'#8fbf6a', leto:'#6f9a48', podzim:'#a8823e', zima:'#8f8a73' }[S], p: '#6fa84f', s: '#6fa84f', cm: '#7f9a6a', g: P.grass, w: '#4a6a36', r: '#cfc5ae', i: '#b8b2a5', c: '#c9c2b2' };
-  for (let i = 0; i < ctp.count; i++) { const x = ctp.getX(i), z = ctp.getZ(i), k = CLU[i], r = Math.hypot(x - 4765, (z + 645)*1.1);
+  for (let i = 0; i < ctp.count; i++) { const x = ctp.getX(i), z = ctp.getZ(i), k = CLU[i], r = Math.hypot(x - TCX, (z - TCZ)*1.1);
    const fh = Math.abs(Math.sin(Math.floor(x/30)*12.9898 + Math.floor((z + x*.2)/22)*78.233)*43758.5) % 1;
-   if (k === 'f' || (!k && r > 200)) c.copy(P.field[Math.floor(fh*4)]); else if (k && LC[k]) c.set(LC[k]); else c.copy(P.grass).lerp(urban, sm(260, 120, r)*.7);
+   if (k === 'f' || (!k && r > TR_*1.15)) c.copy(P.field[Math.floor(fh*4)]); else if (k && LC[k]) c.set(LC[k]); else c.copy(P.grass).lerp(urban, sm(TR_*1.5, TR_*.7, r)*.7);
    if (snow) c.lerp(snowC, snow*.85); c.multiplyScalar(.9 + .12*tn.getY(i)); col.setXYZ(i, c.r, c.g, c.b); }
   col.needsUpdate = true;
   const rca = rg.attributes.color; for (let i = 0; i < rca.count; i++) { c.set(roofC[RC[i]]); if (snow) c.lerp(snowC, .88); rca.setXYZ(i, c.r, c.g, c.b); } rca.needsUpdate = true;
@@ -1856,9 +1900,9 @@ if (CHIR) {
   TRS.forEach((t, i) => { c.copy(C(S === 'zima' ? '#6b5a46' : S === 'podzim' ? (t[4] < .5 ? '#d98a2b' : '#c2552d') : S === 'jaro' ? (t[4] < .2 ? '#f2c4d6' : '#7cbf55') : (t[4] < .5 ? '#4f8a3a' : '#6a9e43'))); if (snow) c.lerp(snowC, .5); ctM.setColorAt(i, c); }); ctM.instanceColor.needsUpdate = true;
  };
  const CPC = { x: D.x0 + PW/2, z: D.z0 + PD/2 };
- window._cstep = (dt, et) => {
+ const stepT = (dt, et) => {
   const tg = controls.target, dc = Math.hypot(camera.position.x - CPC.x, camera.position.z - CPC.z); cg.visible = dc < 3800;
-  const active = Math.hypot(tg.x - CPC.x, tg.z - CPC.z) < 600 && camera.position.distanceTo(tg) < 800, W = innerWidth, Hh = innerHeight;
+  const active = Math.hypot(tg.x - CPC.x, tg.z - CPC.z) < Math.max(600, PW*.6) && camera.position.distanceTo(tg) < 800, W = innerWidth, Hh = innerHeight;
   CL.forEach(l => { v.set(l.x, l.y, l.z); const d = v.distanceTo(camera.position); v.project(camera); const vis = active && v.z < 1 && d < (l.town ? 700 : 260) && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05; l.el.style.display = vis ? 'flex' : 'none'; if (vis) l.el.style.transform = `translate(${(v.x*.5+.5)*W}px, ${(-v.y*.5+.5)*Hh}px) translate(-50%,-50%)`; });
   if (!active) return;
   const la = clG.attributes.position.array;
@@ -1871,6 +1915,83 @@ if (CHIR) {
   cpM.instanceMatrix.needsUpdate = true;
   if (railR) { TRN.s += TRN.v*dt; if (TRN.s > railR.len + 60 || TRN.s < -60) TRN.v = -TRN.v; for (let k = 0; k < 4; k++) { const s = TRN.s - k*3.6*Math.sign(TRN.v), q = along(railR, Math.max(0, Math.min(railR.len, s))); M.position.set(q[0], chirH(q[0], q[1]) + .07, q[1]); M.rotation.set(0, -q[2], 0); M.scale.set(1, 1, 1); M.updateMatrix(); if (s < 0 || s > railR.len) { M.scale.set(0, 0, 0); M.updateMatrix(); } trM.setMatrixAt(k, M.matrix); } trM.instanceMatrix.needsUpdate = true; }
  };
+ TOWNS.push({ T, paint: paintT, step: stepT, relabel });
+}
+if (CHIR) buildTown(CHIR);
+for (const T of EXTRA_TOWNS) buildTown(T);
+window._cp = (P, snow) => TOWNS.forEach(t => t.paint(P, snow)); window._cstep = (dt, et) => TOWNS.forEach(t => t.step(dt, et)); window._crelabel = () => TOWNS.forEach(t => t.relabel());
+/* ---------- Stara Zagora province: coarse terrain, real roads, rivers, reservoirs, simplified villages ---------- */
+const PROVSTEP = {};
+if (PROV) {
+ PROV.res = PROV.res.filter(p => p.length > 2); PROV.lu = PROV.lu.filter(([k, p]) => p.length > 2); PROV.water = PROV.water.filter(([n, p]) => p.length > 2);
+ const D = PROV.dem, PW = (D.nx - 1)*D.dx, PD = (D.nz - 1)*D.dx, pv = new THREE.Group(); scene.add(pv);
+ const fine = (x, z) => { for (const P of PATCHES) { if (P === D) continue; if (x >= P.x0 && x <= P.x0 + (P.nx-1)*P.dx && z >= P.z0 && z <= P.z0 + (P.nz-1)*P.dx) return true; } return false; };
+ const g = new THREE.PlaneGeometry(PW, PD, D.nx - 1, D.nz - 1); g.rotateX(-Math.PI/2); g.translate(D.x0 + PW/2, 0, D.z0 + PD/2);
+ const gp = g.attributes.position; for (let i = 0; i < gp.count; i++) { const x = gp.getX(i), z = gp.getZ(i); gp.setY(i, patchH(D, x, z) - (fine(x, z) ? 3 : 0)); }
+ g.computeVertexNormals(); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(gp.count*3), 3));
+ const ter = new THREE.Mesh(g, lowpoly(25)); ter.receiveShadow = true; pv.add(ter);
+ /* land-use class per vertex: forest, vineyard, orchard, residential */
+ const polys = PROV.lu.map(([k, p]) => ({ k, p })).concat(PROV.res.map(p => ({ k: 'r', p })));
+ polys.forEach(o => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; o.p.forEach(([x, z]) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }); o.b = [x0, x1, z0, z1]; });
+ const CLS = new Uint8Array(gp.count), KC = { w: 1, v: 2, o: 3, r: 4 };
+ const cellIdx = (x, z) => [Math.round((x - D.x0)/D.dx), Math.round((z - D.z0)/D.dx)];
+ polys.forEach(o => { const [i0, j0] = cellIdx(o.b[0], o.b[2]), [i1, j1] = cellIdx(o.b[1], o.b[3]);
+  for (let j = Math.max(0, j0); j <= Math.min(D.nz - 1, j1); j++) for (let i = Math.max(0, i0); i <= Math.min(D.nx - 1, i1); i++) { const x = D.x0 + i*D.dx, z = D.z0 + j*D.dx; if (pip(x, z, o.p)) { const k = j*D.nx + i; if (KC[o.k] > CLS[k] || o.k === 'r') CLS[k] = KC[o.k]; } } });
+ const mAt = (i) => patchH(D, gp.getX(i), gp.getZ(i))/VEX*10 + 160;
+ /* forest trees on forest cells and high slopes */
+ const TRE = []; let sd = 23; const rr = () => (sd = (sd*16807) % 2147483647) / 2147483647;
+ for (let i = 0; i < gp.count && TRE.length < 26000; i++) { const x = gp.getX(i), z = gp.getZ(i), m = mAt(i); if (fine(x, z)) continue;
+  const forest = CLS[i] === 1 || (CLS[i] === 0 && m > 650 && m < 1750 && nz(x*.05, z*.05) > .85);
+  if (!forest) continue; const n = m > 900 ? 3 : 2; for (let k = 0; k < n; k++) { const px = x + (rr() - .5)*D.dx, pz = z + (rr() - .5)*D.dx; TRE.push([px, H(px, pz), pz, 2 + rr()*1.6, m > 1000 ? 1 : rr() < .35 ? 1 : 0]); } }
+ const conG = merge([[new THREE.CylinderGeometry(.1, .14, .6, 5).translate(0, .3, 0), '#5a4030'], [new THREE.ConeGeometry(.9, 1.7, 6).translate(0, 1.3, 0), '#ffffff'], [new THREE.ConeGeometry(.6, 1.2, 6).translate(0, 2.1, 0), '#ffffff']]);
+ const decG = merge([[new THREE.CylinderGeometry(.1, .14, .8, 5).translate(0, .4, 0), '#6b4a2e'], [new THREE.IcosahedronGeometry(.9, 0).scale(1, .9, 1).translate(0, 1.5, 0), '#ffffff']]);
+ const CON = TRE.filter(t => t[4]), DEC = TRE.filter(t => !t[4]);
+ const mkT = (arr, geo) => { const m = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true }), Math.max(1, arr.length)); arr.forEach((t, i) => { M.position.set(t[0], t[1] - .1, t[2]); M.rotation.set(0, i, 0); M.scale.set(t[3], t[3], t[3]); M.updateMatrix(); m.setMatrixAt(i, M.matrix); m.setColorAt(i, C('#3f7f5f')); }); pv.add(m); return m; };
+ const conM = mkT(CON, conG), decM = mkT(DEC, decG);
+ /* ribbons: roads, rivers, railways */
+ function ribbon(p, w, lift, col, out){ for (let k = 1; k < p.length; k++) { const a = p[k-1], b = p[k], dx = b[0]-a[0], dz = b[1]-a[1], l = Math.hypot(dx, dz); if (l < .01) continue; const n = Math.max(1, Math.ceil(l/6)), nx_ = -dz/l*w, nz_ = dx/l*w;
+  for (let s = 0; s < n; s++) { const x1 = a[0] + dx*s/n, z1 = a[1] + dz*s/n, x2 = a[0] + dx*(s+1)/n, z2 = a[1] + dz*(s+1)/n, q = [[x1 + nx_, z1 + nz_], [x1 - nx_, z1 - nz_], [x2 - nx_, z2 - nz_], [x2 + nx_, z2 + nz_]];
+   for (const [qx, qz] of [q[0], q[1], q[2], q[0], q[2], q[3]]) { out.P.push(qx, H(qx, qz) + lift, qz); out.C.push(col.r, col.g, col.b); } } } }
+ const mk = (fill, f) => { const o = { P: [], C: [] }; fill(o); const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(o.P, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(o.C, 3)); geo.computeVertexNormals(); const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: f, polygonOffsetUnits: f })); m.receiveShadow = true; pv.add(m); return m; };
+ const RWP = [1.3, 1.1, .9, .7, .55, .45], RCP = ['#646a86', '#6c7290', '#727894', '#7a8099', '#8187a0', '#7a8099'].map(C);
+ mk(o => PROV.roads.forEach(([c, p]) => { if (p.every(([x, z]) => fine(x, z))) return; ribbon(p, RWP[c] || .5, .08, RCP[c] || RCP[4], o); }), -2);
+ mk(o => PROV.rivers.forEach(([n, p]) => ribbon(p, .9, .05, C('#8cc4dc'), o)), -3);
+ mk(o => PROV.rail.forEach(p => ribbon(p, .3, .1, C('#6a5a4c'), o)), -3);
+ /* reservoirs and lakes */
+ const WP = []; PROV.water.forEach(([n, p]) => { if (p.length < 4) return; let y = 1e9; p.forEach(([x, z]) => { y = Math.min(y, H(x, z)); }); const sh = new THREE.Shape(p.map(([x, z]) => new THREE.Vector2(x, z))), sg_ = new THREE.ShapeGeometry(sh), a = sg_.attributes.position, idx = sg_.index ? sg_.index.array : null, n_ = idx ? idx.length : a.count; for (let i = 0; i < n_; i++) { const k = idx ? idx[i] : i; WP.push(a.getX(k), y + .25, a.getY(k)); } });
+ const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(WP, 3)); wg.computeVertexNormals();
+ const lakes = new THREE.Mesh(wg, new THREE.MeshPhongMaterial({ color: '#8cc4dc', shininess: 60, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); pv.add(lakes);
+ /* simplified houses in villages (towns with real buildings are skipped) */
+ const HS = [], PL = PROV.places.filter(q => !isNaN(q[0]));
+ const resB = PROV.res.map(p => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; p.forEach(([x, z]) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }); return { p, b: [x0, x1, z0, z1] }; });
+ const roadNear = (() => { const G = 6, map = new Map(); PROV.roads.forEach(([c, p]) => { for (let k = 1; k < p.length; k++) { const a = p[k-1], b = p[k], l = Math.hypot(b[0]-a[0], b[1]-a[1]); for (let s = 0; s <= l; s += 3) { const x = a[0] + (b[0]-a[0])*s/l, z = a[1] + (b[1]-a[1])*s/l; map.set(Math.round(x/G) + ',' + Math.round(z/G), 1); } } }); return (x, z) => map.has(Math.round(x/G) + ',' + Math.round(z/G)); })();
+ const addHouses = (x0, x1, z0, z1, inside, ang) => { const ca = Math.cos(ang), sa = Math.sin(ang), cx = (x0 + x1)/2, cz = (z0 + z1)/2, R = Math.hypot(x1 - x0, z1 - z0)/2;
+  for (let u = -R; u <= R; u += 3.4) for (let w = -R; w <= R; w += 3.4) { if (rr() < .42) continue; const x = cx + u*ca - w*sa + (rr() - .5)*1.2, z = cz + u*sa + w*ca + (rr() - .5)*1.2; if (!inside(x, z) || fine(x, z) || roadNear(x, z)) continue; HS.push([x, H(x, z), z, ang + (rr() < .3 ? Math.PI/2 : 0), .8 + rr()*.45, Math.floor(rr()*8)]); if (HS.length > 70000) return; } };
+ resB.forEach(o => { if (HS.length > 70000) return; addHouses(o.b[0], o.b[1], o.b[2], o.b[3], (x, z) => pip(x, z, o.p), rr()*3); });
+ PL.forEach(([x, z, t]) => { if (t === 'city' || fine(x, z)) return; if (resB.some(o => x > o.b[0] - 20 && x < o.b[1] + 20 && z > o.b[2] - 20 && z < o.b[3] + 20)) return; const r = t === 'town' ? 70 : t === 'village' ? 32 : 14; addHouses(x - r, x + r, z - r, z + r, (px, pz) => Math.hypot(px - x, pz - z) < r*(.8 + .3*nz(px*.2, pz*.2)), rr()*3); });
+ const houseG = merge([[new THREE.BoxGeometry(1.2, .75, .95).translate(0, .37, 0), '#ffffff'], [new THREE.BoxGeometry(1.22, .12, .04).translate(0, .45, .48), '#3a3f4a'], [new THREE.BoxGeometry(.12, .3, .12).translate(.3, 1.15, .1), '#7a3b2e']]);
+ const roofG = new THREE.ConeGeometry(.92, .62, 4).rotateY(Math.PI/4).scale(1.0, 1, .8).translate(0, 1.06, 0);
+ const hM = new THREE.InstancedMesh(houseG, new THREE.MeshLambertMaterial({ vertexColors: true }), Math.max(1, HS.length)), rM = new THREE.InstancedMesh(roofG, new THREE.MeshLambertMaterial(), Math.max(1, HS.length));
+ const HW = ['#f2ead9', '#efe6d6', '#e8dcc4', '#f5efe2', '#e0cfb1', '#ece2cf', '#f0e4c8', '#e6d9bd'], HR = ['#b5532f', '#5d6680', '#d9773f', '#8a3f2e', '#6f7891', '#c0623a', '#4f5870', '#a4472b'];
+ HS.forEach((h, i) => { M.position.set(h[0], h[1] - .15, h[2]); M.rotation.set(0, h[3], 0); M.scale.set(h[4], h[4], h[4]); M.updateMatrix(); hM.setMatrixAt(i, M.matrix); rM.setMatrixAt(i, M.matrix); hM.setColorAt(i, C(HW[h[5]])); rM.setColorAt(i, C(HR[h[5]])); });
+ hM.castShadow = rM.castShadow = true; pv.add(hM, rM);
+ /* settlement names */
+ const VL = PL.filter(q => q[3]).map(([x, z, t, n, ne, pop]) => { const b = document.createElement('div'); b.className = 'vtx' + (t === 'city' || t === 'town' ? ' big' : ''); $('labels').appendChild(b); return { x, z, y: H(x, z) + 3, t, n, ne, el: b, far: t === 'city' ? 3500 : t === 'town' ? 1800 : t === 'village' ? 700 : 300 }; });
+ const relabelV = () => VL.forEach(l => { l.el.textContent = bgName(l.n, l.ne); }); relabelV();
+ PROVSTEP.relabel = relabelV; PROVSTEP.places = PL; window._provRelabel = relabelV;
+ PROVSTEP.paint = (P, snow) => { const col = g.attributes.color, tn = g.attributes.normal, c = new THREE.Color(), S = st.season;
+  const vin = C({ jaro:'#8fb35a', leto:'#7c9a4c', podzim:'#b5853f', zima:'#9a8f73' }[S]), orc = C({ jaro:'#9fc874', leto:'#7fa652', podzim:'#b88c44', zima:'#9a9478' }[S]);
+  for (let i = 0; i < gp.count; i++) { const x = gp.getX(i), z = gp.getZ(i), k = CLS[i], m = mAt(i), ny = tn.getY(i), fh = Math.abs(Math.sin(Math.floor(x/34)*12.9898 + Math.floor((z + x*.25)/26)*78.233)*43758.5) % 1;
+   if (k === 1 || (k === 0 && m > 650 && m < 1750 && nz(x*.05, z*.05) > .85)) c.copy(P.mtn).lerp(P.hill, .25); else if (k === 2) c.copy(vin); else if (k === 3) c.copy(orc); else if (k === 4) c.copy(urban); else if (m > 1750) c.copy(P.hill).lerp(rock, .35); else if (m > 600) c.copy(P.grass).lerp(P.hill, .5); else c.copy(P.field[Math.floor(fh*4)]);
+   c.lerp(rock, sm(.82, .6, ny)*.5); const line = S === 'zima' ? 300 : S === 'jaro' ? 1500 : S === 'podzim' ? 1800 : 9999; if (snow || m > line) c.lerp(snowC, Math.max(snow*.85, sm(line, line + 200, m)*.9)); c.multiplyScalar(.9 + .12*ny); col.setXYZ(i, c.r, c.g, c.b); }
+  col.needsUpdate = true;
+  CON.forEach((t, i) => { c.set(i % 3 ? '#2f6a58' : '#3f7f5f'); if (snow) c.lerp(snowC, .45); conM.setColorAt(i, c); }); conM.instanceColor.needsUpdate = true;
+  DEC.forEach((t, i) => { c.set(S === 'podzim' ? (i % 3 ? '#e0913a' : '#c95f34') : S === 'zima' ? '#7d6c55' : S === 'jaro' ? '#86c063' : (i % 2 ? '#5f9e4f' : '#4f8a3a')); if (snow) c.lerp(snowC, .5); decM.setColorAt(i, c); }); decM.instanceColor.needsUpdate = true;
+  HS.forEach((h, i) => { c.set(HR[h[5]]); if (snow) c.lerp(snowC, .88); rM.setColorAt(i, c); }); rM.instanceColor.needsUpdate = true;
+ };
+ window._provPaint = (P, snow) => PROVSTEP.paint(P, snow); window._provStep = () => PROVSTEP.step();
+ PROVSTEP.step = () => { const cp = camera.position, W = innerWidth, Hh = innerHeight, inProv = cp.x > D.x0 - 3000;
+  pv.visible = inProv; VL.forEach(l => { if (!inProv) { if (l.vis) { l.el.style.display = 'none'; l.vis = false; } return; } const d = Math.hypot(l.x - cp.x, l.z - cp.z, l.y - cp.y); let vis = d < l.far; if (vis) { v.set(l.x, l.y, l.z).project(camera); vis = v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05; if (vis) l.el.style.transform = `translate(${(v.x*.5+.5)*W}px, ${(-v.y*.5+.5)*Hh}px) translate(-50%,-50%)`; } if (vis !== l.vis) { l.el.style.display = vis ? 'block' : 'none'; l.vis = vis; } }); };
 }
 
 /* ---------- loop ---------- */
@@ -1945,6 +2066,7 @@ function frameBody(){
  if (window._pstep) window._pstep(dt, et);
  if (window._lifeStep) window._lifeStep(dt, et);
  if (window._cstep) window._cstep(dt, et);
+ if (window._provStep) window._provStep();
  renderer.render(scene, camera);
 }
 $('load').remove();
