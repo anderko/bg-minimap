@@ -10,8 +10,8 @@ Serve the folder with any static server (for example `python3 -m http.server`) a
 
 - **Rodopi municipality and Plovdiv**: real OpenStreetMap buildings, roads, rivers and land use for every village; Plovdiv is simplified.
 - **Stara Zagora province**: terrain, main roads, rivers, reservoirs, 218 settlements; real buildings for the towns (loaded when you fly close).
-- **Corridor east of Plovdiv**: Asenovgrad, Sadovo, Rakovski, Brezovo, Parvomay and their villages.
-- **Resorts**: Pamporovo, Chepelare, Borovets, Dobrinishte (Bansko prepared) with pistes, lifts, skiers, hikers and night lighting.
+- **Plovdiv province**: terrain, roads, rivers and 190+ settlements around the main map (Karlovo, Sopot, Kalofer, Hisarya, Asenovgrad...); Asenovgrad with real buildings.
+- **Resorts**: Pamporovo, Chepelare, Bansko, Borovets, Dobrinishte with pistes, lifts, skiers, hikers and night lighting.
 - **Life**: traffic, pedestrians, herds and wild animals, boats, surfers and swimmers, weather, seasons, day and night.
 
 ## Features
@@ -27,7 +27,7 @@ Serve the folder with any static server (for example `python3 -m http.server`) a
 | File | Content |
 | --- | --- |
 | `osm-rodopi.json`, `dem.json`, `poi.json`, `schools.json`, `more.json` | Main map: OSM data, terrain grid, points of interest, schools, trails and food |
-| `province-sz.json`, `east-plovdiv.json` | Coarse regions: terrain, roads, rivers, settlements |
+| `province-sz.json`, `province-plovdiv.json` | Provinces: terrain, roads, rivers, settlements |
 | `towns.json`, `towns/*.json` | Town manifest and per-town detail, loaded on demand |
 | `pamporovo.json`, `resorts.json`, `resorts/*.json` | Resorts |
 | `photos/` | Photos with credits in `photos/credits.json` |
