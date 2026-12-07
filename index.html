@@ -80,8 +80,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--ochre);outline-
  <div id="labels"></div>
  <div id="brand" class="pnl">
   <h1>Plovdiv 3D</h1>
-  <p>Leť nad Plovdivem až do Parvence a sbírej 23 míst do deníku.</p>
-  <small>Táhni = posun · pravé tlačítko / dva prsty = otáčení · kolečko = přiblížení. Terén a zástavba jsou zjednodušené, polohy míst přibližné.</small>
+  <p>Leť nad Plovdivem až do Parvence a sbírej 25 míst do deníku.</p>
+  <small>Táhni = posun · pravé tlačítko / dva prsty = otáčení · kolečko = přiblížení. Plovdiv je zjednodušený; Parvenec a Markovo podle skutečných dat © přispěvatelé OpenStreetMap (ODbL).</small>
  </div>
  <button id="dtoggle" class="btn" aria-expanded="false">Deník 0/16</button>
  <section id="diary" class="pnl" aria-label="Deník výletů">
@@ -107,8 +107,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--ochre);outline-
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script>
-{
+(async () => {
 const $ = (id) => document.getElementById(id);
+let OSM = null;
+try { const r = await fetch('osm-pm.json'); if (r.ok) OSM = await r.json(); } catch (e) {}
 if (!window.THREE || !THREE.MapControls) { $('load').textContent = 'Knihovnu 3D se nepodařilo načíst. Zkus stránku obnovit.'; throw new Error('three missing'); }
 
 /* ---------- data ---------- */
@@ -134,12 +136,14 @@ const POI = [
  [18,'Římský akvadukt','Римски акведукт',-265,-230,'Oblouky antického vodovodu, který přiváděl vodu do Philippopolisu.'],
  [19,'Stadion Plovdiv','Стадион Пловдив',-110,-188,'Největší stadion města, kousek od veslařského kanálu.'],
  [20,'Park Lauta','Парк Лаута',240,172,'Velký lesopark na jihovýchodě, oblíbený na procházky a piknik.'],
- [21,'Parvenec','Първенец',-712,748,'Obec asi 10 km jižně od Plovdivu na Parvenecké řece, na úpatí hřebene Černatica v Rodopech.'],
- [22,'Markovo','Марково',-404,655,'Sousední obec Parvence na úpatí Rodop, s výhledem na celou Hornothráckou nížinu.'],
- [23,'Komatevo','Коматево',-445,322,'Plovdivská čtvrť na jižním okraji města, přes kterou vede silnice do Parvence.']
+ [21,'Parvenec','Първенец',-712,748,'Obec asi 10 km jižně od Plovdivu na Parvenecké řece, na úpatí Rodop. V centru stojí kostely sv. Konstantina a Eleny a sv. Fotinie.'],
+ [22,'Markovo','Марково',-398,821,'Sousední obec Parvence na úpatí Rodop, s výhledem na celou Hornothráckou nížinu.'],
+ [23,'Komatevo','Коматево',-378,455,'Plovdivská čtvrť na jižním okraji města, přes kterou vede Komatevská silnice do Parvence.'],
+ [24,'Kaple sv. Spasa','Параклис Свети Спас',-946,901,'Kaple jihozápadně od Parvence, na úpatí Rodop.'],
+ [25,'Kaple sv. Bohorodičky','Параклис Св. Богородица',-800,862,'Kaple na jižním okraji Parvence, vede k ní cesta s lavičkami.']
 ].map(([id,name,bg,x,z,desc]) => ({id,name,bg,x,z,desc}));
 const NP = POI.length;
-const RANKS = [[0,'Turista'],[2,'Výletník'],[5,'Průzkumník'],[10,'Znalec Plovdivu'],[16,'Strážce Trimontia'],[23,'Legenda Plovdivu']];
+const RANKS = [[0,'Turista'],[2,'Výletník'],[5,'Průzkumník'],[10,'Znalec Plovdivu'],[16,'Strážce Trimontia'],[25,'Legenda Plovdivu']];
 const SEASONS = [['jaro','Jaro'],['leto','Léto'],['podzim','Podzim'],['zima','Zima']];
 const WEATHER = [['jasno','Jasno'],['oblacno','Oblačno'],['mlha','Mlha'],['dest','Déšť'],['snih','Sníh']];
 let st = { visited:{}, season:'leto', weather:'jasno', time:15 };
@@ -151,9 +155,9 @@ const g = (x,z,cx,cz,r,H) => H * Math.exp(-((x-cx)**2 + (z-cz)**2) / (2*r*r));
 const HILLS = [[35,-80,12,9],[50,-54,11,7],[20,-48,10,7],[-30,-5,10,6],[-110,-40,16,11],[-120,60,17,9],[-62,-58,8,4]];
 const nz = (x,z) => Math.sin(x*.05)*Math.cos(z*.043) + .5*Math.sin(x*.11 + z*.07);
 const sm = (a,b,v) => { const t = Math.min(1, Math.max(0, (v-a)/(b-a))); return t*t*(3-2*t); };
-const rise = (z) => 27 * sm(150, 820, z);
-const MT0 = 790;
-const STREAM = [[-790,1150],[-765,960],[-752,830],[-744,750],[-726,690],[-690,600],[-610,470],[-540,320],[-488,150],[-450,10],[-424,-70]];
+const rise = (z) => 30 * sm(150, 860, z);
+const MT0 = 930;
+let STREAM = [[-790,1150],[-765,960],[-752,830],[-744,750],[-726,690],[-690,600],[-610,470],[-540,320],[-488,150],[-450,10],[-424,-70]];
 function H(x,z){
  let h = .4 + .25*nz(x,z) + rise(z) + 3*nz(x*.31,z*.27)*sm(250,600,z);
  for (const k of HILLS) h += g(x,z,...k);
@@ -213,7 +217,7 @@ const MAJOR = [
  line([[-6,32],[-120,28],[-200,22],[-340,18]]), line([[70,-26],[160,-24],[340,-22]]), line([[-40,-24],[-150,-22],[-340,-20]]),
  line([[-60,-320],[-60,240]]), line([[95,-320],[95,240]]), line([[-180,-130],[-180,240]]), line([[200,-320],[200,240]]),
  line([[-340,110],[340,110]]), line([[-340,-250],[340,-250]]), line([[-340,200],[340,200]]),
- line([[-180,200],[-300,250],[-445,322],[-560,480],[-640,620],[-700,735],[-722,830]]), line([[-445,322],[-420,480],[-404,655],[-398,800]]), line([[-700,738],[-560,700],[-404,655]]), line([[-900,760],[-712,748]])
+ ...(OSM ? [line([[-180,200],[-240,236],[-290,269]])] : [line([[-180,200],[-300,250],[-445,322],[-560,480],[-640,620],[-700,735],[-722,830]]), line([[-445,322],[-420,480],[-404,655],[-398,800]]), line([[-700,738],[-560,700],[-404,655]]), line([[-900,760],[-712,748]])])
 ];
 const SEG = [];
 MAJOR.forEach(p => { for (let i = 0; i < p.length-1; i++) SEG.push([p[i][0],p[i][1],p[i+1][0],p[i+1][1],5,0]); });
@@ -243,11 +247,12 @@ function blocked(x,z,h){
  for (const o of OPEN) if (near(x,z,...o)) return true;
  return h - rise(z) > 2.4 && !inOld(x,z);
 }
+if (OSM) { const rv = OSM.w.find(q => q[2] === 'Тъмрашка река'); if (rv) STREAM = rv[1].filter(p => p[0] > -968 && p[0] < 528 && p[1] > -358 && p[1] < 1138); }
 const STR = line(STREAM);
 const strD = (x,z) => { let d = 1e9; for (let i = 0; i < STR.length-1; i++) { const s = [STR[i][0],STR[i][1],STR[i+1][0],STR[i+1][1]]; if (Math.abs(x-s[0]) < 40 && Math.abs(z-s[1]) < 40) d = Math.min(d, segD(x,z,s)); } return d; };
 /* ---------- villages: organic streets, plots, gardens, fences ---------- */
-const VIL = [[-715,755,95,0],[-400,672,75,0],[-445,322,50,0]];
-const SPINES = [
+const VIL = OSM ? [] : [[-715,755,95,0],[-400,672,75,0],[-445,322,50,0]];
+const SPINES = OSM ? [] : [
  [line([[-640,620],[-700,735],[-722,830]]), line([[-900,760],[-712,748]]), line([[-700,738],[-560,700]])],
  [line([[-420,480],[-404,655],[-398,800]]), line([[-560,700],[-404,655]])],
  [line([[-300,250],[-445,322],[-560,480]])]
@@ -275,7 +280,7 @@ for (let round = 0; round < 4; round++) STREETS.slice().forEach(([pts, hw]) => {
 const vilC = ['#f1ece2','#e9dcc4','#f3e3b5','#dfe6e8','#efd3c2','#e8e4da','#f0e0c8','#d9e2d0'];
 const villaC = ['#f4f4f2','#e6e6e3','#d9d4cc','#cfd6da'];
 const fenceC = ['#ece7dc','#a39a8a','#4e7a3a','#3d4044'];
-const FEN = [], GARD = [], POOL = [], PARK = [], BAL = [], VT = [], GH = [];
+const FEN = [], GARD = [], POOL = [], PARK = [], BAL = [], VT = [], GH = [], OV = [];
 STREETS.forEach(([pts, hw]) => {
  const v = VIL.find(q => pts.length && inV(q, pts[0][0], pts[0][1])) || VIL[0], vi = VIL.indexOf(v);
  for (let i = 0; i < pts.length-1; i++) {
@@ -307,14 +312,62 @@ STREETS.forEach(([pts, hw]) => {
  }
 });
 /* village centres */
-const SQ = [[-712,749,.12],[-398,668,-.2]];
+const SQ = OSM ? [] : [[-712,749,.12],[-398,668,-.2]];
 SQ.forEach(([x,z]) => { for (let k = 0; k < 8; k++) { const a = k/8*Math.PI*2; VT.push([x + Math.cos(a)*8, z + Math.sin(a)*6, H(x,z), 1.2, k%3]); } });
+if (!OSM) {
 B.push([-699,762,H(-699,762),8,5,1.1,'#e8d9b8',.12,'c']); R.push(B[B.length-1]);
 B.push([-729,763,H(-729,763),11,3.6,1.45,'#f0e6cf',.12,'s']);
 B.push([-734,769,H(-734,769),3.6,9,1.45,'#f0e6cf',.12,'s']);
 B.push([-386,662,H(-386,662),7,4,.9,'#efe2c8',-.2,'c']); R.push(B[B.length-1]);
+}
+/* ---------- real data from OpenStreetMap (Parvenec, Markovo) ---------- */
+const OR = [], OD = [], OCARS = [], CHURCH = [];
+const inOSM = (x,z) => !!OSM && x > -975 && x < -235 && z > 405 && z < 975;
+const pip = (x, z, p) => { let c = false; for (let i = 0, j = p.length-1; i < p.length; j = i++) { const [xi,zi] = p[i], [xj,zj] = p[j]; if ((zi > z) !== (zj > z) && x < (xj-xi)*(z-zi)/(zj-zi) + xi) c = !c; } return c; };
+const sub = (p, st) => { const o = []; for (let i = 0; i < p.length-1; i++) { const [x1,z1] = p[i], [x2,z2] = p[i+1], n = Math.max(1, Math.ceil(Math.hypot(x2-x1,z2-z1)/st)); for (let k = 0; k < n; k++) o.push([x1+(x2-x1)*k/n, z1+(z2-z1)*k/n]); } o.push(p[p.length-1]); return o; };
+const LUP = [];
+let ORI = null;
+const onOR = (x, z, m) => { if (!ORI) return false; const L = ORI.get(Math.floor(x/10)+','+Math.floor(z/10)); if (L) for (const s of L) if (segD(x,z,s) < s[4]/2 + m) return true; return false; };
+if (OSM) {
+ const RW = [1.1, .95, .8, .6, .38, .3, .16];
+ OSM.r.forEach(([c, p]) => {
+  const q = sub(p, 4);
+  for (let i = 0; i < q.length-1; i++) { OR.push([q[i][0], q[i][1], q[i+1][0], q[i+1][1], RW[c], c]); if (c <= 2 && i % 2 === 0) OD.push([(q[i][0]+q[i+1][0])/2, (q[i][1]+q[i+1][1])/2, -Math.atan2(q[i+1][1]-q[i][1], q[i+1][0]-q[i][0])]); }
+  if (c <= 3) { const L = [0]; for (let i = 1; i < q.length; i++) L.push(L[i-1] + Math.hypot(q[i][0]-q[i-1][0], q[i][1]-q[i-1][1])); if (L[L.length-1] > 25) OCARS.push({ p: q, L, k: .28, off: RW[c]*.25, w: c <= 2 ? 3 : 1 }); }
+ });
+ ORI = new Map();
+ for (const s of OR) { const k = Math.floor((s[0]+s[2])/20)+','+Math.floor((s[1]+s[3])/20); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const kk = (Math.floor((s[0]+s[2])/20)+a)+','+(Math.floor((s[1]+s[3])/20)+b); if (!ORI.has(kk)) ORI.set(kk, []); ORI.get(kk).push(s); } }
+ OSM.l.forEach(([c, p]) => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; p.forEach(([x,z]) => { x0 = Math.min(x0,x); x1 = Math.max(x1,x); z0 = Math.min(z0,z); z1 = Math.max(z1,z); }); LUP.push({ c, p, x0, x1, z0, z1 }); });
+ const luAt = (x, z) => { for (const l of LUP) if (x > l.x0 && x < l.x1 && z > l.z0 && z < l.z1 && pip(x, z, l.p)) return l.c; return -1; };
+ window._luAt = luAt;
+ /* buildings */
+ const occB = new Set(), ckB = (x,z) => Math.round(x/.6)+','+Math.round(z/.6);
+ OSM.b.forEach(([x, z, w, d, ang, lv, ty]) => {
+  if (w < .25 || d < .2) return;
+  const rot = -ang, h = H(x,z), area = w*d;
+  for (let a = -w/2; a <= w/2; a += .5) for (let b = -d/2; b <= d/2; b += .5) occB.add(ckB(x + a*Math.cos(ang) - b*Math.sin(ang), z + a*Math.sin(ang) + b*Math.cos(ang)));
+  let ht, tag, col = vilC[rnd()*8|0];
+  if (ty === 1) { ht = .7; tag = 'rc'; col = '#f3eee4'; CHURCH.push([x, z, h, w, d, rot]); }
+  else if (ty === 3 || ty === 4 || area > 4.5) { ht = lv ? lv*.32 + .1 : .55 + rnd()*.25; tag = 'ri'; col = ['#d9d4cc','#c9c6bf','#e2ddd2'][rnd()*3|0]; }
+  else if (area < .32) { ht = .26; tag = 'rs'; col = ['#cbbfa8','#b9b3a6','#d8cfbf'][rnd()*3|0]; }
+  else { ht = lv ? lv*.32 + .1 : (rnd() < .5 ? .42 : .74); tag = 'r'; }
+  const b = [x, z, h, w, d, ht, col, rot, tag];
+  B.push(b); if (tag === 'r' || tag === 'rc' || (tag === 'rs' && rnd() < .5)) R.push(b);
+ });
+ /* garden trees around houses */
+ OSM.b.forEach(([x, z, w, d]) => { if (w*d > 3) return; for (let k = 0; k < 2; k++) { if (rnd() < .45) continue; const a = rnd()*6.28, r = Math.max(w,d)/2 + .7 + rnd()*1.1, tx = x + Math.cos(a)*r, tz = z + Math.sin(a)*r; if (occB.has(ckB(tx,tz)) || onOR(tx,tz,.35)) continue; VT.push([tx, tz, H(tx,tz), .3 + rnd()*.18, rnd()*3|0]); } });
+ /* vineyards, orchards, forest, greenhouses inside land-use polygons */
+ let nv = 0, no = 0, nf = 0;
+ LUP.forEach(l => {
+  const ar = (l.x1-l.x0)*(l.z1-l.z0);
+  if (l.c === 2 && nv < 16000) { for (let z = l.z0; z < l.z1; z += 2) for (let x = l.x0; x < l.x1; x += 3) if (pip(x+1.5, z, l.p) && !onOR(x+1.5, z, .3)) { OV.push([x+1.5, z]); nv++; } }
+  else if (l.c === 3 && no < 3500) { for (let z = l.z0; z < l.z1; z += 2) for (let x = l.x0; x < l.x1; x += 2) if (pip(x, z, l.p) && !onOR(x, z, .4)) { VT.push([x + (rnd()-.5)*.3, z, H(x,z), .28 + rnd()*.08, 1]); no++; } }
+  else if (l.c === 4 && nf < 2500) { for (let z = l.z0; z < l.z1; z += 1.8) for (let x = l.x0; x < l.x1; x += 1.8) if (pip(x, z, l.p) && rnd() < .8) { VT.push([x + (rnd()-.5)*1.2, z + (rnd()-.5)*1.2, H(x,z), .45 + rnd()*.25, rnd()*3|0]); nf++; } }
+  else if (l.c === 8) { for (let z = l.z0; z < l.z1; z += 1) for (let x = l.x0; x < l.x1; x += 3.2) if (pip(x+1.6, z, l.p)) GH.push([x+1.6, z, 0, 1]); }
+ });
+}
 /* greenhouses on the fields */
-for (let i = 0; i < 40; i++) { const v = VIL[i % 2], a = rnd()*6.28, d = v[2] + 12 + rnd()*60, cx = v[0] + Math.cos(a)*d, cz = v[1] + Math.sin(a)*d*.7, r = rnd()*.4; if (onRoad(cx,cz,6) || strD(cx,cz) < 10 || cz > MT0-10) continue; for (let k = 0; k < 3 + (rnd()*3|0); k++) GH.push([cx + Math.sin(r)*k*3.2, cz + Math.cos(r)*k*3.2, -r]); }
+if (VIL.length) for (let i = 0; i < 40; i++) { const v = VIL[i % 2], a = rnd()*6.28, d = v[2] + 12 + rnd()*60, cx = v[0] + Math.cos(a)*d, cz = v[1] + Math.sin(a)*d*.7, r = rnd()*.4; if (onRoad(cx,cz,6) || strD(cx,cz) < 10 || cz > MT0-10) continue; for (let k = 0; k < 3 + (rnd()*3|0); k++) GH.push([cx + Math.sin(r)*k*3.2, cz + Math.cos(r)*k*3.2, -r]); }
 const facade = ['#e8e1d3','#d9cdb4','#c8c2b8','#efe6d0','#bfb6a6','#e2d6c2'];
 const oldC = ['#e3b23c','#3f6d9e','#c0533a','#eadcc0','#7a9a5b','#d98a5a'];
 const panel = ['#d8d4cc','#c9c3b5','#b9c1c6','#e0dbd0'];
@@ -346,7 +399,7 @@ const gableG = merge([
  [tri([-.5,0,-.5, -.5,0,.5, -.5,1,0,  .5,0,-.5, .5,1,0, .5,0,.5]), '#b9b2a6']
 ]);
 const hipG = merge([[new THREE.ConeGeometry(.78, 1, 4, 1).rotateY(Math.PI/4).translate(0,.5,0), '#ffffff']]);
-const WALL = [], GAB = [], HIP = [], CAP = [], UNIT = [], CHIM = [];
+const WALL = [], WALL2 = [], GAB = [], HIP = [], CAP = [], UNIT = [], CHIM = [];
 const M = new THREE.Object3D();
 const place = (b, dx, y, dz) => { M.position.set(b[0], 0, b[1]); M.rotation.set(0, b[7], 0); M.translateX(dx); M.translateZ(dz); M.position.y = y; };
 const roofSet = new Set(R);
@@ -358,51 +411,69 @@ B.forEach(b => {
   (rnd() < .5 ? HIP : GAB).push([b, h+ht, w+.5, d+.2]);
   return;
  }
- WALL.push([b, 0, h-.3, 0, w, ht+.3, d, col]);
+ (tag && tag[0] === 'r' ? WALL2 : WALL).push([b, 0, h-.3, 0, w, ht+.3, d, col]);
  if (roofSet.has(b)) {
-  const hip = tag !== 'v' && rnd() < .45;
+  const hip = tag !== 'v' && tag !== 'rc' && tag !== 'rs' && rnd() < (tag === 'r' ? .28 : .45);
   (hip ? HIP : GAB).push([b, h+ht, w, d]);
-  if (rnd() < .75) CHIM.push([b, (rnd()-.5)*w*.5, h+ht+Math.min(w,d)*.18, (rnd()-.5)*d*.3]);
+  if (tag === 'r' ? rnd() < .6 : tag !== 'rs' && tag !== 'rc' && rnd() < .75) CHIM.push([b, (rnd()-.5)*w*.5, h+ht+Math.min(w,d)*.18, (rnd()-.5)*d*.3, tag === 'r' ? .3 : 1]);
  } else {
   CAP.push([b, h+ht, w, d]);
-  const n = tag === 'p' ? 2 : ht > 1.5 ? 1 + (rnd()*2|0) : 0;
-  for (let k = 0; k < n; k++) UNIT.push([b, tag === 'p' ? (k ? -1 : 1)*w*.25 : (rnd()-.5)*w*.5, h+ht, (rnd()-.5)*d*.4, tag === 'p' ? 1.4 : .5+rnd()*.7]);
+  const n = tag === 'p' ? 2 : ht > 1.5 ? 1 + (rnd()*2|0) : tag === 'ri' && w*d > 6 ? 1 + (rnd()*2|0) : 0;
+  for (let k = 0; k < n; k++) UNIT.push([b, tag === 'p' ? (k ? -1 : 1)*w*.25 : (rnd()-.5)*w*.5, h+ht, (rnd()-.5)*d*.4, tag === 'p' ? 1.4 : tag === 'ri' ? .25+rnd()*.25 : .5+rnd()*.7]);
  }
 });
-const bMat = new THREE.MeshLambertMaterial();
-const bMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1).translate(0,.5,0), bMat, WALL.length);
+const winU = { value: 0 };
+function winMat(U, V){
+ const m = new THREE.MeshLambertMaterial();
+ m.onBeforeCompile = (s) => {
+  s.uniforms.uNight = winU;
+  s.vertexShader = 'varying vec3 vWP; varying vec3 vWN;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vWP = (modelMatrix * instanceMatrix * vec4(transformed,1.0)).xyz; vWN = normalize(mat3(modelMatrix * instanceMatrix) * objectNormal);');
+  s.fragmentShader = 'uniform float uNight; varying vec3 vWP; varying vec3 vWN;\nfloat hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\n' + s.fragmentShader
+   .replace('#include <color_fragment>', `#include <color_fragment>
+ float side = 1.0 - step(0.5, abs(vWN.y));
+ float uu = abs(vWN.x) > abs(vWN.z) ? vWP.z : vWP.x;
+ float fx = fract(uu/${U.toFixed(3)}), fy = fract(vWP.y/${V.toFixed(3)});
+ float win = side * step(0.28,fx) * step(fx,0.72) * step(0.32,fy) * step(fy,0.8);
+ float lit = step(0.55, hs(vec2(floor(uu/${U.toFixed(3)}), floor(vWP.y/${V.toFixed(3)})) + floor(vWP.xz*0.07)));
+ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.22,0.27,0.33), win*0.7);`)
+   .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += win * lit * uNight * vec3(1.0,0.72,0.38);');
+ };
+ return m;
+}
+const bMat = winMat(1.3, .45);
+const bMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1).translate(0,.5,0), bMat, Math.max(1, WALL.length));
 WALL.forEach((q,i) => { place(q[0], q[1], q[2], q[3]); M.scale.set(q[4], q[5], q[6]); M.updateMatrix(); bMesh.setMatrixAt(i, M.matrix); bMesh.setColorAt(i, C(q[7])); });
+const b2Mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1).translate(0,.5,0), winMat(.42, .32), Math.max(1, WALL2.length));
+WALL2.forEach((q,i) => { place(q[0], q[1], q[2], q[3]); M.scale.set(q[4], q[5], q[6]); M.updateMatrix(); b2Mesh.setMatrixAt(i, M.matrix); b2Mesh.setColorAt(i, C(q[7])); });
+if (!WALL2.length) b2Mesh.setColorAt(0, C('#fff'));
 const roofMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
 const gMesh = new THREE.InstancedMesh(gableG, roofMat, Math.max(1, GAB.length));
 GAB.forEach((q,i) => { const [b,y,w,d] = q, swap = d > w; place(b, 0, y, 0); if (swap) M.rotateY(Math.PI/2); M.scale.set(swap ? d : w, Math.min(w,d)*.38, swap ? w : d); M.updateMatrix(); gMesh.setMatrixAt(i, M.matrix); });
 const hMesh = new THREE.InstancedMesh(hipG, roofMat, Math.max(1, HIP.length));
 HIP.forEach((q,i) => { const [b,y,w,d] = q; place(b, 0, y, 0); M.scale.set(w*1.05, Math.min(w,d)*.36, d*1.05); M.updateMatrix(); hMesh.setMatrixAt(i, M.matrix); });
 const capMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1).translate(0,.5,0), new THREE.MeshLambertMaterial({ color: '#8d9095' }), Math.max(1, CAP.length));
-CAP.forEach((q,i) => { const [b,y,w,d] = q; place(b, 0, y, 0); M.scale.set(w-.35, .1, d-.35); M.updateMatrix(); capMesh.setMatrixAt(i, M.matrix); });
+CAP.forEach((q,i) => { const [b,y,w,d] = q; place(b, 0, y, 0); M.scale.set(Math.max(.1, w - Math.min(.35, w*.12)), w < 2 ? .05 : .1, Math.max(.1, d - Math.min(.35, d*.12))); M.updateMatrix(); capMesh.setMatrixAt(i, M.matrix); });
 const unitMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1).translate(0,.5,0), new THREE.MeshLambertMaterial({ color: '#c4c7ca' }), Math.max(1, UNIT.length));
 UNIT.forEach((q,i) => { const [b,dx,y,dz,sz] = q; place(b, dx, y, dz); M.scale.set(sz, sz*.45, sz*.7); M.updateMatrix(); unitMesh.setMatrixAt(i, M.matrix); });
 const chMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(.28,.7,.28).translate(0,.35,0), new THREE.MeshLambertMaterial({ color: '#7b4a36' }), Math.max(1, CHIM.length));
-CHIM.forEach((q,i) => { const [b,dx,y,dz] = q; place(b, dx, y, dz); M.scale.set(1,1,1); M.updateMatrix(); chMesh.setMatrixAt(i, M.matrix); });
-[bMesh, gMesh, hMesh, capMesh, unitMesh, chMesh].forEach(m => { m.castShadow = true; m.receiveShadow = true; scene.add(m); });
-/* procedural windows, lit at night */
-const winU = { value: 0 };
-bMat.onBeforeCompile = (s) => {
- s.uniforms.uNight = winU;
- s.vertexShader = 'varying vec3 vWP; varying vec3 vWN;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vWP = (modelMatrix * instanceMatrix * vec4(transformed,1.0)).xyz; vWN = normalize(mat3(modelMatrix * instanceMatrix) * objectNormal);');
- s.fragmentShader = 'uniform float uNight; varying vec3 vWP; varying vec3 vWN;\nfloat hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\n' + s.fragmentShader
-  .replace('#include <color_fragment>', `#include <color_fragment>
- float side = 1.0 - step(0.5, abs(vWN.y));
- float uu = abs(vWN.x) > abs(vWN.z) ? vWP.z : vWP.x;
- float fx = fract(uu/1.3), fy = fract(vWP.y/0.45);
- float win = side * step(0.28,fx) * step(fx,0.72) * step(0.3,fy) * step(fy,0.8);
- float lit = step(0.55, hs(vec2(floor(uu/1.3), floor(vWP.y/0.45)) + floor(vWP.xz*0.07)));
- diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.22,0.27,0.33), win*0.7);`)
-  .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += win * lit * uNight * vec3(1.0,0.72,0.38);');
-};
+CHIM.forEach((q,i) => { const [b,dx,y,dz,k] = q; place(b, dx, y, dz); M.scale.set(k,k,k); M.updateMatrix(); chMesh.setMatrixAt(i, M.matrix); });
+[bMesh, b2Mesh, gMesh, hMesh, capMesh, unitMesh, chMesh].forEach(m => { m.castShadow = true; m.receiveShadow = true; scene.add(m); });
 /* road meshes */
 const rdMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1), new THREE.MeshLambertMaterial(), SEG.length);
 SEG.forEach((s,i) => { const [x1,z1,x2,z2,w,minor] = s, mx = (x1+x2)/2, mz = (z1+z2)/2; M.position.set(mx, roadY(mx,mz), mz); M.rotation.set(0, -Math.atan2(z2-z1, x2-x1), 0); M.scale.set(Math.hypot(x2-x1,z2-z1)+.6, .18, w); M.updateMatrix(); rdMesh.setMatrixAt(i, M.matrix); rdMesh.setColorAt(i, C(minor ? '#9a968d' : '#5b5d61')); });
 rdMesh.receiveShadow = true; scene.add(rdMesh);
+if (OR.length) {
+ const RCOL = ['#535559','#57595d','#5d5f63','#64666a','#7c7a75','#a08a68','#c7bca3'];
+ const orMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1), new THREE.MeshLambertMaterial(), OR.length);
+ OR.forEach((s,i) => { const [x1,z1,x2,z2,w,c] = s, mx = (x1+x2)/2, mz = (z1+z2)/2; M.position.set(mx, H(mx,mz) + .09, mz); M.rotation.set(0, -Math.atan2(z2-z1, x2-x1), 0); M.scale.set(Math.hypot(x2-x1,z2-z1) + w*.5, .1, w); M.updateMatrix(); orMesh.setMatrixAt(i, M.matrix); orMesh.setColorAt(i, C(RCOL[c])); });
+ const odMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1), new THREE.MeshBasicMaterial({ color: '#ecebe4' }), Math.max(1, OD.length));
+ OD.forEach((q,i) => { M.position.set(q[0], H(q[0],q[1]) + .145, q[1]); M.rotation.set(0,q[2],0); M.scale.set(.7, .01, .05); M.updateMatrix(); odMesh.setMatrixAt(i, M.matrix); });
+ orMesh.receiveShadow = true; scene.add(orMesh, odMesh);
+}
+/* vineyard rows */
+const vrMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1).translate(0,.5,0), new THREE.MeshLambertMaterial({ color: '#4f7a34' }), Math.max(1, OV.length));
+OV.forEach((q,i) => { M.position.set(q[0], H(q[0],q[1]) - .02, q[1]); M.rotation.set(0,0,0); M.scale.set(2.6, .22, .3); M.updateMatrix(); vrMesh.setMatrixAt(i, M.matrix); });
+vrMesh.castShadow = true; scene.add(vrMesh);
 const SW = [], DASH = [];
 SEG.forEach(s => { const [x1,z1,x2,z2,w,minor] = s, L = Math.hypot(x2-x1,z2-z1), a = -Math.atan2(z2-z1, x2-x1), nx = -(z2-z1)/L, nz = (x2-x1)/L, mx = (x1+x2)/2, mz = (z1+z2)/2;
  const city = Math.hypot(mx, mz*1.15) < 300 || VIL.some(v => Math.hypot(mx-v[0], mz-v[1]) < v[2]);
@@ -427,14 +498,15 @@ const balG = merge([[new THREE.BoxGeometry(1,.07,.6), '#d8d4cc'], [new THREE.Box
 const balMesh = new THREE.InstancedMesh(balG, new THREE.MeshLambertMaterial({ vertexColors: true }), Math.max(1, BAL.length));
 BAL.forEach((q,i) => { M.position.set(q[0], q[2], q[1]); M.rotation.set(0,q[3],0); M.scale.set(q[4],1,1); M.updateMatrix(); balMesh.setMatrixAt(i, M.matrix); });
 const ghMesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(1,1,1,12,1,true,0,Math.PI).rotateZ(Math.PI/2), new THREE.MeshLambertMaterial({ color: '#eef3f2', transparent: true, opacity: .78, side: THREE.DoubleSide }), Math.max(1, GH.length));
-GH.forEach((q,i) => { M.position.set(q[0], H(q[0],q[1]), q[1]); M.rotation.set(0,q[2],0); M.scale.set(12, 1.25, 1.3); M.updateMatrix(); ghMesh.setMatrixAt(i, M.matrix); });
+GH.forEach((q,i) => { M.position.set(q[0], H(q[0],q[1]), q[1]); M.rotation.set(0,q[2],0); if (q[3]) M.scale.set(3.1, .32, .4); else M.scale.set(12, 1.25, 1.3); M.updateMatrix(); ghMesh.setMatrixAt(i, M.matrix); });
 [fenMesh, gardMesh, poolMesh, balMesh, ghMesh].forEach(m => { m.castShadow = m !== gardMesh; m.receiveShadow = true; scene.add(m); });
 /* street lamps: posts + glowing heads at night */
 const LP = [], POST = [];
 MAJOR.forEach(p => { for (let i = 0; i < p.length-1; i += 2) { const [x,z] = p[i], [x2,z2] = p[i+1], L = Math.hypot(x2-x,z2-z) || 1, nx = -(z2-z)/L, nz = (x2-x)/L, a = -Math.atan2(z2-z, x2-x); for (const sg of [1,-1]) { const px = x + nx*3.3*sg, pz = z + nz*3.3*sg; POST.push([px, pz, a + (sg > 0 ? Math.PI : 0)]); LP.push(px - nx*.6*sg, roadY(px,pz)+1.75, pz - nz*.6*sg); } } });
+for (let i = 0; i < OR.length; i += 5) { const [x1,z1,x2,z2,w,c] = OR[i]; if (c > 3) continue; const L = Math.hypot(x2-x1,z2-z1) || 1, nx = -(z2-z1)/L, nz = (x2-x1)/L, sg = i % 2 ? 1 : -1, px = x1 + nx*(w/2+.15)*sg, pz = z1 + nz*(w/2+.15)*sg; POST.push([px, pz, -Math.atan2(z2-z1, x2-x1) + (sg > 0 ? Math.PI : 0), .4]); LP.push(px - nx*.25*sg, H(px,pz) + .72, pz - nz*.25*sg); }
 const postG = merge([[new THREE.CylinderGeometry(.05,.07,1.8,5).translate(0,.9,0), '#5d6166'], [new THREE.BoxGeometry(.08,.06,.7).translate(0,1.8,.3), '#5d6166'], [new THREE.BoxGeometry(.2,.08,.25).translate(0,1.76,.6), '#e8e4d6']]);
 const postMesh = new THREE.InstancedMesh(postG, new THREE.MeshLambertMaterial({ vertexColors: true }), POST.length);
-POST.forEach((q,i) => { M.position.set(q[0], roadY(q[0],q[1]), q[1]); M.rotation.set(0, q[2] + Math.PI/2, 0); M.scale.set(1,1,1); M.updateMatrix(); postMesh.setMatrixAt(i, M.matrix); });
+POST.forEach((q,i) => { M.position.set(q[0], q[3] ? H(q[0],q[1]) : roadY(q[0],q[1]), q[1]); M.rotation.set(0, q[2] + Math.PI/2, 0); M.scale.set(q[3] || 1, q[3] || 1, q[3] || 1); M.updateMatrix(); postMesh.setMatrixAt(i, M.matrix); });
 scene.add(postMesh);
 const lampG = new THREE.BufferGeometry(); lampG.setAttribute('position', new THREE.Float32BufferAttribute(LP, 3));
 const lampM = new THREE.PointsMaterial({ color: '#ffcf87', size: 1.6, transparent: true, opacity: 0, depthWrite: false });
@@ -446,7 +518,7 @@ for (let i = 0; i < 26000 && T.length < 7500; i++) {
  const x = -950 + rnd()*1450, z = -340 + rnd()*1430, h = H(x,z), dr = Math.abs(z - riverZ(x)), sd = strD(x,z), vd = Math.min(...VIL.map(v => Math.hypot(x-v[0], z-v[1]) - v[2]));
  let ok = false;
  if (z > MT0) ok = rnd() < .45 && h < 190;
- else if (sd > 2.5 && sd < 7) ok = rnd() < .8;
+ else if (OSM ? sd > .9 && sd < 2.6 : sd > 2.5 && sd < 7) ok = rnd() < .8;
  else if (vd > 0 && vd < 25) ok = rnd() < .3 && !onRoad(x,z,1.5);
  else if (z > 260 && z < MT0) ok = rnd() < .025;
  else if (dr > 13 && dr < 18.5) ok = rnd() < .7;
@@ -454,6 +526,8 @@ for (let i = 0; i < 26000 && T.length < 7500; i++) {
  else if (near(x,z,-25,58,15) || near(x,z,240,172,24) || near(x,z,-250,-166,14) && x > -360) ok = rnd() < .75;
  else if (Math.hypot(x, z*1.15) > 120 && Math.hypot(x, z*1.15) < 330 && z < 240 && rnd() < .12) ok = true;
  if (ok && z < MT0 && onRoad(x,z,1.5)) ok = false;
+ if (ok && inOSM(x,z) && z < MT0 && !(sd > .9 && sd < 2.6)) ok = false;
+ if (ok && inOSM(x,z) && onOR(x,z,.5)) ok = false;
  if (ok) T.push([x,z,h, z > MT0 ? 2.5+rnd()*2 : 1.3+rnd()*1.3, rnd()*3|0]);
 }
 VT.forEach(t => T.push(t));
@@ -468,7 +542,7 @@ TD.forEach(putT(tMesh)); TC.forEach(putT(cMesh));
 tMesh.castShadow = cMesh.castShadow = true; scene.add(tMesh, cMesh);
 /* vineyards and orchards around the villages */
 const VR = [];
-for (let i = 0; i < 160; i++) { const cx = -820 + rnd()*500, cz = 420 + rnd()*360; if (VIL.some(v => Math.hypot(cx-v[0], cz-v[1]) < v[2]+15) || strD(cx,cz) < 12 || onRoad(cx,cz,8)) continue; const a = Math.floor(rnd()*4)*Math.PI/4 * .25; for (let r = 0; r < 9; r++) VR.push([cx + Math.sin(a)*r*2.2, cz + Math.cos(a)*r*2.2, a]); }
+for (let i = 0; i < (OSM ? 0 : 160); i++) { const cx = -820 + rnd()*500, cz = 420 + rnd()*360; if (VIL.some(v => Math.hypot(cx-v[0], cz-v[1]) < v[2]+15) || strD(cx,cz) < 12 || onRoad(cx,cz,8)) continue; const a = Math.floor(rnd()*4)*Math.PI/4 * .25; for (let r = 0; r < 9; r++) VR.push([cx + Math.sin(a)*r*2.2, cz + Math.cos(a)*r*2.2, a]); }
 const vMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1).translate(0,.5,0), new THREE.MeshLambertMaterial({ color: '#4f7a34' }), Math.max(1, VR.length));
 VR.forEach((q,i) => { M.position.set(q[0], H(q[0],q[1])-.05, q[1]); M.rotation.set(0,q[2],0); M.scale.set(16, .7, .55); M.updateMatrix(); vMesh.setMatrixAt(i, M.matrix); });
 vMesh.castShadow = true; scene.add(vMesh);
@@ -531,8 +605,13 @@ SQ.forEach(([x,z,r]) => {
  lm(new THREE.BoxGeometry(2.4,1.1,.9).translate(0,.55,0), '#7d8a94', x + 8, z - 7, 0, r);
 });
 for (let k = 0; k < 4; k++) lm(new THREE.CylinderGeometry(.16,.16,1.1,8).translate(0,.55,0), '#f6f1e6', -701.5 + k*1.4, 758.9 + k*.17);
+/* churches: bell tower + dome on the real church footprints */
+ CHURCH.forEach(([x, z, h, w, d, rot]) => { const L = Math.max(w,d), tw = Math.min(w,d)*.55, th = 1.9, ang = w >= d ? rot : rot + Math.PI/2;
+  lm(new THREE.BoxGeometry(tw, th, tw).translate(-L/2 + tw/2, th/2, 0), '#f3eee4', x, z, 0, ang);
+  lm(new THREE.SphereGeometry(tw*.55, 12, 8, 0, Math.PI*2, 0, Math.PI/2).translate(-L/2 + tw/2, th, 0), '#8aa07a', x, z, 0, ang);
+  lm(new THREE.BoxGeometry(.04, .35, .04).translate(-L/2 + tw/2, th + tw*.55 + .15, 0), '#d4af37', x, z, 0, ang); });
 /* Parvenetska reka ribbon */
-{ const pos = [], idx = []; STR.forEach(([x,z], i) => { const n = STR[Math.min(i+1, STR.length-1)], q = STR[Math.max(i-1,0)], dx = n[0]-q[0], dz = n[1]-q[1], l = Math.hypot(dx,dz) || 1, w = 1.8 + i/STR.length*1.5; const y = H(x,z) + .12; pos.push(x - dz/l*w, y, z + dx/l*w, x + dz/l*w, y, z - dx/l*w); if (i) { const a = (i-1)*2; idx.push(a, a+1, a+2, a+1, a+3, a+2); } });
+{ const pos = [], idx = []; STR.forEach(([x,z], i) => { const n = STR[Math.min(i+1, STR.length-1)], q = STR[Math.max(i-1,0)], dx = n[0]-q[0], dz = n[1]-q[1], l = Math.hypot(dx,dz) || 1, w = OSM ? .45 + i/STR.length*.5 : 1.8 + i/STR.length*1.5; const y = H(x,z) + .12; pos.push(x - dz/l*w, y, z + dx/l*w, x + dz/l*w, y, z - dx/l*w); if (i) { const a = (i-1)*2; idx.push(a, a+1, a+2, a+1, a+3, a+2); } });
   const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); sg.setIndex(idx); sg.computeVertexNormals();
   scene.add(new THREE.Mesh(sg, new THREE.MeshLambertMaterial({ color: '#5a8fb8', side: THREE.DoubleSide }))); }
 /* train, boats, cars, birds, clouds */
@@ -555,7 +634,8 @@ const parkCols = ['#c8372b','#f2f2ee','#2b2f36','#2f5d8e','#9aa1a8','#d8d4cc','#
 PARK.forEach((q,i) => { M.position.set(q[0], H(q[0],q[1]), q[1]); M.rotation.set(0,q[2],0); M.scale.set(.5,.5,.5); M.updateMatrix(); parkM.setMatrixAt(i, M.matrix); parkM.setColorAt(i, C(parkCols[q[3]])); });
 parkM.castShadow = true; scene.add(parkM);
 const cars = []; const carCols = ['#c8372b','#f2f2ee','#2b2f36','#2f5d8e','#9aa1a8','#d8d4cc','#4a6e3c','#7a1f2b'];
-for (let i = 0; i < NC; i++) { const r = CARS[i % CARS.length]; cars.push({ r, s: rnd()*r.L[r.L.length-1], v: (6 + rnd()*7) * (rnd() < .5 ? 1 : -1) }); carM.setColorAt(i, C(carCols[i % 8])); }
+const OCW = OCARS.flatMap(r => Array(r.w).fill(r));
+for (let i = 0; i < NC; i++) { const r = i >= 150 && OCW.length ? OCW[(rnd()*OCW.length)|0] : CARS[i % CARS.length]; cars.push({ r, s: rnd()*r.L[r.L.length-1], v: (6 + rnd()*7) * (rnd() < .5 ? 1 : -1) }); carM.setColorAt(i, C(carCols[i % 8])); }
 for (let j = 0; j < NBUS; j++) { const r = CARS[(j*5) % CARS.length]; cars.push({ r, s: rnd()*r.L[r.L.length-1], v: (5 + rnd()*2) * (j % 2 ? 1 : -1), bus: j }); }
 carM.castShadow = true; scene.add(carM);
 const carLG = new THREE.BufferGeometry(); carLG.setAttribute('position', new THREE.BufferAttribute(new Float32Array((NC+NBUS)*3), 3));
@@ -586,10 +666,12 @@ sun.shadow.bias = -.0008; scene.add(sun, sun.target);
 scene.fog = new THREE.Fog('#93c6ea', 400, 1200);
 
 /* ---------- conditions ---------- */
+let LUV = null;
 function paint(){
  const P = PAL[st.season], snow = st.season === 'zima' ? 1 : st.weather === 'snih' ? .85 : 0;
  const line = { jaro:150, leto:400, podzim:165, zima:60 }[st.season] - (st.weather === 'snih' ? 30 : 0);
  const col = tg.attributes.color, c = new THREE.Color();
+ if (OSM && !LUV) { LUV = new Int8Array(tp.count).fill(-1); for (let i = 0; i < tp.count; i++) { const x = tp.getX(i), z = tp.getZ(i); if (inOSM(x,z)) LUV[i] = window._luAt(x,z); } }
  for (let i = 0; i < tp.count; i++) {
   const x = tp.getX(i), z = tp.getZ(i), h = tp.getY(i);
   if (h < -.4) c.copy(sand);
@@ -599,6 +681,9 @@ function paint(){
    c.copy(P.grass);
    if (r > 300 && z < MT0+60) c.lerp(P.field[Math.floor(fh*4)], .85 * sm(300, 380, r));
    c.lerp(P.hill, sm(1.5,5,h - rise(z)));
+   if (LUV && LUV[i] >= 0) { const u = LUV[i]; const S = st.season;
+    const LC = { 0: '#a9b07a', 2: { jaro:'#8aa05a', leto:'#6f8c45', podzim:'#a87e3a', zima:'#8f846a' }[S], 3: { jaro:'#8fbf6a', leto:'#6f9a48', podzim:'#a8823e', zima:'#8f8a73' }[S], 4: '#4a6a36', 5: { jaro:'#93c060', leto:'#a9b45a', podzim:'#a8994e', zima:'#9a9677' }[S], 6: '#b8b2a5', 7: '#8a9a78', 8: '#c9ccc4', 9: '#6fa84f' }[u];
+    if (LC) c.set(LC); }
    c.lerp(urban, uw);
    const m = sm(MT0-30, MT0+80, z); if (m > 0) { c.lerp(P.mtn, m); c.lerp(rock, sm(150,210,h)*.5); }
    if (z > MT0 - 60 && h > line) c.lerp(snowC, sm(line, line+15, h));
@@ -615,7 +700,7 @@ function paint(){
  GARD.forEach((q,i) => { const gc = C(q[5]); if (st.season === 'podzim') gc.lerp(C('#a8834a'), .5); if (st.season === 'zima') gc.lerp(C('#8f8a73'), .6); if (snow) gc.lerp(snowC, .9); gardMesh.setColorAt(i, gc); });
  if (!GARD.length) gardMesh.setColorAt(0, C('#fff'));
  [tMesh, cMesh, gMesh, hMesh, gardMesh].forEach(m => m.instanceColor.needsUpdate = true);
- capMesh.material.color.set(snow ? '#eef1f4' : '#8d9095'); vMesh.material.color.set({ jaro:'#6e9a3e', leto:'#4f7a34', podzim:'#a5782e', zima:'#6b5a46' }[st.season]);
+ capMesh.material.color.set(snow ? '#eef1f4' : '#8d9095'); vMesh.material.color.set({ jaro:'#6e9a3e', leto:'#4f7a34', podzim:'#a5782e', zima:'#6b5a46' }[st.season]); vrMesh.material.color.copy(vMesh.material.color);
  street.material.color.set(snow ? '#f4f6f8' : '#e9dfcc');
  light();
 }
@@ -678,7 +763,7 @@ $('cclose').onclick = () => { $('card').style.display = 'none'; };
 let flight = null;
 function flyTo(p){
  const to = new THREE.Vector3(p.x, p.y - 2, p.z);
- const dir = camera.position.clone().sub(controls.target).setLength(p.id >= 21 || p.id === 14 || p.id === 15 ? 120 : 70);
+ const dir = camera.position.clone().sub(controls.target).setLength(p.id >= 21 ? 55 : p.id === 14 || p.id === 15 ? 120 : 70);
  dir.y = Math.max(dir.y, 30);
  flight = { t:0, ft: controls.target.clone(), fc: camera.position.clone(), tt: to, tc: to.clone().add(dir), p };
 }
@@ -720,13 +805,13 @@ function frame(){
  boats.forEach((b,k) => { b.position.x += (k%2 ? -4 : 4.5)*dt; if (b.position.x > -142) b.position.x = -358; if (b.position.x < -358) b.position.x = -142; });
  const la = carLG.attributes.position.array;
  cars.forEach((c,i) => {
-  const L = c.r.L, tot = L[L.length-1]; c.s = (c.s + c.v*dt + tot) % tot;
+  const L = c.r.L, tot = L[L.length-1]; c.s += c.v*dt; if (c.r.k) { if (c.s > tot) { c.s = tot; c.v = -c.v; } if (c.s < 0) { c.s = 0; c.v = -c.v; } } else c.s = (c.s + tot) % tot;
   let k = 1; while (k < L.length-1 && L[k] < c.s) k++;
   const a = c.r.p[k-1], b = c.r.p[k], f = (c.s - L[k-1]) / Math.max(.001, L[k]-L[k-1]);
-  const dx = b[0]-a[0], dz = b[1]-a[1], len = Math.hypot(dx,dz) || 1, side = c.v > 0 ? 1.2 : -1.2;
-  const x = a[0] + dx*f - dz/len*side, z = a[1] + dz*f + dx/len*side, y = roadY(x,z) + .09;
-  M.position.set(x, y, z); M.rotation.set(0, -Math.atan2(dz*Math.sign(c.v), dx*Math.sign(c.v)), 0); if (c.bus === undefined) { M.scale.set(.5,.5,.5); M.updateMatrix(); carM.setMatrixAt(i, M.matrix); } else { M.scale.set(.62,.62,.62); M.updateMatrix(); busM.setMatrixAt(c.bus, M.matrix); }
-  la[i*3] = x + dx/len*Math.sign(c.v)*(c.bus === undefined ? .55 : .85); la[i*3+1] = y + .2; la[i*3+2] = z + dz/len*Math.sign(c.v)*(c.bus === undefined ? .55 : .85);
+  const dx = b[0]-a[0], dz = b[1]-a[1], len = Math.hypot(dx,dz) || 1, side = (c.v > 0 ? 1 : -1) * (c.r.off || 1.2);
+  const x = a[0] + dx*f - dz/len*side, z = a[1] + dz*f + dx/len*side, y = c.r.k ? H(x,z) + .14 : roadY(x,z) + .09;
+  M.position.set(x, y, z); M.rotation.set(0, -Math.atan2(dz*Math.sign(c.v), dx*Math.sign(c.v)), 0); if (c.bus === undefined) { const k = c.r.k || .5; M.scale.set(k,k,k); M.updateMatrix(); carM.setMatrixAt(i, M.matrix); } else { M.scale.set(.62,.62,.62); M.updateMatrix(); busM.setMatrixAt(c.bus, M.matrix); }
+  const lf = c.bus === undefined ? 1.1*(c.r.k || .5) : .85; la[i*3] = x + dx/len*Math.sign(c.v)*lf; la[i*3+1] = y + .4*(c.r.k || .5); la[i*3+2] = z + dz/len*Math.sign(c.v)*lf;
  });
  carM.instanceMatrix.needsUpdate = busM.instanceMatrix.needsUpdate = true; carLG.attributes.position.needsUpdate = true;
  birds.forEach((b,i) => {
@@ -748,7 +833,7 @@ function frame(){
 }
 $('load').remove();
 frame();
-}
+})();
 </script>
 </body>
 </html>
