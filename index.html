@@ -58,7 +58,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--ochre);outline-
 #lchips button[aria-pressed=true]{opacity:1;background:var(--line)}
 .ic{width:22px;height:22px;flex:none;border-radius:50%;display:grid;place-items:center;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
 .ic svg{width:13px;height:13px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-#sights{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#sights{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1}
 .sg{position:absolute;left:0;top:0;pointer-events:auto;display:none;align-items:center;gap:4px;border:0;background:none;padding:0;cursor:pointer}
 .sg span{background:rgba(255,255,255,.92);color:#14202e;font-size:12px;font-weight:700;padding:1px 7px;border-radius:9px;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.25)}
 body.clean #sights{display:none}
@@ -72,7 +72,7 @@ body.clean #sights{display:none}
 #qlist .pb{height:5px;border-radius:3px;background:var(--line);margin-top:3px;overflow:hidden}#qlist .pb i{display:block;height:100%;background:#e3a21a}
 #era{width:100%;accent-color:#a04000}#eralab{font-weight:800;font-size:14px}#eratxt{font-size:13px;margin:4px 0 6px;color:var(--mut)}
 body.m-kids #tlsec{display:none}
-#quiz{left:50%;top:50%;transform:translate(-50%,-50%);width:min(380px,calc(100% - 28px));padding:16px;z-index:8}
+#quiz{left:50%;top:50%;transform:translate(-50%,-50%);width:min(380px,calc(100% - 28px));padding:16px;z-index:30;background:light-dark(#fff,#101826);box-shadow:0 0 0 100vmax rgba(10,20,35,.45),0 10px 30px rgba(0,0,0,.3)}
 #quiz[hidden]{display:none}#quiz b{color:#a5730a}#quiz p{margin:6px 0 10px;font-size:16px}
 #qzo{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}#qzo button{min-height:44px;border:1px solid var(--line);border-radius:10px;background:none;font-size:15px;text-align:left;padding:8px 12px}
 #qzo button.ok{background:#d9f2df;border-color:#2f7d4a;color:#14202e}#qzo button.bad{background:#fbe0dc;border-color:#c0533a;color:#14202e}
@@ -113,9 +113,10 @@ body.clean #nav{display:grid!important}
 #nav button:active{background:var(--ochre)}
 @media(max-width:700px){#nav{bottom:150px}}
 #fps{position:absolute;left:8px;bottom:4px;font:11px/1.2 monospace;color:#fff;text-shadow:0 0 3px #000;pointer-events:none;opacity:.8}
-#toast{position:absolute;left:50%;top:16px;transform:translate(-50%,-80px);background:var(--ochre);color:#1d1404;font-weight:800;padding:10px 18px;border-radius:999px;transition:transform .35s;pointer-events:none;white-space:nowrap}
+#toast{z-index:40;position:absolute;left:50%;top:16px;transform:translate(-50%,-80px);background:var(--ochre);color:#1d1404;font-weight:800;padding:10px 18px;border-radius:999px;transition:transform .35s;pointer-events:none;white-space:nowrap}
 #toast.show{transform:translate(-50%,0)}
-#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1}
+.pnl{z-index:5}
 .lbl{position:absolute;left:0;top:0;pointer-events:auto;border:0;background:rgba(255,255,255,.92);color:#14202e;border-radius:999px;padding:3px 9px 3px 3px;display:flex;gap:5px;align-items:center;font-size:13px;font-weight:700;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.25)}
 .lbl .dot{width:18px;height:18px;font-size:11px;background:#c0533a}
 .lbl.on .dot{background:#2f7d4a}
@@ -408,6 +409,8 @@ const urban = C('#cfc5ae'), sand = C('#c9b98f'), snowC = C('#f1f4f7'), rock = C(
 
 const scene = new THREE.Scene();
 const ERA_OBJS = [], ERA_INST = [];
+const GLOW = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext && c.getContext('2d'); if (g) { const r = g.createRadialGradient(32,32,0,32,32,32); r.addColorStop(0,'rgba(255,255,255,1)'); r.addColorStop(.25,'rgba(255,255,255,.75)'); r.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0,0,64,64); } return new THREE.CanvasTexture(c); })();
+const ROADMATS = [];
 const eraObj = (o, f, t = 9) => { ERA_OBJS.push([o, f, t]); return o; };
 const renderer = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: true });
 let PR = Math.min(1.5, devicePixelRatio);
@@ -697,12 +700,12 @@ CHIM.forEach((q,i) => { const [b,dx,y,dz,k] = q; place(b, dx, y, dz); M.scale.se
 [[bMesh, WALL], [b2Mesh, WALL2], [gMesh, GAB], [hMesh, HIP], [capMesh, CAP], [unitMesh, UNIT], [chMesh, CHIM]].forEach(([m, L]) => ERA_INST.push([m, Uint8Array.from(L, q => q[0][9] || 5)]));
 [bMesh, b2Mesh, gMesh, hMesh, capMesh, unitMesh, chMesh].forEach(m => { m.castShadow = true; m.receiveShadow = true; scene.add(m); });
 /* road meshes */
-const rdMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1), new THREE.MeshLambertMaterial(), SEG.length);
+const rdMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1), new THREE.MeshLambertMaterial(), SEG.length); ROADMATS.push(rdMesh.material);
 SEG.forEach((s,i) => { const [x1,z1,x2,z2,w,minor] = s, mx = (x1+x2)/2, mz = (z1+z2)/2; M.position.set(mx, roadY(mx,mz), mz); M.rotation.set(0, -Math.atan2(z2-z1, x2-x1), 0); M.scale.set(Math.hypot(x2-x1,z2-z1)+.6, .18, w); M.updateMatrix(); rdMesh.setMatrixAt(i, M.matrix); rdMesh.setColorAt(i, C(minor ? '#9a968d' : '#5b5d61')); });
 rdMesh.receiveShadow = true; scene.add(rdMesh); eraObj(rdMesh, 5);
 if (OR.length) {
  const RCOL = ['#535559','#57595d','#5d5f63','#64666a','#7c7a75','#a08a68','#c7bca3'];
- const orMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1), new THREE.MeshLambertMaterial(), OR.length);
+ const orMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1), new THREE.MeshLambertMaterial(), OR.length); ROADMATS.push(orMesh.material);
  OR.forEach((s,i) => { const [x1,z1,x2,z2,w,c] = s, mx = (x1+x2)/2, mz = (z1+z2)/2; M.position.set(mx, H(mx,mz) + .09, mz); M.rotation.set(0, -Math.atan2(z2-z1, x2-x1), 0); M.scale.set(Math.hypot(x2-x1,z2-z1) + w*.5, .1, w); M.updateMatrix(); orMesh.setMatrixAt(i, M.matrix); orMesh.setColorAt(i, C(RCOL[c])); });
  const odMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1), new THREE.MeshBasicMaterial({ color: '#ecebe4' }), Math.max(1, OD.length));
  OD.forEach((q,i) => { M.position.set(q[0], H(q[0],q[1]) + .145, q[1]); M.rotation.set(0,q[2],0); M.scale.set(.7, .01, .05); M.updateMatrix(); odMesh.setMatrixAt(i, M.matrix); });
@@ -747,7 +750,7 @@ const postMesh = new THREE.InstancedMesh(postG, new THREE.MeshLambertMaterial({ 
 POST.forEach((q,i) => { M.position.set(q[0], q[3] ? H(q[0],q[1]) : roadY(q[0],q[1]), q[1]); M.rotation.set(0, q[2] + Math.PI/2, 0); M.scale.set(q[3] || 1, q[3] || 1, q[3] || 1); M.updateMatrix(); postMesh.setMatrixAt(i, M.matrix); });
 scene.add(postMesh); eraObj(postMesh, 5);
 const lampG = new THREE.BufferGeometry(); lampG.setAttribute('position', new THREE.Float32BufferAttribute(LP, 3));
-const lampM = new THREE.PointsMaterial({ color: '#ffcf87', size: 1.6, transparent: true, opacity: 0, depthWrite: false });
+const lampM = new THREE.PointsMaterial({ color: '#ffcf87', size: 2.4, map: GLOW, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
 eraObj(scene.add(new THREE.Points(lampG, lampM)).children[scene.children.length - 1], 5);
 
 /* trees */
@@ -943,7 +946,7 @@ for (let i = 0; i < NC; i++) { const r = i >= 150 && OCW.length ? OCW[(rnd()*OCW
 for (let j = 0; j < NBUS; j++) { const r = CARS[(j*5) % CARS.length]; cars.push({ r, s: rnd()*r.L[r.L.length-1], v: (5 + rnd()*2) * (j % 2 ? 1 : -1), bus: j }); }
 scene.add(carM); eraObj(carM, 5);
 const carLG = new THREE.BufferGeometry(); carLG.setAttribute('position', new THREE.BufferAttribute(new Float32Array((NC+NBUS)*3), 3));
-const carLM = new THREE.PointsMaterial({ color: '#fff1c4', size: 1.2, transparent: true, opacity: 0, depthWrite: false });
+const carLM = new THREE.PointsMaterial({ color: '#fff1c4', size: 1.1, map: GLOW, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
 const carL = new THREE.Points(carLG, carLM); carL.frustumCulled = false; scene.add(carL); eraObj(carL, 5);
 const birdG = new THREE.BufferGeometry(); birdG.setAttribute('position', new THREE.Float32BufferAttribute([-1,0,-.4, 0,0,.5, 0,0,-.2, 0,0,-.2, 0,0,.5, 1,0,-.4], 3)); birdG.computeVertexNormals();
 const FLOCKS = [[35,-80,26,22],[-838,1071,40,20],[-712,748,45,20]];
@@ -963,6 +966,7 @@ const precip = new THREE.Points(pg, pMat); precip.frustumCulled = false; scene.a
 
 /* lights */
 const hemi = new THREE.HemisphereLight('#cfe6ff', '#6b5a3a', .6); scene.add(hemi);
+const moonL = new THREE.DirectionalLight('#a9bde8', 0); scene.add(moonL, moonL.target);
 const sun = new THREE.DirectionalLight('#fff3dc', 1); sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024);
 Object.assign(sun.shadow.camera, { left:-110, right:110, top:110, bottom:-110, near:10, far:900 });
@@ -1020,8 +1024,10 @@ function light(){
  scene.fog.near = f[0]; scene.fog.far = f[1];
  sun.intensity = day * (1 - ow*.75) * 1.05;
  sun.color.set(elev < .25 ? '#ffc58f' : '#fff3dc');
- hemi.intensity = .22 + .5*day;
- hemi.color.set(day > .3 ? '#cfe6ff' : '#5a6f9a');
+ hemi.intensity = .42 + .3*day;
+ hemi.color.set(day > .3 ? '#cfe6ff' : '#7f93c4'); hemi.groundColor.set(day > .3 ? '#6b5a3a' : '#3a3550');
+ moonL.intensity = (1-day) * (st.weather === 'jasno' ? .55 : .3);
+ ROADMATS.forEach(m => m.emissive.set('#c08a4a').multiplyScalar((1-day) * .22));
  winU.value = (1-day) * 1.1;
  lampM.opacity = carLM.opacity = sm(.25, .8, 1-day);
  clouds.visible = st.weather !== 'mlha';
@@ -1283,7 +1289,7 @@ function frameBody(){
  controls.update();
  const tgt = controls.target, dist = camera.position.distanceTo(tgt);
  for (const p of POI) if (!st.visited[p.id] && dist < 120 && Math.hypot(tgt.x-p.x, tgt.z-p.z) < 18) collect(p);
- if (window._sunDir) { sun.position.copy(tgt).add(window._sunDir); sun.target.position.copy(tgt); }
+ if (window._sunDir) { sun.position.copy(tgt).add(window._sunDir); sun.target.position.copy(tgt); moonL.position.set(tgt.x - window._sunDir.x, tgt.y + 260, tgt.z - window._sunDir.z + 80); moonL.target.position.copy(tgt); }
  if (precip.visible) {
   const sp = st.weather === 'snih' ? 9 : 70, a = pg.attributes.position.array;
   for (let i = 0; i < PN; i++) { a[i*3+1] -= sp*dt*(.7 + (i%5)*.1); if (st.weather === 'snih') a[i*3] += Math.sin(i + clock.elapsedTime)*dt*1.5; if (a[i*3+1] < 0) a[i*3+1] = 140; }
