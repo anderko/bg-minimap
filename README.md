@@ -23,6 +23,8 @@ Serve the folder with any static server (for example `python3 -m http.server`) a
 - City centres of Sofia, Varna, Burgas and Veliko Tarnovo with real buildings and landmark models, loaded on demand
 - Optional ambient sound synthesised in the browser (wind, water, birds, crickets, church bells, gulls, sheep bells) and stars at night; sounds follow the season
 - Borders and names of all provinces and municipalities (from OpenStreetMap, built together with the detail tiles; can be switched off in the diary's Map tab)
+- Every town and village can be collected by flying to it; names show from further away with decluttering; towns and villages of neighbouring countries inside the map rectangle are fetched by `tools/fetch_abroad.py`
+- Zoomed in, the map challenge asks for the villages around the current view
 - School grade selector (all, 1–4, 5–7, 8–12) that adapts tools, text size and question difficulty
 - Map challenge: a place is named and the player taps where it is on the map; points by distance, five rounds, best score per grade, shareable result
 - For primary-school children: “Heroes of Bulgaria” – 16 collectible cards on the map (Levski, Botev, Vazov, Paisiy, Tsar Simeon, Rayna Knyaginya, Dr Grigorov, Valya Balkanska and others) with an album, a guessing game and sharing; and “History in 60 seconds”, a flight through ten moments from the Varna gold to the Unification of 1885
