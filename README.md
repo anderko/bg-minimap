@@ -22,7 +22,6 @@ Serve the folder with any static server (for example `python3 -m http.server`) a
 - Live detail from OpenStreetMap: when the page is allowed to fetch from the internet (for example on GitHub Pages), real buildings, streets and named places load for any town or village in the country as you zoom in
 - City centres of Sofia, Varna, Burgas and Veliko Tarnovo with real buildings and landmark models, loaded on demand
 - Optional ambient sound synthesised in the browser (wind, water, birds, crickets, church bells, gulls, sheep bells) and stars at night; sounds follow the season
-- Optional folk-style music composed on the fly for the folklore region under the camera (Rhodopes, Thrace, Shopluk, Pirin, Dobrudzha, Northern Bulgaria, Strandzha), varied by season
 - For primary-school children: “Heroes of Bulgaria” – 16 collectible cards on the map (Levski, Botev, Vazov, Paisiy, Tsar Simeon, Rayna Knyaginya, Dr Grigorov, Valya Balkanska and others) with an album, a guessing game and sharing; and “History in 60 seconds”, a flight through ten moments from the Varna gold to the Unification of 1885
 - Travel diary with places in five languages (EN, BG, CS, SK, DE), photos, "Did you know?" facts and visitor tips
 - Search, layers (churches, schools, ruins, restaurants, wineries...), hiking trails with elevation profiles
@@ -47,5 +46,5 @@ Serve the folder with any static server (for example `python3 -m http.server`) a
 - Map data © OpenStreetMap contributors, ODbL
 - Terrain: Terrain Tiles (Mapzen, AWS Open Data)
 - Photos: Wikimedia Commons, credits and licences in `photos/credits.json`
-- Music: real recordings are streamed, unmodified, from the Free Music Archive: NY Bulgarian Women’s Choir “Yasna Voices”, live at the 2014 Golden Festival (WFMU), CC BY-NC-ND 3.0. Tracks, region mapping and source links are in `music/manifest.json`. A file placed in `music/` can be listed there too. If no recording can be played, the map falls back to generated music.
+- Music: a real recording is streamed, unmodified, from the Free Music Archive: Cherven Traktor, “Live at 2018 Golden Festival” (WFMU), CC BY-NC-ND 4.0 – a Bulgarian folk band with gaida, kaval, gadulka, tambura and tapan. Source link and licence are in `music/manifest.json`; further recordings can be listed there per folklore region. Where the recording cannot be played (for example inside the Claude artifact) there is no music.
 - Detail tiles: `tools/make_tiles.py` cuts a Geofabrik OpenStreetMap extract of Bulgaria into 2.4 km tiles; `.github/workflows/deploy.yml` builds them and publishes the site to the `gh-pages` branch. Where pre-built tiles are missing the map asks public OpenStreetMap servers instead.
