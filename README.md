@@ -17,6 +17,8 @@ Serve the folder with any static server (for example `python3 -m http.server`) a
 
 ## Features
 
+- City centres of Sofia, Varna, Burgas and Veliko Tarnovo with real buildings and landmark models, loaded on demand
+- Optional ambient sound synthesised in the browser (wind, water, birds, crickets, church bells) and stars at night
 - Travel diary with places in five languages (EN, BG, CS, SK, DE), photos, "Did you know?" facts and visitor tips
 - Search, layers (churches, schools, ruins, restaurants, wineries...), hiking trails with elevation profiles
 - Kids / Students modes, quests with badges, area-specific quiz, timeline that changes the world by era

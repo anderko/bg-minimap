@@ -204,7 +204,7 @@ body.clean #nav{display:grid!important}
  <div id="sights"></div>
  <div id="labels"></div>
  <div id="brand" class="pnl">
-  <div class="bh"><h1 id="ttl">Rodopi 3D</h1><button id="hbtn" class="ib" aria-expanded="false" aria-controls="binfo" aria-label="Info">ⓘ</button><button id="bmin" class="ib" aria-expanded="true" aria-label="Collapse">▾</button></div>
+  <div class="bh"><h1 id="ttl">Rodopi 3D</h1><button id="snd" class="ib" aria-pressed="false" aria-label="Sound">🔇</button><button id="hbtn" class="ib" aria-expanded="false" aria-controls="binfo" aria-label="Info">ⓘ</button><button id="bmin" class="ib" aria-expanded="true" aria-label="Collapse">▾</button></div>
   <div id="bbody">
   <div id="srch"><input id="sq" type="search" autocomplete="off" aria-label="Search"><div id="sres" hidden></div></div>
   <div class="brow"><div class="seg lang" id="lang" aria-label="Language"></div><div class="seg lang" id="mode" aria-label="Mode"></div></div>
@@ -257,6 +257,8 @@ const $ = (id) => document.getElementById(id);
 let OSM = null;
 let DEM = null, PHOTOS = {}, SIGHTS = [], PAMP = null, CHIR = null, PROV = null, EAST = null, CHEP = null, BGC = null, MORE = null, TOWN_MAN = [], RES_MAN = [];
 const EXTRA_TOWNS = [];
+/* the country base layer is big: it is fetched in parallel but built only after the first frames */
+const BGP = fetch('bulgaria.json').then(r => r.ok ? r.json() : null).catch(() => null);
 await Promise.all([
  fetch('poi.json').then(r => r.ok ? r.json() : []).then(j => { SIGHTS = (j || []).concat(SIGHTS); }).catch(() => {}),
  fetch('more.json').then(r => r.ok ? r.json() : null).then(j => { if (!j) return; MORE = j; SIGHTS = SIGHTS.concat(j.pois.filter(q => q[3]).map(q => [q[0], q[1], q[2], q[3], q[4] || '', 0, ''])); }).catch(() => {}),
@@ -264,7 +266,6 @@ await Promise.all([
  fetch('photos/credits.json').then(r => r.ok ? r.json() : {}).then(j => { PHOTOS = j || {}; }).catch(() => {}),
  fetch('osm-rodopi.json').then(r => r.ok ? r.json() : null).then(j => { OSM = j; }).catch(() => {}),
  fetch('dem.json').then(r => r.ok ? r.json() : null).then(j => { DEM = j; }).catch(() => {}),
- fetch('bulgaria.json').then(r => r.ok ? r.json() : null).then(j => { BGC = j; }).catch(() => {}),
  fetch('resorts/chepelare.json').then(r => r.ok ? r.json() : null).then(j => { CHEP = j; }).catch(() => {}),
  fetch('resorts.json').then(r => r.ok ? r.json() : []).then(j => { RES_MAN = j || []; }).catch(() => {}),
  fetch('pamporovo.json').then(r => r.ok ? r.json() : null).then(j => { PAMP = j; }).catch(() => {}),
@@ -536,6 +537,11 @@ function demH(x, z){
  const d = ((e(i,j)*(1-u) + e(i+1,j)*u)*(1-w) + (e(i,j+1)*(1-u) + e(i+1,j+1)*u)*w - 160) / 10;
  return d > 0 ? d*VEX + sm(25, 70, d) * 7 * (ridge(x, z) - .9) : d;
 }
+function triH(D, x, z){ const fx = Math.max(0, Math.min(D.nx - 1.001, (x - D.x0)/D.dx)), fz = Math.max(0, Math.min(D.nz - 1.001, (z - D.z0)/D.dx)), i = Math.floor(fx), j = Math.floor(fz), u = fx - i, w = fz - j;
+ const h = (a, b) => patchH(D, D.x0 + a*D.dx, D.z0 + b*D.dx), h10 = h(i + 1, j), h01 = h(i, j + 1);
+ if (u + w <= 1) { const h00 = h(i, j); return h00 + u*(h10 - h00) + w*(h01 - h00); } const h11 = h(i + 1, j + 1); return h11 + (1 - u)*(h01 - h11) + (1 - w)*(h10 - h11); }
+/* landmark models placed inside detailed towns; OSM buildings under them are skipped */
+const LMK = { sofia: [{ x: -11693.4, z: -6165, r: 4.2, k: 'nevsky' }], 'veliko-tarnovo': [{ x: 7457.9, z: -10475, r: 2, k: 'tsar' }, { x: 7464.9, z: -10448, r: 1, k: 'tower' }], shipka: [{ x: 4789.6, z: -6390.5, r: 2.6, k: 'shipka' }], varna: [{ x: 26100.1, z: -11835.7, r: 2.6, k: 'varnacat' }] };
 function patchH(D, x, z){
  const fx = Math.min(D.nx - 1.001, Math.max(0, (x - D.x0)/D.dx)), fz = Math.min(D.nz - 1.001, Math.max(0, (z - D.z0)/D.dx));
  const i = Math.floor(fx), j = Math.floor(fz), u = fx - i, w = fz - j, e = (a, b) => D.el[b*D.nx + a];
@@ -632,7 +638,7 @@ for (let i = 0; i < hp.count; i++) {
 }
 hg.computeVertexNormals();
 hg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(hp.count*3), 3));
-const horizon = new THREE.Mesh(hg, lowpoly(80)); scene.add(horizon); if (BGC) horizon.visible = false;
+const horizon = new THREE.Mesh(hg, lowpoly(80)); scene.add(horizon);
 
 const water = new THREE.Mesh(new THREE.PlaneGeometry(2780, 3140), new THREE.MeshPhongMaterial({ color: '#8cc4dc', shininess: 60, transparent: true, opacity: .93 }));
 water.rotation.x = -Math.PI/2; water.position.set(-510, -.7, 1090); scene.add(water);
@@ -1360,7 +1366,8 @@ $('time').value = st.time;
 $('time').oninput = (e) => { st.time = +e.target.value; save(); light(); };
 
 let cur = null;
-const labels = POI.map(p => { const b = document.createElement('button'); b.className = 'lbl' + ([21,22,23,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,54,58].includes(p.id) ? ' vil' : ''); b.innerHTML = `<span class="dot">${p.id}</span><span></span>`; b.lastChild.textContent = p.name; b.onclick = () => select(p, true); $('labels').appendChild(b); p.el = b; p.y = H(p.x, p.z) + (p.id === 10 ? 12 : p.id === 7 ? 10 : 4); return b; });
+const poiY = p => H(p.x, p.z) + (p.id === 10 ? 12 : p.id === 7 ? 10 : 4), sgY = q => H(q.x, q.z) + (q.c === 'wf' ? 7 : q.c === 'mo' ? 3.4 : q.c === 'an' ? (q.sp === 'stork' ? 3.2 : 1.8) : 2.5);
+const labels = POI.map(p => { const b = document.createElement('button'); b.className = 'lbl' + ([21,22,23,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,54,58].includes(p.id) ? ' vil' : ''); b.innerHTML = `<span class="dot">${p.id}</span><span></span>`; b.lastChild.textContent = p.name; b.onclick = () => select(p, true); $('labels').appendChild(b); p.el = b; p.y = poiY(p); return b; });
 applyLang();
 function renderDiary(){
  const n = POI.filter(p => st.visited[p.id]).length;
@@ -1383,7 +1390,7 @@ if (st.clean) { document.body.classList.add('clean'); $('bclean').setAttribute('
 $('reset').onclick = () => { st.visited = {}; save(); renderDiary(); };
 /* points of interest layer */
 var SG = SIGHTS.filter(q => q[0] > -1900 && q[0] < 880 && q[1] > -480 && q[1] < 2660).map(([x, z, c, name, nameEn, ele, civ, idx]) => (c === 'an' ? { x, z, c, sp: civ, i: idx, get name(){ return ANIM[civ].names[LI()]; }, nameEn: '', ele: 0, y: 0, el: null } : { x, z, c, name, nameEn, ele, civ, y: 0, el: null }));
-SG.forEach(q => { q.y = H(q.x, q.z) + (q.c === 'wf' ? 7 : q.c === 'mo' ? 3.4 : q.c === 'an' ? (q.sp === 'stork' ? 3.2 : 1.8) : 2.5); const b = document.createElement('button'); b.className = 'sg'; b.innerHTML = icon(q.c) + '<span></span>'; b.onclick = (e) => { e.stopPropagation(); selectSight(q, false); }; $('sights').appendChild(b); q.el = b; });
+SG.forEach(q => { q.y = sgY(q); const b = document.createElement('button'); b.className = 'sg'; b.innerHTML = icon(q.c) + '<span></span>'; b.onclick = (e) => { e.stopPropagation(); selectSight(q, false); }; $('sights').appendChild(b); q.el = b; });
 const TRL = { а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ж:'zh',з:'z',и:'i',й:'y',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'h',ц:'ts',ч:'ch',ш:'sh',щ:'sht',ъ:'a',ь:'y',ю:'yu',я:'ya' };
 const translit = (s) => s.replace(/[а-яА-Я]/g, (ch) => { const lo = ch.toLowerCase(), t = TRL[lo] ?? ch; return ch === lo ? t : t.charAt(0).toUpperCase() + t.slice(1); });
 const bgName = (n, ne) => st.lang === 'bg' ? n : (ne || translit(n));
@@ -1932,7 +1939,7 @@ function buildResort(PAMP){
  const hkM = new THREE.InstancedMesh(hikerG, new THREE.MeshLambertMaterial({ vertexColors: true }), Math.max(1, HK.length)); HK.forEach((h, i) => hkM.setColorAt(i, C(JK[(i*3) % JK.length]))); hkM.castShadow = true; hkM.frustumCulled = false; pg.add(hkM);
  /* islands far from the main map get a skirt of surrounding mountains */
  let skirt = null, skG = null;
- if (PAMP.island && !BGC) { skG = new THREE.PlaneGeometry(PW + 1400, PD + 1400, 44, 44); skG.rotateX(-Math.PI/2); skG.translate(D.x0 + PW/2, 0, D.z0 + PD/2); const sp_ = skG.attributes.position; let mean = 0; for (let i = 0; i < ptp.count; i += 37) mean += ptp.getY(i); mean /= Math.ceil(ptp.count/37);
+ if (PAMP.island && !BGC && window._noBG) { skG = new THREE.PlaneGeometry(PW + 1400, PD + 1400, 44, 44); skG.rotateX(-Math.PI/2); skG.translate(D.x0 + PW/2, 0, D.z0 + PD/2); const sp_ = skG.attributes.position; let mean = 0; for (let i = 0; i < ptp.count; i += 37) mean += ptp.getY(i); mean /= Math.ceil(ptp.count/37);
   for (let i = 0; i < sp_.count; i++) { const x = sp_.getX(i), z = sp_.getZ(i), cx = Math.min(D.x0 + PW, Math.max(D.x0, x)), cz = Math.min(D.z0 + PD, Math.max(D.z0, z)), d = Math.hypot(x - cx, z - cz), e = pampH(cx, cz); sp_.setY(i, d === 0 ? e - 14 : e + (mean*.8 - e)*sm(0, 700, d) + sm(0, 200, d)*12*(ridge(x*.6, z*.6) - .9)); }
   skG.computeVertexNormals(); skG.setAttribute('color', new THREE.BufferAttribute(new Float32Array(sp_.count*3), 3)); skirt = new THREE.Mesh(skG, lowpoly(30)); pg.add(skirt); }
  /* colours by season */
@@ -2011,14 +2018,16 @@ const inResBox = (x, z) => RES_MAN.some(m => x > m.bbox[0] - 200 && x < m.bbox[1
 const TOWNS = [];
 function buildTown(T){
  const chirH = (x, z) => patchH(T.dem, x, z);
+ { const L = LMK[T.key] || []; if (L.length) T.bld = T.bld.filter(b => !L.some(l => Math.hypot(b.p[0][0] - l.x, b.p[0][1] - l.z) < l.r)); }
  { const tp = T.named.find(n => n[2] === 'town' || n[2] === 'city'); const D0 = T.dem; T.cx = tp ? tp[0] : D0.x0 + (D0.nx-1)*D0.dx/2; T.cz = tp ? tp[1] : D0.z0 + (D0.nz-1)*D0.dx/2;
   const ds = T.bld.map(b => Math.hypot(b.p[0][0] - T.cx, b.p[0][1] - T.cz)).sort((a, b) => a - b); T.r = Math.max(120, ds[Math.floor(ds.length*.8)] || 175); }
  const TCX = T.cx, TCZ = T.cz, TR_ = T.r;
  const D = T.dem, PW = (D.nx - 1)*D.dx, PD = (D.nz - 1)*D.dx, cg = new THREE.Group(); scene.add(cg);
  const ctg = new THREE.PlaneGeometry(PW, PD, D.nx - 1, D.nz - 1); ctg.rotateX(-Math.PI/2); ctg.translate(D.x0 + PW/2, 0, D.z0 + PD/2);
- const ctp = ctg.attributes.position; for (let i = 0; i < ctp.count; i++) ctp.setY(i, chirH(ctp.getX(i), ctp.getZ(i)));
+ const ctp = ctg.attributes.position, SEA = T.dem.el.some(e => e <= 0); for (let i = 0; i < ctp.count; i++) { const y = chirH(ctp.getX(i), ctp.getZ(i)); ctp.setY(i, SEA && y <= -15.95 ? -19 : y); }
  ctg.computeVertexNormals(); ctg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(ctp.count*3), 3));
  const cTer = new THREE.Mesh(ctg, lowpoly(5)); cTer.receiveShadow = true; cg.add(cTer);
+ if (SEA) cg.add(new THREE.Mesh(new THREE.PlaneGeometry(PW, PD).rotateX(-Math.PI/2).translate(D.x0 + PW/2, -15.97, D.z0 + PD/2), new THREE.MeshPhongMaterial({ color: '#6fb1cf', shininess: 50 })));
  /* land use per terrain vertex (polygon test with bounding boxes) */
  const LU = T.lu.map(([k, p]) => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; p.forEach(([x, z]) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }); return { k, p, b: [x0, x1, z0, z1] }; });
  const luAt = (x, z) => { for (const l of LU) if (x > l.b[0] && x < l.b[1] && z > l.b[2] && z < l.b[3] && pip(x, z, l.p)) return l.k; return ''; };
@@ -2082,6 +2091,19 @@ function buildTown(T){
    const hm = new THREE.InstancedMesh(hg_, new THREE.MeshLambertMaterial({ vertexColors: true }), HSx.length), rm = new THREE.InstancedMesh(rg_, new THREE.MeshLambertMaterial(), HSx.length);
    HSx.forEach((h, i) => { M.position.set(h[0], h[1] - .15, h[2]); M.rotation.set(0, h[3], 0); M.scale.set(h[4], h[4], h[4]); M.updateMatrix(); hm.setMatrixAt(i, M.matrix); rm.setMatrixAt(i, M.matrix); hm.setColorAt(i, C(wallC[h[5] % wallC.length])); rm.setColorAt(i, C(roofC[h[5] % roofC.length])); });
    hm.castShadow = rm.castShadow = true; cg.add(hm, rm); } }
+ (LMK[T.key] || []).forEach(l => { const W = '#e9e2d0', GR = '#5f8f7a', GO = '#d4af37', P = [], dome = (r, x, y, z, c) => P.push([new THREE.SphereGeometry(r, 10, 6, 0, 6.3, 0, 1.6).translate(x, y, z), c]), box = (w, h, d, x, y, z, c) => P.push([new THREE.BoxGeometry(w, h, d).translate(x, y, z), c]), cyl = (r, h, x, y, z, c, n) => P.push([new THREE.CylinderGeometry(r, r, h, n || 10).translate(x, y, z), c]);
+  const cathedral = (wall, roof, big, small) => { box(4.6, 2.2, 6.4, 0, 1.1, 0, wall); box(6.4, 2, 3, 0, 1, .4, wall); box(4.8, .25, 6.6, 0, 2.3, 0, roof); box(6.6, .25, 3.2, 0, 2.1, .4, roof);
+   cyl(1.5, 1.6, 0, 3.2, .4, wall, 12); dome(1.6, 0, 4, .4, big); box(.07, .7, .07, 0, 5.9, .4, GO); box(.36, .07, .07, 0, 6, .4, GO);
+   box(1.5, 4.6, 1.5, 0, 2.3, -3.4, wall); cyl(.6, .7, 0, 4.95, -3.4, wall); dome(.72, 0, 5.3, -3.4, big); box(.06, .5, .06, 0, 6.2, -3.4, GO);
+   [[-1.7, -1.3], [1.7, -1.3], [-1.7, 2.1], [1.7, 2.1]].forEach(([x, z]) => { cyl(.55, .7, x, 2.75, z, wall); dome(.62, x, 3.1, z, small); });
+   cyl(1.2, 1.8, 0, .9, 3.5, wall); dome(1.2, 0, 1.8, 3.5, roof); };
+  let sc = 1, rot = Math.PI/2;
+  if (l.k === 'nevsky') cathedral(W, GR, GO, GR);
+  else if (l.k === 'varnacat') { cathedral('#d9cdb8', '#7a8f8a', GO, '#9aa9a4'); sc = .62; }
+  else if (l.k === 'shipka') { cathedral('#e8b9a8', '#3f7f5f', GO, GO); sc = .5; rot = 0; }
+  else if (l.k === 'tsar') { box(1.5, 1.7, 2.6, 0, .85, 0, '#cdbfa8'); box(1.7, .3, 2.8, 0, 1.85, 0, '#a4472b'); box(.9, 3.4, .9, 0, 1.7, -1.8, '#cdbfa8'); P.push([new THREE.ConeGeometry(.8, .9, 4).rotateY(Math.PI/4).translate(0, 3.85, -1.8), '#a4472b']); cyl(.6, 1.2, 0, .6, 1.6, '#cdbfa8'); for (let a = 0; a < 9; a++) { const t = a/9*6.283, wx = Math.cos(t)*4.2, wz = Math.sin(t)*3.4; P.push([new THREE.BoxGeometry(2.6, .9, .35).rotateY(-t + Math.PI/2).translate(wx, .2, wz), '#9a917f']); } }
+  else if (l.k === 'tower') { box(.9, 2, .9, 0, 1, 0, '#9a917f'); box(1.1, .3, 1.1, 0, 2.1, 0, '#8a8272'); [[-.4, -.4], [.4, -.4], [-.4, .4], [.4, .4]].forEach(([x, z]) => box(.25, .3, .25, x, 2.4, z, '#8a8272')); }
+  const m = new THREE.Mesh(merge(P), new THREE.MeshLambertMaterial({ vertexColors: true })); m.position.set(l.x, chirH(l.x, l.z) - .1, l.z); m.rotation.y = rot; m.scale.set(sc, sc, sc); m.castShadow = true; cg.add(m); });
  if (T.key === 'asenovgrad') { const fx = 1026, fz = 1730, fy = chirH(fx, fz);
   const fort = new THREE.Mesh(merge([[new THREE.CylinderGeometry(3.2, 4.6, 5, 7).translate(0, -2.2, 0), '#8d8a80'], [new THREE.BoxGeometry(1.5, 1.5, 3.4).translate(0, 1.05, 0), '#c9b79a'], [new THREE.BoxGeometry(1.6, .5, 3.5).translate(0, 2.05, 0), '#a85a3a'], [new THREE.CylinderGeometry(.62, .62, 1.3, 8).translate(0, 2.7, -.5), '#c9b79a'], [new THREE.SphereGeometry(.68, 8, 5, 0, 6.3, 0, 1.6).translate(0, 3.35, -.5), '#a85a3a'], [new THREE.BoxGeometry(.9, 2.6, .9).translate(0, 1.6, 1.9), '#c9b79a'], [new THREE.ConeGeometry(.75, .7, 4).rotateY(Math.PI/4).translate(0, 3.25, 1.9), '#a85a3a'], [new THREE.BoxGeometry(5.2, .9, .35).translate(0, .4, -2.6), '#9a917f'], [new THREE.BoxGeometry(.35, .9, 4.4).translate(2.5, .4, -.4), '#9a917f'], [new THREE.BoxGeometry(.7, 1.6, .7).translate(2.5, .8, -2.6), '#9a917f']]), new THREE.MeshLambertMaterial({ vertexColors: true }));
   fort.position.set(fx, fy + .3, fz); fort.rotation.y = .5; fort.scale.set(1.3, 1.3, 1.3); fort.castShadow = true; cg.add(fort); }
@@ -2148,7 +2170,13 @@ async function loadTown(m){
  TLOAD[m.key] = 'loading';
  try { const r = await fetch('towns/' + m.key + '.json'); if (!r.ok) throw 0; const T = await r.json(); if (TLOAD[m.key] !== 'loading') return;
   T.key = m.key; PATCHES.unshift(T.dem); if (window._provLower) window._provLower(m.key, true); horizLower(m, true);
-  const h = buildTown(T), MAPm = toFlat(h.cg); h.mats = h.mats.map(x => MAPm.get(x) || x); if (window._lastPaint) h.paint(...window._lastPaint); TLOAD[m.key] = h;
+  const h = buildTown(T);
+  if (m.island && BGC) { const b = m.bbox, ax = [], az = [], M_ = 140, st_ = 20; const axis = (a0, a1, out) => { for (let v = a0 - M_; v < a0 - .01; v += st_) out.push(v); const n = Math.max(1, Math.round((a1 - a0)/st_)); for (let k = 0; k <= n; k++) out.push(a0 + (a1 - a0)*k/n); for (let v = a1 + st_; v < a1 + M_ + .01; v += st_) out.push(v); };
+   axis(b[0], b[1], ax); axis(b[2], b[3], az); const AP = [], hy = (x, z) => { const cx = Math.min(b[1] - .01, Math.max(b[0] + .01, x)), cz = Math.min(b[3] - .01, Math.max(b[2] + .01, z)), d = Math.hypot(x - cx, z - cz), e = patchH(T.dem, cx, cz), c = triH(BGC.dem, x, z); if (c <= -15.95 && e <= -15.95) return -17; const t = sm(0, 40, d); return e + (c - e)*t + .25*t; };
+   const inn = (x, z) => x > b[0] - .01 && x < b[1] + .01 && z > b[2] - .01 && z < b[3] + .01;
+   for (let i = 0; i < ax.length - 1; i++) for (let j = 0; j < az.length - 1; j++) { const x0 = ax[i], x1 = ax[i+1], z0 = az[j], z1 = az[j+1]; if (inn(x0, z0) && inn(x1, z1)) continue; const q = [[x0, z0], [x0, z1], [x1, z0], [x1, z0], [x0, z1], [x1, z1]]; q.forEach(([x, z]) => AP.push(x, hy(x, z), z)); }
+   const ag = new THREE.BufferGeometry(); ag.setAttribute('position', new THREE.Float32BufferAttribute(AP, 3)); ag.computeVertexNormals(); const apron = new THREE.Mesh(ag, new THREE.MeshLambertMaterial({ color: '#b9c98a' })); apron.receiveShadow = true; h.cg.add(apron); h.apron = apron; }
+  const MAPm = toFlat(h.cg); if (h.apron) { const am = h.apron.material, p0 = h.paint; h.paint = (P, snow) => { p0(P, snow); am.color.set(snow ? '#eef2f4' : P.field || '#b9c98a'); }; } h.mats = h.mats.map(x => MAPm.get(x) || x); if (window._lastPaint) h.paint(...window._lastPaint); TLOAD[m.key] = h;
  } catch (e) { TLOAD[m.key] = null; }
 }
 function unloadTown(m){
@@ -2176,9 +2204,9 @@ function buildRegion(PROV, subName){
  const fine = (x, z) => inMain(x, z) || TOWN_MAN.some(m => x >= m.bbox[0] && x <= m.bbox[1] && z >= m.bbox[2] && z <= m.bbox[3]);
  PROV.places = PROV.places.filter(q => !inMain(q[0], q[1])); PROV.water = PROV.water.filter(([n, p]) => !inMain(p[0][0], p[0][1])); PROV.res = PROV.res.filter(p => !inMain(p[0][0], p[0][1]));
  const g = new THREE.PlaneGeometry(PW, PD, D.nx - 1, D.nz - 1); g.rotateX(-Math.PI/2); g.translate(D.x0 + PW/2, 0, D.z0 + PD/2);
- const gp = g.attributes.position, TIDX = {}; for (let i = 0; i < gp.count; i++) { const x = gp.getX(i), z = gp.getZ(i); gp.setY(i, patchH(D, x, z) - (underT(x, z) ? 40 : 0)); for (const m of TOWN_MAN) if (x >= m.bbox[0] && x <= m.bbox[1] && z >= m.bbox[2] && z <= m.bbox[3]) (TIDX[m.key] = TIDX[m.key] || []).push(i); }
+ const seaY = h => D.dx >= 100 && h <= -15.95 ? -19 : h; const gp = g.attributes.position, TIDX = {}; for (let i = 0; i < gp.count; i++) { const x = gp.getX(i), z = gp.getZ(i); gp.setY(i, seaY(patchH(D, x, z)) - (underT(x, z) ? 40 : 0)); for (const m of TOWN_MAN) if (x >= m.bbox[0] && x <= m.bbox[1] && z >= m.bbox[2] && z <= m.bbox[3]) (TIDX[m.key] = TIDX[m.key] || []).push(i); }
  const DROP = D.dx >= 100 ? 45 : 3; if (COARSE) { for (const m of BOXES) for (let i = 0; i < gp.count; i++) { const x = gp.getX(i), z = gp.getZ(i); if (x >= m.bbox[0] && x <= m.bbox[1] && z >= m.bbox[2] && z <= m.bbox[3]) (TIDX[m.key] = TIDX[m.key] || []).push(i); } }
- PROVSTEP.lower = (key, on) => { (TIDX[key] || []).forEach(i => { const x = gp.getX(i), z = gp.getZ(i); gp.setY(i, patchH(D, x, z) - (underT(x, z) ? 40 : on ? DROP : 0)); }); gp.needsUpdate = true; };
+ PROVSTEP.lower = (key, on) => { (TIDX[key] || []).forEach(i => { const x = gp.getX(i), z = gp.getZ(i); gp.setY(i, seaY(patchH(D, x, z)) - (underT(x, z) ? 40 : on ? DROP : 0)); }); gp.needsUpdate = true; };
  if (COARSE) ['pamporovo', 'chepelare'].forEach(k => PROVSTEP.lower(k, true));
  g.computeVertexNormals(); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(gp.count*3), 3));
  const ter = new THREE.Mesh(g, lowpoly(D.dx)); if (COARSE) { const sea = new THREE.Mesh(new THREE.PlaneGeometry(PW, PD).rotateX(-Math.PI/2).translate(D.x0 + PW/2, -15.9, D.z0 + PD/2), new THREE.MeshPhongMaterial({ color: '#6fb1cf', shininess: 50 })); pv.add(sea); const known = new Set(); REGIONS.forEach(r => r.places.forEach(q => known.add(q[3]))); PROV.places = PROV.places.filter(q => !known.has(q[3])); } ter.receiveShadow = true; pv.add(ter);
@@ -2296,11 +2324,10 @@ function buildRegion(PROV, subName){
  PROVSTEP.tick = (dt, et) => { PROVSTEP.step(); if (pv.visible) PROVSTEP.water(dt || .016, et || 0); };
  PROVSTEP.step = () => { const cp = camera.position, W = innerWidth, Hh = innerHeight, inProv = COARSE || cp.x > D.x0 - 3000;
   pv.visible = inProv; VL.forEach(l => { if (!inProv) { if (l.vis) { l.el.style.display = 'none'; l.vis = false; } return; } const d = Math.hypot(l.x - cp.x, l.z - cp.z, l.y - cp.y); let vis = d < l.far; if (vis) { v.set(l.x, l.y, l.z).project(camera); vis = v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05; if (vis) l.el.style.transform = `translate(${(v.x*.5+.5)*W}px, ${(-v.y*.5+.5)*Hh}px) translate(-50%,-50%)`; } if (vis !== l.vis) { l.el.style.display = vis ? 'block' : 'none'; l.vis = vis; } }); };
- REGIONS.push(PROVSTEP); return PROVSTEP;
+ PROVSTEP.pv = pv; REGIONS.push(PROVSTEP); return PROVSTEP;
 }
 if (PROV) buildRegion(PROV, ['Stara Zagora province','Област Стара Загора','Oblast Stara Zagora','Oblasť Stara Zagora','Provinz Stara Sagora']);
 if (EAST) buildRegion(EAST, ['Plovdiv province','Област Пловдив','Plovdivská oblast','Plovdivská oblasť','Provinz Plowdiw']);
-if (BGC) buildRegion(BGC, ['Bulgaria','България','Bulharsko','Bulharsko','Bulgarien']);
 window._provLower = (k, on) => REGIONS.forEach(r => r.lower(k, on)); window._provPaint = (P, snow) => REGIONS.forEach(r => r.paint(P, snow)); window._provStep = (dt, et) => REGIONS.forEach(r => r.tick(dt, et)); window._provRelabel = () => REGIONS.forEach(r => r.relabel());
 /* ---------- school tools: ruler with terrain profile, lessons for teachers, history story, archaeology dig, timeline order ---------- */
 const EDT = {
@@ -2606,10 +2633,50 @@ function frameBody(){
  if (window._townMgr) window._townMgr(dt);
  if (window._resMgr) window._resMgr(dt);
  if (window._eduStep) window._eduStep();
+ if (window._sndStep) window._sndStep(dt);
  renderer.render(scene, camera);
+}
+/* ---------- ambient sound (synthesised in the browser, off until the visitor turns it on) and night stars ---------- */
+{ const sb = $('snd'), ST = ['Sounds of the landscape','Звуци на природата','Zvuky krajiny','Zvuky krajiny','Klänge der Landschaft']; let AC = null, N = null; const SND = { tB: 2, tBell: 3 }; st.sound = false;
+ const noise = () => { const b = AC.createBuffer(1, AC.sampleRate*2, AC.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random()*2 - 1; const q = AC.createBufferSource(); q.buffer = b; q.loop = true; q.start(); return q; };
+ const chain = (src, type, f, q) => { const fl = AC.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = AC.createGain(); g.gain.value = 0; src.connect(fl); fl.connect(g); g.connect(N); return g; };
+ const start = () => { AC = new (window.AudioContext || window.webkitAudioContext)(); N = AC.createGain(); N.gain.value = .6; N.connect(AC.destination);
+  SND.wind = chain(noise(), 'lowpass', 420, .4); SND.water = chain(noise(), 'bandpass', 1500, .7);
+  const o = AC.createOscillator(); o.type = 'square'; o.frequency.value = 4300; const lf = AC.createOscillator(); lf.type = 'square'; lf.frequency.value = 26; const lg = AC.createGain(); lg.gain.value = .5; const am = AC.createGain(); am.gain.value = .5; lf.connect(lg); lg.connect(am.gain); o.connect(am); SND.cr = chain(am, 'bandpass', 4300, 6); o.start(); lf.start(); };
+ const chirp = () => { const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(), f = 2400 + Math.random()*2200, n = 2 + Math.floor(Math.random()*4); o.type = 'sine'; g.gain.value = 0; o.connect(g); g.connect(N);
+  for (let k = 0; k < n; k++) { const a = t + k*.11; o.frequency.setValueAtTime(f, a); o.frequency.exponentialRampToValueAtTime(f*(1.25 + Math.random()*.3), a + .06); g.gain.setValueAtTime(0, a); g.gain.linearRampToValueAtTime(.05, a + .015); g.gain.linearRampToValueAtTime(0, a + .08); } o.start(t); o.stop(t + n*.11 + .1); };
+ const bell = (vol) => { const t = AC.currentTime; [[1, 1], [2, .6], [2.4, .35], [3, .25], [4.2, .15]].forEach(([m, a]) => { const o = AC.createOscillator(), g = AC.createGain(); o.type = 'sine'; o.frequency.value = 330*m; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol*a, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + 3.2/m + .6); o.connect(g); g.connect(N); o.start(t); o.stop(t + 4.2); }); };
+ const paintB = () => { sb.textContent = st.sound ? '🔊' : '🔇'; sb.setAttribute('aria-pressed', st.sound ? 'true' : 'false'); sb.title = ST[LI()]; sb.setAttribute('aria-label', ST[LI()]); }; paintB();
+ sb.onclick = () => { st.sound = !st.sound; try { if (st.sound && !AC) start(); if (AC) { if (st.sound) AC.resume(); else AC.suspend(); } } catch (e) { st.sound = false; } paintB(); };
+ const CHURCH = () => { const out = []; SG.forEach(q => { if (q.c === 'ch') out.push([q.x, q.z]); }); TOWN_MAN.forEach(m => m.named.forEach(n => { if (n[2] === 'place_of_worship') out.push([n[0], n[1]]); })); Object.values(LMK).forEach(L => L.forEach(l => out.push([l.x, l.z]))); return out; }; let CH = null;
+ const WF = SG.filter(q => q.c === 'wf').map(q => [q.x, q.z]);
+ window._sndStep = (dt) => { if (!AC || !st.sound) return; const tg = controls.target, cp = camera.position, dist = Math.hypot(cp.x - tg.x, cp.y - tg.y, cp.z - tg.z), near = 1 - sm(120, 900, dist);
+  const day = sm(-.12, .25, Math.sin((st.time - 6)/12*Math.PI)), rain = st.weather === 'dest', T = AC.currentTime, set = (g, v) => g.gain.setTargetAtTime(v, T, .5);
+  let wd = 1e9; WF.forEach(q => { wd = Math.min(wd, Math.hypot(q[0] - tg.x, q[1] - tg.z)); }); if (tg.x > -362 && tg.x < -138) wd = Math.min(wd, Math.abs(tg.z + 156) + 6);
+  const sea = BGC && patchH(BGC.dem, tg.x, tg.z) <= -15.6 && tg.x > 20000;
+  set(SND.wind, .015 + .09*sm(200, 3000, dist) + (rain ? .04 : 0) + (st.weather === 'snih' ? .03 : 0));
+  set(SND.water, Math.max(.14*(1 - sm(6, 60, wd))*near, sea ? .08*(.6 + .4*Math.sin(T*.9))*(1 - sm(300, 2500, dist)) : 0, rain ? .07 : 0));
+  set(SND.cr, day < .2 && !rain && (st.season === 'leto' || st.season === 'jaro') ? .012*near : 0);
+  SND.tB -= dt; if (SND.tB < 0) { SND.tB = .5 + Math.random()*3.5; if (day > .5 && !rain && st.season !== 'zima' && dist < 500 && !sea) chirp(); }
+  SND.tBell -= dt; if (SND.tBell < 0) { SND.tBell = 8 + Math.random()*8; if (!CH || CH.n !== TOWN_MAN.length) { CH = CHURCH(); CH.n = TOWN_MAN.length; } let d = 1e9; for (const q of CH) { const e = Math.hypot(q[0] - tg.x, q[1] - tg.z); if (e < d) d = e; } if (d < 30 && dist < 260 && day > .3) { const v = .1*(1 - sm(5, 30, d)) + .02; bell(v); setTimeout(() => { if (st.sound) bell(v*.8); }, 1400); } }
+ };
+ const SN = 900, sp = new Float32Array(SN*3); for (let i = 0; i < SN; i++) { const y = .04 + .96*Math.random(), a = Math.random()*6.283, r = Math.sqrt(1 - y*y); sp[i*3] = Math.cos(a)*r*18000; sp[i*3+1] = y*18000; sp[i*3+2] = Math.sin(a)*r*18000; }
+ const sgm = new THREE.BufferGeometry(); sgm.setAttribute('position', new THREE.BufferAttribute(sp, 3)); const stars = new THREE.Points(sgm, new THREE.PointsMaterial({ color: '#ffffff', size: 1.7, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false })); stars.frustumCulled = false; stars.visible = false; scene.add(stars);
+ const snd0 = window._sndStep; window._sndStep = (dt) => { const day = sm(-.12, .25, Math.sin((st.time - 6)/12*Math.PI)), clear = st.weather === 'jasno' ? 1 : st.weather === 'oblacno' ? .3 : 0, o = Math.max(0, 1 - day*2.5)*clear; stars.visible = o > .01; if (stars.visible) { stars.material.opacity = o; stars.position.set(camera.position.x, camera.position.y, camera.position.z); } snd0(dt); };
 }
 $('load').remove();
 frame();
+function addCountry(j){
+ if (!j || BGC) { if (!j) window._noBG = true; return; }
+ BGC = j; PATCHES.push(j.dem);
+ const r = buildRegion(j, ['Bulgaria','България','Bulharsko','Bulharsko','Bulgarien']); toFlat(r.pv);
+ [RLOAD, TLOAD].forEach(L => Object.keys(L).forEach(k => { if (L[k] && L[k] !== 'loading') r.lower(k, true); }));
+ if (window._lastPaint) r.paint(...window._lastPaint);
+ const far = (x, z) => x < -1899 || x > 879 || z < -479 || z > 2659;
+ POI.forEach(p => { if (far(p.x, p.z)) p.y = poiY(p); }); SG.forEach(q => { if (far(q.x, q.z)) q.y = sgY(q); });
+ horizon.visible = false; SIDX = null;
+}
+BGP.then(j => setTimeout(() => { try { addCountry(j); } catch (e) { showErr(e); } }, 400));
 })();
 </script>
 </body>
