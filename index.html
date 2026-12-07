@@ -123,6 +123,14 @@ body.walking #labels .lbl:not(.vil),body.walking #nav{display:none!important}
 .sg span{background:rgba(255,255,255,.92);color:#14202e;font-size:12px;font-weight:700;padding:1px 7px;border-radius:9px;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.25)}
 body.clean #sights{display:none}
 #qsec,#tlsec{border-top:1px solid var(--line);margin-top:6px;padding-top:4px}
+#dtabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:10px;padding:3px;border-radius:10px;background:var(--line)}
+#dtabs button{min-height:36px;border:0;border-radius:8px;background:none;color:var(--mut);font:inherit;font-weight:800;font-size:13px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dtabs button[aria-selected=true]{background:var(--acc,#f2d16b);color:#1d2b25}
+#dbody[data-tab=p] #qsec,#dbody[data-tab=p] #tlsec,#dbody[data-tab=p] #layers,#dbody[data-tab=q] #list,#dbody[data-tab=q] #tlsec,#dbody[data-tab=q] #layers,#dbody[data-tab=q] #reset,#dbody[data-tab=m] #list,#dbody[data-tab=m] #qsec,#dbody[data-tab=m] #reset{display:none}
+#dbody #qsec,#dbody #tlsec,#dbody #layers{border-top:0;margin-top:8px;padding-top:0}
+#dbody #qsec{overflow-y:auto;min-height:0}#dbody[data-tab=m]{overflow-y:auto}
+#dbody #qsec>summary,#dbody #layers>summary{display:none}#dbody #tlsec>summary{pointer-events:none}
+#reset{align-self:center;font-size:12px;opacity:.75;padding:4px 10px}
 #qsec summary,#tlsec summary{cursor:pointer;font-weight:800;font-size:15px;padding:6px 4px;list-style:none;display:flex;justify-content:space-between}
 #qsec summary::-webkit-details-marker,#tlsec summary::-webkit-details-marker{display:none}
 #qlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
@@ -217,10 +225,10 @@ body.clean #nav{display:grid!important}
   <div class="dh"><h2 id="dttl"></h2><button id="dcol" class="ib" aria-expanded="true">▾</button><button id="dhide" class="ib">×</button></div>
   <div class="rank"><span><span id="rlab"></span>: <b id="rank"></b></span><span id="cnt"></span></div>
   <div class="bar"><i id="prog"></i></div>
-  <div id="dbody"><div id="list"></div>
-  <details id="qsec" open><summary><span id="qttl"></span><span id="qcnt"></span></summary><ul id="qlist"></ul><button id="qask" class="btn ghost" style="width:100%;margin:4px 0 6px"></button></details>
+  <div id="dbody" data-tab="p"><div id="dtabs" role="tablist"><button role="tab" data-t="p"></button><button role="tab" data-t="q"></button><button role="tab" data-t="m"></button></div><div id="list"></div>
+  <details id="qsec" open><summary><span id="qttl"></span><span id="qcnt"></span></summary><button id="qask" class="btn" style="width:100%;margin:2px 0 10px"></button><ul id="qlist"></ul></details>
   <details id="tlsec" open><summary><span id="tlttl"></span></summary><input id="era" type="range" min="0" max="5" step="1" value="0" aria-labelledby="tlttl"><div id="eralab"></div><p id="eratxt"></p></details>
-  <details id="layers"><summary><span id="lttl"></span></summary><div id="lchips"></div></details>
+  <details id="layers" open><summary><span id="lttl"></span></summary><div id="lchips"></div></details>
   <button id="reset" class="btn ghost" style="margin-top:10px"></button></div>
  </section>
  <section id="card" class="pnl" aria-live="polite">
@@ -1401,8 +1409,10 @@ function renderDiary(){
  st.grp = st.grp || { 0: true };
  $('list').innerHTML = `<button id="ovw" class="ovw">🗺️ <span></span></button>` + GROUPS.map((g, gi) => { const ps = POI.filter(p => g.ids(p.id)), k = ps.filter(p => st.visited[p.id]).length; if (g.sort) ps.sort((a, b) => a.name.localeCompare(b.name));
   return `<details data-g="${gi}" ${st.grp[gi] ? 'open' : ''}><summary><span></span><span>${k} / ${ps.length}</span></summary><ul>${ps.map(p => `<li><button data-id="${p.id}" class="${st.visited[p.id]?'on':''}"><span class="dot">${p.id}</span><span></span></button></li>`).join('')}</ul></details>`; }).join('');
- [...$('list').querySelectorAll('details')].forEach(d => { const gi = +d.dataset.g; d.querySelector('summary span').textContent = GROUPS[gi].name[LI()]; d.addEventListener('toggle', () => { st.grp[gi] = d.open; save(); }); });
+ [...$('list').querySelectorAll('details')].forEach(d => { const gi = +d.dataset.g; d.querySelector('summary span').textContent = GROUPS[gi].name[LI()]; d.addEventListener('toggle', () => { st.grp[gi] = d.open; if (d.open) [...$('list').querySelectorAll('details')].forEach(o => { if (o !== d && o.open) { o.open = false; st.grp[+o.dataset.g] = false; } }); save(); }); });
  [...$('list').querySelectorAll('button[data-id]')].forEach(b => { const p = POI.find(q => q.id === +b.dataset.id); b.lastChild.textContent = p.name + (st.visited[p.id] ? ' ✓' : ''); b.onclick = () => select(p, true); });
+ { const TL_ = { p: ['Places','Места','Místa','Miesta','Orte'], q: ['Quests','Мисии','Úkoly','Úlohy','Aufgaben'], m: ['Map','Карта','Mapa','Mapa','Karte'] }, db = $('dbody'), qc = ($('qcnt').textContent || '').trim(); if (!TL_[st.dtab]) st.dtab = 'p'; db.dataset.tab = st.dtab;
+  [...$('dtabs').children].forEach(b => { const k = b.dataset.t; b.textContent = (k === 'p' ? '📍 ' : k === 'q' ? '🏅 ' : '🗂 ') + TL_[k][LI()] + (k === 'q' && qc ? ' ' + qc : ''); b.setAttribute('aria-selected', st.dtab === k ? 'true' : 'false'); b.onclick = () => { st.dtab = k; save(); ['qsec', 'tlsec', 'layers'].forEach(id => { $(id).open = true; }); renderDiary(); }; }); ['qsec', 'tlsec', 'layers'].forEach(id => { $(id).open = true; }); }
  POI.forEach(p => p.el.classList.toggle('on', !!st.visited[p.id]));
  $('ovw').lastChild.textContent = ['Whole Bulgaria from above','Цяла България отгоре','Celé Bulharsko shora','Celé Bulharsko zhora','Ganz Bulgarien von oben'][LI()];
  $('ovw').onclick = () => { const to = new THREE.Vector3(6150, 0, -6600); flight = { t: 0, ft: controls.target.clone(), fc: camera.position.clone(), tt: to, tc: new THREE.Vector3(6150, 27000, 9000), p: null, dur: 4 }; };
