@@ -1754,6 +1754,16 @@ if (PAMP) {
  const tw = PAMP.named.find(n => n[2] === 'tower') || PAMP.named.find(n => n[2] === 'peak' && n[5] > 1900);
  if (tw) { const ty = pampH(tw[0], tw[1]); const tower = new THREE.Mesh(merge([[new THREE.CylinderGeometry(.55, 1.1, 10, 12).translate(0, 5, 0), '#e6e8ea'], [new THREE.CylinderGeometry(1.5, 1.2, 1.3, 14).translate(0, 10.2, 0), '#c9cdd2'], [new THREE.CylinderGeometry(1.65, 1.65, .25, 14).translate(0, 11, 0), '#9aa3ad'], [new THREE.CylinderGeometry(.35, .5, 2.4, 8).translate(0, 12.3, 0), '#e6e8ea'], [new THREE.CylinderGeometry(.08, .14, 3.4, 6).translate(0, 15.2, 0), '#d0352b'], [new THREE.CylinderGeometry(.09, .09, .6, 6).translate(0, 14, 0), '#ffffff']]), new THREE.MeshLambertMaterial({ vertexColors: true }));
   tower.position.set(tw[0], ty - .2, tw[1]); tower.castShadow = true; pg.add(tower); }
+ /* night lighting: floodlight poles along the pistes, lights at lift stations, red beacon on the tower, softly lit snow */
+ { const PLMP = [], PPOL = [];
+  pistes.forEach((p, pi) => { let acc = 0, n = 0; for (let k = 1; k < p.p.length; k++) { const a = p.p[k-1], b = p.p[k], l = Math.hypot(b[0]-a[0], b[1]-a[1]); if (l < .01) continue;
+   for (let s = (9 - acc % 9); s < l; s += 9) { const side = (n++ % 2 ? 1 : -1) * (p.w + .35), x = a[0] + (b[0]-a[0])*s/l - (b[1]-a[1])/l*side, z = a[1] + (b[1]-a[1])*s/l + (b[0]-a[0])/l*side, y = pampH(x, z); PPOL.push([x, y, z]); PLMP.push(x, y + 1.75, z); } acc += l; } });
+  STA.forEach(q => PLMP.push(q[0], q[1] + 1.2, q[2]));
+  if (tw) { const ty = pampH(tw[0], tw[1]); PLMP.push(tw[0], ty + 16.6, tw[1], tw[0], ty + 11.2, tw[1] + 1.6, tw[0], ty + 11.2, tw[1] - 1.6); }
+  const poleM = new THREE.InstancedMesh(new THREE.CylinderGeometry(.035, .05, 1.75, 5).translate(0, .87, 0), new THREE.MeshLambertMaterial({ color: '#59606a' }), Math.max(1, PPOL.length));
+  PPOL.forEach((q, i) => { M.position.set(q[0], q[1] - .05, q[2]); M.rotation.set(0, 0, 0); M.scale.set(1, 1, 1); M.updateMatrix(); poleM.setMatrixAt(i, M.matrix); }); pg.add(poleM);
+  const plG = new THREE.BufferGeometry(); plG.setAttribute('position', new THREE.Float32BufferAttribute(PLMP, 3)); const pl = new THREE.Points(plG, lampM); pl.frustumCulled = false; pg.add(pl);
+  ROADMATS.push(pisteMesh.material, roadM.material); }
  /* labels for named lifts and pistes */
  const PL = [], seen = new Set();
  const addL = (x, z, n, ne, col, kind) => { const b = document.createElement('div'); b.className = 'plbl'; b.innerHTML = `<i style="background:${col}"></i><span></span>`; $('labels').appendChild(b); PL.push({ x, z, y: pampH(x, z) + 1.2, n, ne, el: b, kind }); };
