@@ -94,6 +94,10 @@ body.clean #nav{display:grid!important}
 #card p{margin:8px 0 10px;font-size:15px}
 #cimg{display:block;width:calc(100% + 32px);margin:-14px -16px 10px;height:170px;object-fit:cover;border-radius:14px 14px 0 0}
 #cimg[hidden],#ccred[hidden]{display:none}
+#srch{position:relative;margin-top:8px}#sq{width:100%;box-sizing:border-box;padding:7px 10px;border-radius:10px;border:1px solid light-dark(#c9d2dc,#3a4656);background:light-dark(#fff,#0f1722);color:inherit;font:inherit;font-size:14px}
+#sres{position:absolute;left:0;right:0;top:100%;margin-top:4px;max-height:300px;overflow:auto;background:light-dark(#fff,#101826);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.25);z-index:20}
+#sres button{display:flex;gap:8px;align-items:center;width:100%;text-align:left;border:0;background:none;color:inherit;padding:7px 10px;font:inherit;font-size:14px;cursor:pointer}#sres button:hover,#sres button.on{background:light-dark(#eef4fb,#1c2838)}#sres small{opacity:.6;margin-left:auto;font-size:12px}#sres .ic{flex:none}
+#dyk #dykn{display:block;margin:6px 0 0 auto;padding:3px 10px;font-size:13px}
 #dyk{background:light-dark(#fff6df,#3a3020);border:1px solid #e3a21a;border-radius:10px;padding:8px 10px;margin:0 0 10px;font-size:14px}
 #dyk[hidden]{display:none}
 #dyk b{display:block;color:#a5730a;font-size:13px;margin-bottom:2px}
@@ -117,6 +121,7 @@ body.clean #nav{display:grid!important}
 #toast.show{transform:translate(-50%,0)}
 #labels{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1}
 .pnl{z-index:5}
+.plbl{position:absolute;left:0;top:0;display:none;align-items:center;gap:4px;padding:1px 7px 1px 4px;border-radius:6px;background:rgba(255,255,255,.85);color:#14202e;font-size:11px;font-weight:600;white-space:nowrap;pointer-events:none;box-shadow:0 1px 4px rgba(0,0,0,.2)}.plbl i{width:9px;height:9px;border-radius:2px;display:inline-block}
 .lbl{position:absolute;left:0;top:0;pointer-events:auto;border:0;background:rgba(255,255,255,.92);color:#14202e;border-radius:999px;padding:3px 9px 3px 3px;display:flex;gap:5px;align-items:center;font-size:13px;font-weight:700;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.25)}
 .lbl .dot{width:18px;height:18px;font-size:11px;background:#c0533a}
 .lbl.on .dot{background:#2f7d4a}
@@ -142,6 +147,7 @@ body.clean #nav{display:grid!important}
   <div class="seg lang" id="lang" aria-label="Language"></div>
   <div class="seg lang" id="mode" aria-label="Mode"></div>
   <small id="hint"></small>
+  <div id="srch"><input id="sq" type="search" autocomplete="off" aria-label="Search"><div id="sres" hidden></div></div>
  </div>
  <button id="dtoggle" class="btn" aria-expanded="false">Diary</button>
  <section id="diary" class="pnl" aria-label="Travel diary">
@@ -158,7 +164,7 @@ body.clean #nav{display:grid!important}
   <img id="cimg" alt="" hidden>
   <h3 id="cname"></h3><div class="bg" id="cbg"></div>
   <p id="cdesc"></p>
-  <div id="dyk" hidden><b id="dykt"></b><span id="dykx"></span></div>
+  <div id="dyk" hidden><b id="dykt"></b><span id="dykx"></span><button id="dykn" class="btn ghost" hidden></button></div>
   <a id="ccred" target="_blank" rel="noopener" hidden></a>
   <div class="row"><button class="btn" id="cfly"></button><button class="btn ghost" id="cclose"></button></div>
  </section>
@@ -184,12 +190,13 @@ body.clean #nav{display:grid!important}
 (async () => {
 const $ = (id) => document.getElementById(id);
 let OSM = null;
-let DEM = null, PHOTOS = {}, SIGHTS = [];
+let DEM = null, PHOTOS = {}, SIGHTS = [], PAMP = null;
 await Promise.all([
  fetch('poi.json').then(r => r.ok ? r.json() : []).then(j => { SIGHTS = j || []; }).catch(() => {}),
  fetch('photos/credits.json').then(r => r.ok ? r.json() : {}).then(j => { PHOTOS = j || {}; }).catch(() => {}),
  fetch('osm-rodopi.json').then(r => r.ok ? r.json() : null).then(j => { OSM = j; }).catch(() => {}),
- fetch('dem.json').then(r => r.ok ? r.json() : null).then(j => { DEM = j; }).catch(() => {})
+ fetch('dem.json').then(r => r.ok ? r.json() : null).then(j => { DEM = j; }).catch(() => {}),
+ fetch('pamporovo.json').then(r => r.ok ? r.json() : null).then(j => { PAMP = j; }).catch(() => {})
 ]);
 if (!window.THREE || !THREE.MapControls) { $('load').textContent = 'The 3D library could not be loaded. Try reloading the page.'; throw new Error('three missing'); }
 
@@ -259,13 +266,17 @@ const POI = [
  [52,-706,2607,['Garvanitsa Cave','Пещера „Гарваница“','Jeskyně Garvanica','Jaskyňa Garvanica','Höhle Garwaniza'],['Cave in the forests deep in the Rhodopes.','Пещера в горите дълбоко в Родопите.','Jeskyně v lesích hluboko v Rodopech.','Jaskyňa v lesoch hlboko v Rodopoch.','Höhle in den Wäldern tief in den Rhodopen.']],
  [53,-1691,1943,['Varhovrah Hut','Хижа „Върховръх“','Chata Varhovrah','Chata Varhovrah','Hütte Warhowrah'],['Mountain hut in the Rhodopes, a base for hiking.','Планинска хижа в Родопите, база за преходи.','Horská chata v Rodopech, výchozí bod pro túry.','Horská chata v Rodopoch, východisko pre túry.','Berghütte in den Rhodopen, Ausgangspunkt für Wanderungen.']],
  [54,-812,1683,['Ravnishta','Равнища','Ravništa','Ravništa','Rawnischta'],['Small hamlet next to Dedovo, high in the Rhodopes.','Малка махала до Дедово, високо в Родопите.','Malá osada vedle Dedova, vysoko v Rodopech.','Malá osada vedľa Dedova, vysoko v Rodopoch.','Kleiner Weiler neben Dedowo, hoch in den Rhodopen.']],
- [55,-810,1690,['Factory for Food and Dances','Фабрика за храна и танци','Továrna na jídlo a tanec','Fabrika na jedlo a tance','Fabrik für Essen und Tanz'],['Guesthouse in Ravnishta near Dedovo, across the river.','Къща за гости в Равнища край Дедово, отвъд реката.','Penzion v Ravništi u Dedova, za řekou.','Penzión v Ravništi pri Dedove, za riekou.','Gästehaus in Rawnischta bei Dedowo, jenseits des Flusses.']]
+ [55,-810,1690,['Factory for Food and Dances','Фабрика за храна и танци','Továrna na jídlo a tanec','Fabrika na jedlo a tance','Fabrik für Essen und Tanz'],['Guesthouse in Ravnishta near Dedovo, across the river.','Къща за гости в Равнища край Дедово, отвъд реката.','Penzion v Ravništi u Dedova, za řekou.','Penzión v Ravništi pri Dedove, za riekou.','Gästehaus in Rawnischta bei Dedowo, jenseits des Flusses.']],
+ [56,-465,5470,['Pamporovo ski resort','Курорт Пампорово','Lyžařské středisko Pamporovo','Lyžiarske stredisko Pamporovo','Skigebiet Pamporovo'],['Bulgaria\'s best-known Rhodope ski resort, about 1,650 m high near Smolyan. Pistes, lifts and buildings come from OpenStreetMap. Blue = easy, red = intermediate, black = difficult, green = beginners.','Най-известният ски курорт в Родопите, на около 1650 м близо до Смолян. Пистите, лифтовете и сградите са по данни от OpenStreetMap. Синьо = лесна, червено = средна, черно = трудна, зелено = за начинаещи.','Nejznámější lyžařské středisko Rodop, ve výšce asi 1 650 m u Smoljanu. Sjezdovky, lanovky a budovy podle OpenStreetMap. Modrá = lehká, červená = střední, černá = těžká, zelená = pro začátečníky.','Najznámejšie lyžiarske stredisko Rodopov, vo výške asi 1 650 m pri Smoljane. Zjazdovky, lanovky a budovy podľa OpenStreetMap. Modrá = ľahká, červená = stredná, čierna = ťažká, zelená = pre začiatočníkov.','Das bekannteste Skigebiet der Rhodopen, etwa 1.650 m hoch bei Smoljan. Pisten, Lifte und Gebäude nach OpenStreetMap. Blau = leicht, Rot = mittel, Schwarz = schwer, Grün = Anfänger.']],
+ [57,-574,5623,['Snezhanka peak & TV tower','Връх Снежанка и телевизионната кула','Vrchol Sněžanka a televizní věž','Vrchol Snežanka a televízna veža','Gipfel Sneschanka & Fernsehturm'],['The top of Pamporovo at 1,926 m. Most chairlifts end here, next to the TV tower with its viewing platform.','Най-високата точка на Пампорово – 1926 м. Повечето седалкови лифтове стигат дотук, до телевизионната кула с площадка за наблюдение.','Nejvyšší bod Pamporova, 1 926 m. Většina sedačkových lanovek končí tady u televizní věže s vyhlídkou.','Najvyšší bod Pamporova, 1 926 m. Väčšina sedačkových lanoviek končí tu pri televíznej veži s vyhliadkou.','Der höchste Punkt von Pamporovo, 1.926 m. Die meisten Sessellifte enden hier am Fernsehturm mit Aussichtsplattform.']]
 ].map(([id,x,z,names,descs]) => ({ id, x, z: z === null ? riverZ(x) : z, names, descs }));
 
 const NP = POI.length;
 /* "Did you know?" facts: diary places by id, points of interest by category; [en,bg,cs,sk,de] */
 const DYK = ['Did you know…?','А знаете ли…?','Věděli jste…?','Vedeli ste…?','Wussten Sie…?'];
 const FACTS = {
+ 56: ['Pamporovo lies in the Central Rhodopes, and snow groomers prepare its pistes at night so they are smooth in the morning.','Пампорово е в Средните Родопи, а ратраците подготвят пистите през нощта, за да са гладки сутринта.','Pamporovo leží ve středních Rodopech a rolby upravují sjezdovky v noci, aby byly ráno hladké.','Pamporovo leží v stredných Rodopoch a ratraky upravujú zjazdovky v noci, aby boli ráno hladké.','Pamporovo liegt in den Mittleren Rhodopen; Pistenraupen präparieren die Pisten nachts, damit sie morgens glatt sind.'],
+ 57: ['Snezhanka means "Snow White" in Bulgarian.','Снежанка е българското име на Снежанка от приказката на братя Грим.','Sněžanka je bulharsky Sněhurka.','Snežanka je po bulharsky Snehulienka.','Sneschanka ist der bulgarische Name für Schneewittchen.'],
  1: ['Plovdiv is one of the oldest continuously inhabited cities in Europe – people already lived on Nebet Tepe about 6,000 years ago.','Пловдив е един от най-старите непрекъснато обитавани градове в Европа – на Небет тепе е имало живот още преди около 6000 години.','Plovdiv patří k nejstarším nepřetržitě obývaným městům Evropy – na Nebet tepe žili lidé už asi před 6000 lety.','Plovdiv patrí k najstarším nepretržite obývaným mestám Európy – na Nebet tepe žili ľudia už asi pred 6000 rokmi.','Plowdiw ist eine der ältesten durchgehend bewohnten Städte Europas – auf dem Nebet Tepe lebten schon vor etwa 6000 Jahren Menschen.'],
  2: ['The theatre lay hidden underground until a landslide in the late 1960s revealed it.','Театърът е бил скрит под земята, докато свлачище в края на 60-те години не го разкрива.','Divadlo bylo ukryté pod zemí, dokud ho koncem 60. let neodkryl sesuv půdy.','Divadlo bolo ukryté pod zemou, kým ho koncom 60. rokov neodkryl zosuv pôdy.','Das Theater lag verborgen unter der Erde, bis es Ende der 1960er-Jahre ein Erdrutsch freilegte.'],
  3: ['In 2019 Plovdiv was a European Capital of Culture.','През 2019 г. Пловдив беше Европейска столица на културата.','V roce 2019 byl Plovdiv Evropským hlavním městem kultury.','V roku 2019 bol Plovdiv Európskym hlavným mestom kultúry.','2019 war Plowdiw Kulturhauptstadt Europas.'],
@@ -328,7 +339,12 @@ const ERA = { 1:1, 47:1, 48:1, 2:2, 5:2, 8:2, 18:2, 17:3, 4:4, 7:4, 3:5, 9:5, 10
 const ANIM = {
  bear: { names: ['Brown bear','Кафява мечка','Medvěd hnědý','Medveď hnedý','Braunbär'], fact: ['Brown bears live in the Rhodope forests. They are most active at dusk and usually avoid people.','Кафявите мечки живеят в родопските гори. Най-активни са привечер и обикновено избягват хората.','Medvědi hnědí žijí v rodopských lesích. Nejaktivnější jsou za soumraku a lidem se většinou vyhýbají.','Medvede hnedé žijú v rodopských lesoch. Najaktívnejšie sú za súmraku a ľuďom sa väčšinou vyhýbajú.','Braunbären leben in den Wäldern der Rhodopen. Sie sind meist in der Dämmerung aktiv und meiden Menschen.'] },
  deer: { names: ['Red deer','Благороден елен','Jelen lesní','Jeleň lesný','Rothirsch'], fact: ['Red deer roam the Rhodope forests – males grow a new set of antlers every year.','Благородни елени бродят из родопските гори – мъжките сменят рогата си всяка година.','Rodopskými lesy se toulají jeleni – samcům každý rok narostou nové parohy.','Rodopskými lesmi sa túlajú jelene – samcom každý rok narastú nové parohy.','Rothirsche durchstreifen die Rhodopenwälder – Männchen bekommen jedes Jahr ein neues Geweih.'] },
- stork: { names: ['White stork','Бял щъркел','Čáp bílý','Bocian biely','Weißstorch'], fact: ['White storks return to Bulgarian villages every spring and build big nests on poles and chimneys.','Белите щъркели се връщат в българските села всяка пролет и вият големи гнезда по стълбове и комини.','Čápi bílí se každé jaro vracejí do bulharských vesnic a stavějí velká hnízda na sloupech a komínech.','Bociany biele sa každú jar vracajú do bulharských dedín a stavajú veľké hniezda na stĺpoch a komínoch.','Weißstörche kehren jeden Frühling in bulgarische Dörfer zurück und bauen große Nester auf Masten und Schornsteinen.'] }
+ stork: { names: ['White stork','Бял щъркел','Čáp bílý','Bocian biely','Weißstorch'], fact: ['White storks return to Bulgarian villages every spring and build big nests on poles and chimneys.','Белите щъркели се връщат в българските села всяка пролет и вият големи гнезда по стълбове и комини.','Čápi bílí se každé jaro vracejí do bulharských vesnic a stavějí velká hnízda na sloupech a komínech.','Bociany biele sa každú jar vracajú do bulharských dedín a stavajú veľké hniezda na stĺpoch a komínoch.','Weißstörche kehren jeden Frühling in bulgarische Dörfer zurück und bauen große Nester auf Masten und Schornsteinen.'] },
+ sheep: { names: ['Sheep','Овца','Ovce','Ovca','Schaf'], fact: ['Shepherds have grazed sheep on Rhodope pastures for centuries – much Bulgarian white cheese (sirene) is made from sheep\'s milk.','Овчари пасат овце по родопските пасища от векове – голяма част от българското бяло сирене се прави от овче мляко.','Pastevci pasou ovce na rodopských pastvinách po staletí – velká část bulharského bílého sýra (sirene) je z ovčího mléka.','Pastieri pasú ovce na rodopských pasienkoch po stáročia – veľká časť bulharského bieleho syra (sirene) je z ovčieho mlieka.','Seit Jahrhunderten weiden Hirten Schafe auf den Rhodopen-Weiden – viel bulgarischer Weißkäse (Sirene) wird aus Schafsmilch gemacht.'] },
+ cow: { names: ['Cow','Крава','Kráva','Krava','Kuh'], fact: ['The bacterium that turns milk into Bulgarian yoghurt is called Lactobacillus bulgaricus.','Бактерията, която превръща млякото в българско кисело мляко, се казва Lactobacillus bulgaricus.','Bakterie, která mění mléko v bulharský jogurt, se jmenuje Lactobacillus bulgaricus.','Baktéria, ktorá mení mlieko na bulharský jogurt, sa volá Lactobacillus bulgaricus.','Das Bakterium, das Milch zu bulgarischem Joghurt macht, heißt Lactobacillus bulgaricus.'] },
+ horse: { names: ['Horse','Кон','Kůň','Kôň','Pferd'], fact: ['In Bulgarian villages you can still sometimes meet a horse-drawn cart on the road.','В българските села понякога още може да се срещне каруца, теглена от кон.','V bulharských vesnicích můžete na silnici stále občas potkat koňský povoz.','V bulharských dedinách môžete na ceste ešte občas stretnúť konský povoz.','In bulgarischen Dörfern begegnet man manchmal noch einem Pferdewagen.'] },
+ boar: { names: ['Wild boar','Дива свиня','Divoké prase','Diviak','Wildschwein'], fact: ['Wild boars dig up the forest floor with their snouts, looking for roots, acorns and beechnuts.','Дивите свине ровят горската почва с муцуните си и търсят корени, жълъди и бук.','Divoká prasata rozrývají lesní půdu rypákem a hledají kořínky, žaludy a bukvice.','Diviaky rozrývajú lesnú pôdu rypákom a hľadajú korienky, žalude a bukvice.','Wildschweine wühlen mit dem Rüssel im Waldboden nach Wurzeln, Eicheln und Bucheckern.'] },
+ fox: { names: ['Red fox','Лисица','Liška obecná','Líška hrdzavá','Rotfuchs'], fact: ['A fox can hear a mouse moving under the snow and pounces on it with a high jump.','Лисицата чува мишка, която се движи под снега, и се хвърля върху нея с висок скок.','Liška slyší myš pohybující se pod sněhem a skočí na ni vysokým skokem.','Líška počuje myš pohybujúcu sa pod snehom a skočí na ňu vysokým skokom.','Ein Fuchs hört eine Maus unter dem Schnee und stürzt sich mit einem hohen Sprung auf sie.'] }
 };
 /* quests: id, icon, modes, names [en,bg,cs,sk,de] [name, desc], goal */
 const QUESTS = [
@@ -343,7 +359,7 @@ const QUESTS = [
  ['era','vp',['all','students'],[['Time traveller','Visit places from 3 different eras'],['Пътешественик във времето','Посети места от 3 различни епохи'],['Cestovatel časem','Navštiv místa ze 3 různých období'],['Cestovateľ v čase','Navštív miesta z 3 rôznych období'],['Zeitreisender','Besuche Orte aus 3 Epochen']],3]
 ];
 
-const PCAT = { 45:'wf', 46:'wf', 47:'ru', 48:'ru', 49:'ru', 50:'ru', 51:'vp', 52:'cv', 53:'hu' };
+const PCAT = { 56:'at', 57:'pk', 45:'wf', 46:'wf', 47:'ru', 48:'ru', 49:'ru', 50:'ru', 51:'vp', 52:'cv', 53:'hu' };
 
 const CATS = { an: LT.animals,
  "ch": ["Churches", "Църкви", "Kostely", "Kostoly", "Kirchen"], "th": ["Town halls", "Кметства", "Obecní úřady", "Obecné úrady", "Rathäuser"], "cc": ["Community centres", "Читалища", "Kulturní domy", "Kultúrne domy", "Kulturhäuser"], "mu": ["Museums", "Музеи", "Muzea", "Múzeá", "Museen"], "mo": ["Monuments", "Паметници", "Pomníky", "Pamätníky", "Denkmäler"], "ru": ["Ruins & fortresses", "Руини и крепости", "Zříceniny a pevnosti", "Zrúcaniny a pevnosti", "Ruinen & Festungen"], "wf": ["Waterfalls", "Водопади", "Vodopády", "Vodopády", "Wasserfälle"], "vp": ["Viewpoints", "Гледки", "Vyhlídky", "Vyhliadky", "Aussichtspunkte"], "cv": ["Caves", "Пещери", "Jeskyně", "Jaskyne", "Höhlen"], "hu": ["Huts", "Хижи", "Chaty", "Chaty", "Hütten"], "pk": ["Peaks", "Върхове", "Vrcholy", "Vrcholy", "Gipfel"], "sp": ["Springs", "Извори", "Prameny", "Pramene", "Quellen"], "at": ["Attractions", "Забележителности", "Zajímavosti", "Zaujímavosti", "Sehenswürdigkeiten"]};
@@ -352,8 +368,9 @@ const ICON = { an:'<circle cx="8" cy="8" r="2"/><circle cx="16" cy="8" r="2"/><c
 const icon = (c) => `<i class="ic" style="background:${CATC[c] || '#555'}"><svg viewBox="0 0 24 24">${ICON[c] || ICON.at}</svg></i>`;
 const GROUPS = [
  { ids: (i) => i <= 20, name: ['Plovdiv','Пловдив','Plovdiv','Plovdiv','Plowdiw'] },
- { ids: (i) => (i > 20 && i <= 44) || i >= 54, name: ['Rodopi municipality','Община Родопи','Obec Rodopi','Obec Rodopi','Gemeinde Rodopi'] },
- { ids: (i) => i > 44 && i < 54, name: ['Nature & history','Природа и история','Příroda a historie','Príroda a história','Natur & Geschichte'] }
+ { ids: (i) => (i > 20 && i <= 44) || i === 54 || i === 55, name: ['Rodopi municipality','Община Родопи','Obec Rodopi','Obec Rodopi','Gemeinde Rodopi'] },
+ { ids: (i) => i > 44 && i < 54, name: ['Nature & history','Природа и история','Příroda a historie','Príroda a história','Natur & Geschichte'] },
+ { ids: (i) => i === 56 || i === 57, name: ['Pamporovo','Пампорово','Pamporovo','Pamporovo','Pamporovo'] }
 ];
 const RANKS = [0, 3, 8, 18, 32, 55];
 const SEASONS = ['jaro','leto','podzim','zima'];
@@ -384,8 +401,15 @@ function demH(x, z){
  const d = ((e(i,j)*(1-u) + e(i+1,j)*u)*(1-w) + (e(i,j+1)*(1-u) + e(i+1,j+1)*u)*w - 160) / 10;
  return d > 0 ? d*VEX + sm(25, 70, d) * 7 * (ridge(x, z) - .9) : d;
 }
+function pampH(x, z){
+ const D = PAMP.dem, fx = Math.min(D.nx - 1.001, Math.max(0, (x - D.x0)/D.dx)), fz = Math.min(D.nz - 1.001, Math.max(0, (z - D.z0)/D.dx));
+ const i = Math.floor(fx), j = Math.floor(fz), u = fx - i, w = fz - j, e = (a, b) => D.el[b*D.nx + a];
+ return (((e(i,j)*(1-u) + e(i+1,j)*u)*(1-w) + (e(i,j+1)*(1-u) + e(i+1,j+1)*u)*w) - 160) / 10 * VEX;
+}
+const pampD = (x, z) => { if (!PAMP) return 1e9; const D = PAMP.dem, cx = Math.min(D.x0 + (D.nx-1)*D.dx, Math.max(D.x0, x)), cz = Math.min(D.z0 + (D.nz-1)*D.dx, Math.max(D.z0, z)); return Math.hypot(x - cx, z - cz); };
 const MTN = (x, z, h) => DEM ? sm(40*VEX, 62*VEX, h) * sm(380, 560, z) : sm(MT0-30, MT0+80, z);
 function H(x,z){
+ if (PAMP && z > 4000 && pampD(x, z) === 0) return pampH(x, z);
  if (DEM) { const w = Math.max(sm(260, 420, z), sm(430, 650, Math.hypot(x, z*1.15))); if (w > 0) { const p = w < 1 ? Hp(x, z) : 0; return p*(1-w) + (demH(x, z) + .25*nz(x, z))*w; } }
  return Hp(x, z);
 }
@@ -446,7 +470,9 @@ for (let i = 0; i < hp.count; i++) {
  const south = sm(1400, 3600, z) * (150 + 70*r) * VEX, sredna = 95*VEX*Math.exp(-(((z + 3000)/800)**2)) * (.7 + .5*r), stara = 150*VEX*sm(-3900, -4800, z) * (.8 + .4*r);
  const west = sm(-1900, -4500, x) * sm(600, 2400, z) * 110 * VEX * (.7 + .5*r), plain = 2 + 4*nz(x*.3, z*.3);
  const tgt = Math.max(plain, south, sredna, stara, west);
- const y = e + (tgt - e) * sm(0, 900, d); hp.setY(i, y); HZ[i] = y;
+ let y = e + (tgt - e) * sm(0, 900, d);
+ const dp = pampD(x, z); if (dp < 520) { const D = PAMP.dem; y = dp === 0 ? pampH(x, z) - 2.5 : pampH(Math.min(D.x0 + (D.nx-1)*D.dx, Math.max(D.x0, x)), Math.min(D.z0 + (D.nz-1)*D.dx, Math.max(D.z0, z))) * (1 - sm(0, 520, dp)) + y * sm(0, 520, dp); }
+ hp.setY(i, y); HZ[i] = y;
 }
 hg.computeVertexNormals();
 hg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(hp.count*3), 3));
@@ -681,11 +707,11 @@ B.forEach(b => {
  }
 });
 const winU = { value: 0 };
-function winMat(U, V){
+function winMat(U, V, ni){
  const m = new THREE.MeshLambertMaterial();
  m.onBeforeCompile = (s) => {
   s.uniforms.uNight = winU;
-  s.vertexShader = 'varying vec3 vWP; varying vec3 vWN;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vWP = (modelMatrix * instanceMatrix * vec4(transformed,1.0)).xyz; vWN = normalize(mat3(modelMatrix * instanceMatrix) * objectNormal);');
+  s.vertexShader = 'varying vec3 vWP; varying vec3 vWN;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vWP = (modelMatrix * instanceMatrix * vec4(transformed,1.0)).xyz; vWN = normalize(mat3(modelMatrix * instanceMatrix) * objectNormal);'.replace(/ \* instanceMatrix/g, ni ? '' : ' * instanceMatrix'));
   s.fragmentShader = 'uniform float uNight; varying vec3 vWP; varying vec3 vWN;\nfloat hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\n' + s.fragmentShader
    .replace('#include <color_fragment>', `#include <color_fragment>
  float side = 1.0 - step(0.5, abs(vWN.y));
@@ -904,6 +930,66 @@ for (let k = 0; k < 4; k++) lm(new THREE.CylinderGeometry(.16,.16,1.1,8).transla
  mk(bearG, sp.bear, .55); mk(deerG, sp.deer, .5); mk(storkG, sp.stork, .5);
  for (const k in sp) sp[k].forEach(([x, z], i) => SIGHTS.push([x, z, 'an', '', '', 0, k, i]));
 }
+/* ---------- life: pedestrians on streets, grazing herds and wild animals ---------- */
+{
+ const person = (o) => merge([
+  [new THREE.BoxGeometry(.13, .42, .09).translate(0, .21, .07), o.leg || '#2d3640'], [new THREE.BoxGeometry(.13, .42, .09).translate(0, .21, -.07), o.leg || '#2d3640'],
+  [new THREE.BoxGeometry(.2, .42, .32).translate(0, .62, 0).rotateZ(o.bend || 0), '#ffffff'],
+  [new THREE.SphereGeometry(.1, 7, 5).translate((o.bend || 0)*-.75, .92, 0), '#e9c6a5'], [new THREE.SphereGeometry(.105, 7, 4, 0, 6.3, 0, 1.5).translate((o.bend || 0)*-.75, .95, 0), o.hair || '#4a3424'],
+  ...(o.extra || [])]);
+ const adultG = person({}), elderG = person({ bend: -.28, hair: '#d9d9d9', leg: '#5a5048', extra: [[new THREE.CylinderGeometry(.015, .015, .75, 5).translate(.28, .37, .12), '#6b4a2e']] });
+ const kidG = person({ hair: '#8a5a2b', leg: '#3a5a8a', extra: [[new THREE.BoxGeometry(.1, .22, .22).translate(-.15, .65, 0), '#e67e22']] });
+ const pramG = person({ extra: [[new THREE.BoxGeometry(.42, .2, .3).translate(.52, .42, 0), '#34495e'], [new THREE.SphereGeometry(.17, 8, 5, 0, 6.3, 0, 1.6).rotateZ(.6).translate(.42, .5, 0), '#34495e'], [new THREE.CylinderGeometry(.015, .015, .32, 4).rotateZ(.9).translate(.22, .6, 0), '#222'], ...[[.37, .13], [.37, -.13], [.68, .13], [.68, -.13]].map(([a, b]) => [new THREE.CylinderGeometry(.07, .07, .03, 8).rotateX(Math.PI/2).translate(a, .07, b), '#111'])] });
+ const routes = [];
+ const addR = (p, y, off, n) => { const L = [0]; for (let i = 1; i < p.length; i++) L.push(L[i-1] + Math.hypot(p[i][0]-p[i-1][0], p[i][1]-p[i-1][1])); if (L[L.length-1] > 12) routes.push({ p, L, len: L[L.length-1], y, off, n }); };
+ addR([[5,-22],[4,-5],[3,10],[1,30],[0,45],[-3,62],[-6,75]], 'r', 0, 60);
+ addR([[-20,-50],[-10,-38],[0,-30],[12,-34],[25,-44]], 'r', 0, 20);
+ if (typeof MAJOR !== 'undefined') MAJOR.forEach(p => { const q = p.filter(([x, z]) => Math.hypot(x, z*1.15) < 280); if (q.length > 1) addR(q, 'r', 3.1, 8); });
+ if (OSM) { const RW = [1.1, .95, .8, .6, .38, .3, .16]; let k = 0;
+  OSM.r.forEach(([c, p]) => { if (c < 2 || c > 5 || p.length < 2) return; const m = p[Math.floor(p.length/2)]; if (!VIL.some(v => Math.hypot(m[0]-v[0], m[1]-v[1]) < v[2]*.9)) return; if (k++ % 3) return; addR(p, 'h', RW[c]/2 + .25, 2); }); }
+ const totN = routes.reduce((a, r) => a + r.n, 0), KINDS = [];
+ const PEDS = []; routes.forEach(r => { for (let i = 0; i < r.n; i++) { const u = rnd(), kind = u < .52 ? 0 : u < .7 ? 1 : u < .88 ? 2 : 3; PEDS.push({ r, s: rnd()*r.len, v: (kind === 1 ? .22 : kind === 2 ? .45 : .35) * (rnd() < .5 ? 1 : -1) * (.8 + rnd()*.4), side: (rnd() < .5 ? 1 : -1) * (r.off || (rnd() - .5)*3), kind, ph: rnd()*6.28, idx: 0 }); } });
+ const geos = [adultG, elderG, kidG, pramG], sc = [.55, .52, .36, .55], cnt = [0, 0, 0, 0];
+ PEDS.forEach(p => { p.idx = cnt[p.kind]++; });
+ const JC = ['#c0392b','#2980b9','#27ae60','#8e44ad','#f39c12','#16a085','#7f8c8d','#d35400','#e84393','#2c3e50','#f1c40f','#ecf0f1'];
+ const PM = geos.map((g, k) => { const m = new THREE.InstancedMesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }), Math.max(1, cnt[k])); for (let i = 0; i < cnt[k]; i++) m.setColorAt(i, C(JC[(i*5 + k*3) % JC.length])); m.castShadow = true; m.frustumCulled = false; scene.add(m); return m; });
+ /* herds and wild animals wandering around a home spot */
+ const sheepG = merge([[new THREE.SphereGeometry(.45, 8, 6).scale(1.35, .85, .9).translate(0, .62, 0), '#f1eee6'], [new THREE.BoxGeometry(.28, .28, .24).translate(.6, .72, 0), '#3a3430'], ...[[.3,.18],[.3,-.18],[-.3,.18],[-.3,-.18]].map(([a, b]) => [new THREE.BoxGeometry(.09, .36, .09).translate(a, .18, b), '#3a3430'])]);
+ const cowG = merge([[new THREE.BoxGeometry(1.5, .75, .65).translate(0, .95, 0), '#ffffff'], [new THREE.BoxGeometry(.45, .4, .4).translate(.92, 1.15, 0), '#ffffff'], [new THREE.BoxGeometry(.25, .06, .06).translate(.95, 1.4, .18), '#e8e0d0'], [new THREE.BoxGeometry(.25, .06, .06).translate(.95, 1.4, -.18), '#e8e0d0'], [new THREE.BoxGeometry(.5, .3, .66).translate(-.2, 1.05, 0), '#3a2a20'], ...[[.55,.22],[.55,-.22],[-.55,.22],[-.55,-.22]].map(([a, b]) => [new THREE.BoxGeometry(.15, .6, .15).translate(a, .3, b), '#5a4a3a'])]);
+ const horseG = merge([[new THREE.BoxGeometry(1.5, .6, .5).translate(0, 1.2, 0), '#ffffff'], [new THREE.BoxGeometry(.3, .75, .28).translate(.8, 1.6, 0).rotateZ(-.15), '#ffffff'], [new THREE.BoxGeometry(.5, .25, .25).translate(1.05, 1.95, 0), '#ffffff'], [new THREE.BoxGeometry(.6, .12, .1).translate(.6, 1.95, 0), '#2a1a10'], [new THREE.BoxGeometry(.08, .55, .08).translate(-.8, 1.05, 0).rotateZ(.25), '#2a1a10'], ...[[.55,.16],[.55,-.16],[-.55,.16],[-.55,-.16]].map(([a, b]) => [new THREE.BoxGeometry(.12, .95, .12).translate(a, .47, b), '#ffffff'])]);
+ const boarG = merge([[new THREE.BoxGeometry(1.1, .55, .5).translate(0, .62, 0), '#4a3a2e'], [new THREE.BoxGeometry(.45, .4, .38).translate(.7, .6, 0), '#3e3026'], [new THREE.BoxGeometry(.18, .18, .22).translate(.98, .52, 0), '#2a201a'], [new THREE.BoxGeometry(.2, .05, .04).translate(.95, .55, .14), '#efe6d0'], [new THREE.BoxGeometry(.2, .05, .04).translate(.95, .55, -.14), '#efe6d0'], ...[[.35,.16],[.35,-.16],[-.35,.16],[-.35,-.16]].map(([a, b]) => [new THREE.BoxGeometry(.11, .4, .11).translate(a, .2, b), '#2a201a'])]);
+ const foxG = merge([[new THREE.BoxGeometry(.8, .3, .26).translate(0, .45, 0), '#d2691e'], [new THREE.BoxGeometry(.3, .26, .24).translate(.5, .58, 0), '#d2691e'], [new THREE.BoxGeometry(.18, .12, .12).translate(.7, .54, 0), '#f4e9dc'], [new THREE.ConeGeometry(.06, .15, 4).translate(.48, .78, .07), '#3a2416'], [new THREE.ConeGeometry(.06, .15, 4).translate(.48, .78, -.07), '#3a2416'], [new THREE.CylinderGeometry(.09, .03, .6, 6).rotateZ(1.2).translate(-.62, .45, 0), '#d2691e'], [new THREE.SphereGeometry(.07, 6, 4).translate(-.9, .36, 0), '#f4e9dc'], ...[[.28,.09],[.28,-.09],[-.28,.09],[-.28,-.09]].map(([a, b]) => [new THREE.BoxGeometry(.07, .32, .07).translate(a, .16, b), '#2a1a10'])]);
+ const shepG = person({ hair: '#3a2a1a', leg: '#4a3a2a', extra: [[new THREE.CylinderGeometry(.02, .02, 1.2, 5).translate(.25, .6, .1), '#6b4a2e']] });
+ const HERD = { sheep: [], cow: [], horse: [], boar: [], fox: [], shep: [] };
+ const okSpot = (x, z) => !VCORE.has(vck(x, z)) && !onRoad(x, z, 3) && !(typeof onOR === 'function' && onOR(x, z, 2)) && H(x, z) > .5;
+ const findSpot = (test, n) => { const out = []; let t = 0; while (out.length < n && t++ < 6000) { const v = VIL[Math.floor(rnd()*VIL.length)] || [0, 0, 60]; const a = rnd()*6.28, d = (v[2] || 60) + 25 + rnd()*260, x = v[0] + Math.cos(a)*d, z = v[1] + Math.sin(a)*d; if (x < -1880 || x > 860 || z < -460 || z > 2640) continue; const h = H(x, z); if (okSpot(x, z) && test(h, x, z)) out.push([x, z]); } return out; };
+ const flock = (kind, homes, n, spread, R) => homes.forEach(([x, z], g) => { for (let i = 0; i < n; i++) HERD[kind].push({ hx: x + (rnd() - .5)*spread, hz: z + (rnd() - .5)*spread, x: x, z: z, a: rnd()*6.28, R, sp: kind === 'fox' ? .9 : kind === 'boar' ? .5 : .12, wait: rnd()*5, g }); });
+ const sheepHomes = findSpot((h) => h > 6*VEX && h < 60*VEX, 9), cowHomes = findSpot((h, x, z) => h < 12*VEX && Math.hypot(x, z*1.15) > 360, 7), horseHomes = findSpot((h) => h < 20*VEX, 5), boarHomes = findSpot((h) => h > 20*VEX, 7), foxHomes = findSpot(() => true, 9);
+ flock('sheep', sheepHomes, 10, 9, 7); flock('cow', cowHomes, 5, 7, 6); flock('horse', horseHomes, 2, 4, 6); flock('boar', boarHomes, 3, 4, 12); flock('fox', foxHomes, 1, 0, 22);
+ sheepHomes.forEach(([x, z]) => HERD.shep.push({ hx: x + 6, hz: z + 4, x: x + 6, z: z + 4, a: 0, R: 4, sp: .2, wait: 3 }));
+ const COWC = ['#f4f1ea', '#7a4a2a', '#2d2a28', '#c8a070'], HORC = ['#7a4a2a', '#3a2a20', '#c9b08a', '#efe9df'];
+ const HM = { sheep: [sheepG, .5], cow: [cowG, .5], horse: [horseG, .5], boar: [boarG, .5], fox: [foxG, .5], shep: [shepG, .55] };
+ const HMM = {}; for (const k in HM) { const arr = HERD[k], m = new THREE.InstancedMesh(HM[k][0], new THREE.MeshLambertMaterial({ vertexColors: true }), Math.max(1, arr.length)); arr.forEach((q, i) => m.setColorAt(i, C(k === 'cow' ? COWC[i % 4] : k === 'horse' ? HORC[(i + q.g) % 4] : k === 'shep' ? '#6b5a3a' : '#ffffff'))); m.castShadow = true; m.frustumCulled = false; scene.add(m); HMM[k] = m; if (k !== 'shep') arr.forEach((q, i) => { if (k === 'fox' || i % (k === 'sheep' ? 10 : k === 'cow' ? 5 : k === 'horse' ? 2 : 3) === 0) SIGHTS.push([q.hx, q.hz, 'an', '', '', 0, k, i]); }); }
+ window._lifeStep = (dt, et) => {
+  const tg = controls.target, cd = camera.position.distanceTo(tg), show = cd < 650;
+  const a = (st.time-6)/12*Math.PI, day = sm(-.12, .25, Math.sin(a)), wet = st.weather === 'dest' || st.weather === 'snih' ? .45 : 1, frac = Math.min(1, (.2 + .8*day) * wet);
+  PM.forEach((m, k) => { m.visible = show; m.count = Math.max(0, Math.round(cnt[k]*frac)); });
+  for (const k in HMM) HMM[k].visible = show && !(k === 'cow' || k === 'horse' || k === 'sheep' || k === 'shep') || (show && st.season !== 'zima');
+  if (!show) return;
+  PEDS.forEach(p => { if (p.idx >= PM[p.kind].count) return; const r = p.r; p.s += p.v*dt; if (p.s > r.len || p.s < 0) { p.v = -p.v; p.s = Math.max(0, Math.min(r.len, p.s)); }
+   if (Math.abs(r.p[0][0] - tg.x) + Math.abs(r.p[0][1] - tg.z) > 900) return;
+   let j = 1; while (j < r.p.length - 1 && r.L[j] < p.s) j++; const A = r.p[j-1], B = r.p[j], f = (p.s - r.L[j-1]) / Math.max(.001, r.L[j] - r.L[j-1]), dx = B[0]-A[0], dz = B[1]-A[1], l = Math.hypot(dx, dz) || 1;
+   const side = r.off ? (p.v > 0 ? 1 : -1) * r.off : p.side, x = A[0] + dx*f - dz/l*side, z = A[1] + dz*f + dx/l*side, y = (r.y === 'r' ? roadY(x, z) + (r.off ? .32 : .06) : H(x, z) + .05) + Math.abs(Math.sin(et*7 + p.ph))*.025;
+   const s = sc[p.kind]; M.position.set(x, y, z); M.rotation.set(0, -Math.atan2(dz*Math.sign(p.v), dx*Math.sign(p.v)), 0); M.scale.set(s, s, s); M.updateMatrix(); PM[p.kind].setMatrixAt(p.idx, M.matrix); });
+  PM.forEach(m => { m.instanceMatrix.needsUpdate = true; });
+  for (const k in HERD) { const m = HMM[k], s = HM[k][1]; if (!m.visible) continue; HERD[k].forEach((q, i) => {
+   if (q.wait > 0) q.wait -= dt; else { q.x += Math.cos(q.a)*q.sp*dt*3; q.z += Math.sin(q.a)*q.sp*dt*3; const d = Math.hypot(q.x - q.hx, q.z - q.hz); if (d > q.R) q.a = Math.atan2(q.hz - q.z, q.hx - q.x) + (rnd() - .5); if (rnd() < dt*.4) { q.wait = 1 + rnd()*(k === 'fox' ? 2 : 6); q.a += (rnd() - .5)*2; } }
+   const graze = q.wait > 0 && (k === 'sheep' || k === 'cow' || k === 'horse') ? .25 : 0;
+   M.position.set(q.x, H(q.x, q.z) - .03, q.z); M.rotation.set(0, -q.a, -graze); M.scale.set(s, s, s); M.updateMatrix(); m.setMatrixAt(i, M.matrix); });
+   m.instanceMatrix.needsUpdate = true; }
+ };
+}
+
 /* sights in 3D: ruins, monuments, waterfalls */
 {
  const RU = [], MO = [], WF = [];
@@ -1022,6 +1108,7 @@ function paint(){
  col.needsUpdate = true;
  { const hc = hg.attributes.color; for (let i = 0; i < hp.count; i++) { const y = HZ[i]; c.copy(P.field[i % 4]).lerp(P.grass, .5).lerp(P.hill, sm(8, 40, y)).lerp(P.mtn, sm(40, 120, y)).lerp(rock, sm(200, 280, y) * .4); if (y > line && st.season !== 'leto') c.lerp(snowC, sm(line, line + 40, y)); if (snow) c.lerp(snowC, snow * .8); hc.setXYZ(i, c.r, c.g, c.b); } hc.needsUpdate = true; }
  const tcol = (t) => { const tc = C(t[6] && st.season !== 'podzim' ? (t[5] ? '#2f5530' : '#4a6b36') : t[5] ? '#355e35' : P.tree[t[4]]); if (snow) tc.lerp(snowC, .55); return tc; };
+ if (window._pp) window._pp(P, snow);
  TD.forEach((t,i) => tMesh.setColorAt(i, tcol(t))); TC.forEach((t,i) => cMesh.setColorAt(i, tcol(t)));
  const roofC = (i) => { const rc = C(['#b5532f','#a4472b','#c0623a','#9a4a32'][i%4]); if (snow) rc.lerp(snowC, .9); return rc; };
  GAB.forEach((q,i) => gMesh.setColorAt(i, roofC(i))); HIP.forEach((q,i) => hMesh.setColorAt(i, roofC(i+1)));
@@ -1067,6 +1154,7 @@ const seg = (el, vals, labels, key, after) => {
  el.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; st[key] = b.dataset.v; [...el.children].forEach(c => c.setAttribute('aria-pressed', c === b)); save(); after(); };
 };
 function applyLang(){
+ if (window._srchLang) window._srchLang();
  const t = TT(); document.documentElement.lang = st.lang; document.title = t.title;
  $('ttl').textContent = t.title; $('tag').textContent = t.tag.replace('{n}', NP); $('hint').textContent = t.hint;
  $('dttl').textContent = t.diary; $('diary').setAttribute('aria-label', t.diary); $('rlab').textContent = t.rank; $('reset').textContent = t.reset;
@@ -1115,14 +1203,18 @@ function renderLayers(){
  [...box.querySelectorAll('button')].forEach(b => { b.lastChild.textContent = `${CATS[b.dataset.c][LI()]} (${SG.filter(q => q.c === b.dataset.c).length})`; b.onclick = () => { st.layers[b.dataset.c] = st.layers[b.dataset.c] ? 0 : 1; b.setAttribute('aria-pressed', !!st.layers[b.dataset.c]); save(); }; });
 }
 renderLayers();
-function showFact(f){ const d = $('dyk'); if (!f) { d.hidden = true; return; } $('dykt').textContent = DYK[LI()]; $('dykx').textContent = f[LI()]; d.hidden = false; }
+let FQ = [], FI = 0;
+function showFact(f, x, z){ const d = $('dyk'), A = AREA[areaAt(x ?? controls.target.x, z ?? controls.target.z)];
+ FQ = (f ? [f] : []).concat(A ? shuffle(A.f.slice()) : []); FI = 0; if (!FQ.length) { d.hidden = true; return; }
+ $('dykt').textContent = DYK[LI()]; $('dykn').textContent = QL.more[LI()] + ' ›'; $('dykn').hidden = FQ.length < 2; $('dykx').textContent = FQ[0][LI()]; d.hidden = false; }
+$('dykn').onclick = () => { FI = (FI + 1) % FQ.length; $('dykx').textContent = FQ[FI][LI()]; };
 function selectSight(q, fly){
  cur = { sight: q }; $('card').style.display = 'block';
  $('cimg').hidden = true; $('ccred').hidden = true;
  $('cname').textContent = q.name || CATS[q.c][LI()];
  $('cbg').textContent = CATS[q.c][LI()] + (q.ele ? ` · ${q.ele} m` : '');
  $('cdesc').textContent = q.nameEn && q.nameEn !== q.name ? q.nameEn : '';
- showFact(q.c === 'an' ? ANIM[q.sp].fact : CFACTS[q.c]);
+ showFact(q.c === 'an' ? ANIM[q.sp].fact : CFACTS[q.c], q.x, q.z);
  markSight(q);
  if (fly) flyTo({ x: q.x, y: q.y, z: q.z, id: 0, sight: true });
 }
@@ -1174,6 +1266,87 @@ function markSight(q){
  save(); renderQuests();
 }
 /* quiz */
+/* ---------- area-specific quiz questions and extra "Did you know" facts; [en,bg,cs,sk,de] ---------- */
+const AREA = {
+ plov: { n: ['Plovdiv','Пловдив','Plovdiv','Plovdiv','Plowdiw'],
+  q: [
+   [['Which king gave Plovdiv the name Philippopolis?','Кой цар дава на Пловдив името Филипопол?','Který král dal Plovdivu jméno Filippopolis?','Ktorý kráľ dal Plovdivu meno Filippopolis?','Welcher König gab Plowdiw den Namen Philippopolis?'], [['Philip II of Macedon','Филип II Македонски','Filip II. Makedonský','Filip II. Macedónsky','Philipp II. von Makedonien'], ['Alexander the Great','Александър Велики','Alexandr Veliký','Alexander Veľký','Alexander der Große'], ['Julius Caesar','Юлий Цезар','Julius Caesar','Július Caesar','Julius Caesar']]],
+   [['In which year was Plovdiv a European Capital of Culture?','През коя година Пловдив е Европейска столица на културата?','Ve kterém roce byl Plovdiv Evropským hlavním městem kultury?','V ktorom roku bol Plovdiv Európskym hlavným mestom kultúry?','In welchem Jahr war Plowdiw Kulturhauptstadt Europas?'], [['2019','2019','2019','2019','2019'], ['2007','2007','2007','2007','2007'], ['2015','2015','2015','2015','2015']]],
+   [['What does the name of the Kapana quarter mean?','Какво означава името на квартал Капана?','Co znamená název čtvrti Kapana?','Čo znamená názov štvrte Kapana?','Was bedeutet der Name des Viertels Kapana?'], [['The trap','Капанът','Past','Pasca','Die Falle'], ['The bridge','Мостът','Most','Most','Die Brücke'], ['The bakery','Фурната','Pekárna','Pekáreň','Die Bäckerei']]],
+   [['Plovdiv is known as the city of how many hills?','Пловдив е известен като града на колко тепета?','Plovdiv je známý jako město kolika kopců?','Plovdiv je známy ako mesto koľkých kopcov?','Plowdiw ist als Stadt von wie vielen Hügeln bekannt?'], [['Seven','Седем','Sedmi','Siedmich','Sieben'], ['Three','Три','Tří','Troch','Drei'], ['Twelve','Дванадесет','Dvanácti','Dvanástich','Zwölf']]],
+   [['Which river flows through Plovdiv?','Коя река тече през Пловдив?','Která řeka protéká Plovdivem?','Ktorá rieka preteká Plovdivom?','Welcher Fluss fließt durch Plowdiw?'], [['Maritsa','Марица','Marica','Marica','Maritza'], ['Iskar','Искър','Iskar','Iskar','Iskar'], ['Danube','Дунав','Dunaj','Dunaj','Donau']]],
+   [['Where was the Unification of Bulgaria proclaimed in 1885?','Къде е обявено Съединението на България през 1885 г.?','Kde bylo v roce 1885 vyhlášeno sjednocení Bulharska?','Kde bolo v roku 1885 vyhlásené zjednotenie Bulharska?','Wo wurde 1885 die Vereinigung Bulgariens ausgerufen?'], [['Plovdiv','Пловдив','Plovdiv','Plovdiv','Plowdiw'], ['Sofia','София','Sofie','Sofia','Sofia'], ['Varna','Варна','Varna','Varna','Warna']]],
+   [['What did the Romans call Plovdiv?','Как римляните наричат Пловдив?','Jak Plovdiv nazývali Římané?','Ako Plovdiv nazývali Rimania?','Wie nannten die Römer Plowdiw?'], [['Trimontium','Тримонциум','Trimontium','Trimontium','Trimontium'], ['Serdica','Сердика','Serdica','Serdica','Serdica'], ['Odessos','Одесос','Odessos','Odessos','Odessos']]]
+  ],
+  f: [
+   ['The Thracians called the city Pulpudeva, the Romans Trimontium – "three hills".','Траките наричат града Пулпудева, а римляните – Тримонциум, „трихълмие“.','Thrákové město nazývali Pulpudeva, Římané Trimontium – „tři kopce“.','Trákovia mesto nazývali Pulpudeva, Rimania Trimontium – „tri kopce“.','Die Thraker nannten die Stadt Pulpudeva, die Römer Trimontium – „drei Hügel“.'],
+   ['The Unification of Bulgaria was proclaimed in Plovdiv on 6 September 1885.','Съединението на България е обявено в Пловдив на 6 септември 1885 г.','Sjednocení Bulharska bylo vyhlášeno v Plovdivu 6. září 1885.','Zjednotenie Bulharska bolo vyhlásené v Plovdive 6. septembra 1885.','Die Vereinigung Bulgariens wurde am 6. September 1885 in Plowdiw ausgerufen.'],
+   ['The Ancient Theatre is still used today for concerts and opera performances.','Античният театър и днес се използва за концерти и оперни спектакли.','Antické divadlo se dodnes používá pro koncerty a operní představení.','Antické divadlo sa dodnes využíva na koncerty a operné predstavenia.','Das antike Theater wird bis heute für Konzerte und Opern genutzt.'],
+   ['The Maritsa is often called the longest river that flows only within the Balkans.','Марица често е наричана най-дългата река, която тече само на Балканите.','Marica bývá označována za nejdelší řeku tekoucí jen na Balkáně.','Marica býva označovaná za najdlhšiu rieku tečúcu iba na Balkáne.','Die Maritza gilt oft als längster Fluss, der nur auf dem Balkan fließt.']
+  ] },
+ rod: { n: ['Rodopi municipality','Община Родопи','Obec Rodopi','Obec Rodopi','Gemeinde Rodopi'],
+  q: [
+   [['Which mountains rise south of Rodopi municipality?','Кои планини се издигат на юг от община Родопи?','Která pohoří se zvedají jižně od obce Rodopi?','Ktoré pohorie sa dvíha južne od obce Rodopi?','Welches Gebirge erhebt sich südlich der Gemeinde Rodopi?'], [['The Rhodopes','Родопите','Rodopy','Rodopy','Die Rhodopen'], ['The Balkan Mountains','Стара планина','Stará planina','Stará planina','Der Balkan'], ['Pirin','Пирин','Pirin','Pirin','Pirin']]],
+   [['What was the village of Parvenets once called?','Как се е казвало по-рано село Първенец?','Jak se dříve jmenovala vesnice Parvenec?','Ako sa kedysi volala dedina Parvenec?','Wie hieß das Dorf Parwenez früher?'], [['Ferdinandovo','Фердинандово','Ferdinandovo','Ferdinandovo','Ferdinandowo'], ['Philippovo','Филипово','Filipovo','Filipovo','Filipowo'], ['Aleksandrovo','Александрово','Aleksandrovo','Aleksandrovo','Aleksandrowo']]],
+   [['Which big city does Rodopi municipality surround?','Около кой голям град се простира община Родопи?','Kolem kterého velkého města se rozkládá obec Rodopi?','Okolo ktorého veľkého mesta sa rozprestiera obec Rodopi?','Um welche große Stadt liegt die Gemeinde Rodopi?'], [['Plovdiv','Пловдив','Plovdiv','Plovdiv','Plowdiw'], ['Smolyan','Смолян','Smoljan','Smoljan','Smoljan'], ['Burgas','Бургас','Burgas','Burgas','Burgas']]],
+   [['Which bird builds big nests on poles in the villages?','Коя птица вие големи гнезда по стълбовете в селата?','Který pták staví velká hnízda na sloupech ve vesnicích?','Ktorý vták stavia veľké hniezda na stĺpoch v dedinách?','Welcher Vogel baut große Nester auf Masten in den Dörfern?'], [['White stork','Белият щъркел','Čáp bílý','Bocian biely','Weißstorch'], ['Swan','Лебед','Labuť','Labuť','Schwan'], ['Owl','Бухал','Výr','Výr','Uhu']]],
+   [['What does the village name Orizari mean?','Какво означава името на село Оризари?','Co znamená název vesnice Orizari?','Čo znamená názov dediny Orizari?','Was bedeutet der Dorfname Orisari?'], [['Rice growers','Оризопроизводители','Pěstitelé rýže','Pestovatelia ryže','Reisbauern'], ['Fishermen','Рибари','Rybáři','Rybári','Fischer'], ['Blacksmiths','Ковачи','Kováři','Kováči','Schmiede']]],
+   [['Which red wine grape is typical of the Plovdiv region?','Кой червен винен сорт е типичен за Пловдивския край?','Která červená odrůda je typická pro kraj Plovdivu?','Ktorá červená odroda je typická pre kraj Plovdivu?','Welche rote Rebsorte ist typisch für die Region Plowdiw?'], [['Mavrud','Мавруд','Mavrud','Mavrud','Mawrud'], ['Riesling','Ризлинг','Ryzlink','Rizling','Riesling'], ['Merlot','Мерло','Merlot','Merlot','Merlot']]]
+  ],
+  f: [
+   ['Rodopi municipality is made up only of villages – its administration sits in Plovdiv.','Община Родопи се състои само от села, а администрацията ѝ е в Пловдив.','Obec Rodopi tvoří jen vesnice – její úřad sídlí v Plovdivu.','Obec Rodopi tvoria iba dediny – jej úrad sídli v Plovdive.','Die Gemeinde Rodopi besteht nur aus Dörfern – ihre Verwaltung sitzt in Plowdiw.'],
+   ['The Upper Thracian Plain around Plovdiv is one of Bulgaria\'s most fertile areas – famous for vegetables, fruit and vineyards.','Горнотракийската низина около Пловдив е сред най-плодородните в България – прочута със зеленчуци, плодове и лозя.','Hornothrácká nížina kolem Plovdivu patří k nejúrodnějším v Bulharsku – proslulá zeleninou, ovocem a vinicemi.','Hornotrácka nížina okolo Plovdivu patrí k najúrodnejším v Bulharsku – známa zeleninou, ovocím a viničami.','Die Oberthrakische Tiefebene um Plowdiw gehört zu den fruchtbarsten Gegenden Bulgariens – bekannt für Gemüse, Obst und Wein.'],
+   ['Mavrud is an old red grape variety typical of the Plovdiv and Asenovgrad area.','Мавруд е стар червен сорт грозде, типичен за Пловдивско и Асеновградско.','Mavrud je stará červená odrůda typická pro okolí Plovdivu a Asenovgradu.','Mavrud je stará červená odroda typická pre okolie Plovdivu a Asenovgradu.','Mawrud ist eine alte rote Rebsorte, typisch für die Gegend um Plowdiw und Assenowgrad.'],
+   ['Storks arrive in the villages in spring and fly back to Africa at the end of summer.','Щъркелите пристигат в селата през пролетта и отлитат обратно към Африка в края на лятото.','Čápi přilétají do vesnic na jaře a na konci léta odlétají zpět do Afriky.','Bociany priletia do dedín na jar a na konci leta odlietajú späť do Afriky.','Störche kommen im Frühling in die Dörfer und fliegen Ende des Sommers zurück nach Afrika.']
+  ] },
+ nat: { n: ['the Rhodopes','Родопите','Rodopy','Rodopy','die Rhodopen'],
+  q: [
+   [['Which legendary singer is said to come from the Rhodopes?','Кой легендарен певец според преданията е от Родопите?','Který legendární pěvec prý pocházel z Rodop?','Ktorý legendárny spevák vraj pochádzal z Rodopov?','Welcher sagenhafte Sänger soll aus den Rhodopen stammen?'], [['Orpheus','Орфей','Orfeus','Orfeus','Orpheus'], ['Homer','Омир','Homér','Homér','Homer'], ['Achilles','Ахил','Achilles','Achilles','Achilles']]],
+   [['Which large wild animal lives in Rhodope forests?','Кое голямо диво животно живее в родопските гори?','Které velké divoké zvíře žije v rodopských lesích?','Ktoré veľké divé zviera žije v rodopských lesoch?','Welches große Wildtier lebt in den Wäldern der Rhodopen?'], [['Brown bear','Кафява мечка','Medvěd hnědý','Medveď hnedý','Braunbär'], ['Lion','Лъв','Lev','Lev','Löwe'], ['Moose','Лос','Los','Los','Elch']]],
+   [['Why are there so many caves in the Rhodopes?','Защо в Родопите има толкова много пещери?','Proč je v Rodopech tolik jeskyní?','Prečo je v Rodopoch toľko jaskýň?','Warum gibt es in den Rhodopen so viele Höhlen?'], [['Marble and limestone','Мрамор и варовик','Mramor a vápenec','Mramor a vápenec','Marmor und Kalkstein'], ['Volcanoes','Вулкани','Sopky','Sopky','Vulkane'], ['Glaciers','Ледници','Ledovce','Ľadovce','Gletscher']]],
+   [['Into which other country do the Rhodopes continue?','В коя друга държава продължават Родопите?','Do které další země Rodopy pokračují?','Do ktorej ďalšej krajiny Rodopy pokračujú?','In welches andere Land reichen die Rhodopen?'], [['Greece','Гърция','Řecko','Grécko','Griechenland'], ['Romania','Румъния','Rumunsko','Rumunsko','Rumänien'], ['Serbia','Сърбия','Srbsko','Srbsko','Serbien']]],
+   [['What is special about the Sitovo inscription?','Какво е особеното на Ситовския надпис?','Čím je zvláštní sitovský nápis?','Čím je zvláštny sitovský nápis?','Was ist besonders an der Inschrift von Sitowo?'], [['Nobody has deciphered it','Никой не го е разчел','Nikdo ho nerozluštil','Nikto ho nerozlúštil','Niemand hat sie entziffert'], ['It is made of gold','Направен е от злато','Je ze zlata','Je zo zlata','Sie ist aus Gold'], ['It is under water','Под водата е','Je pod vodou','Je pod vodou','Sie liegt unter Wasser']]]
+  ],
+  f: [
+   ['A Rhodope folk song, "Izlel e Delyo Haydutin", flies through space on the Voyager Golden Record.','Родопската песен „Излел е Дельо хайдутин“ лети в Космоса на Златната плоча на „Вояджър“.','Rodopská píseň „Izlel e Deljo hajdutin“ letí vesmírem na Zlaté desce sond Voyager.','Rodopská pieseň „Izlel e Deľo hajdutin“ letí vesmírom na Zlatej platni sond Voyager.','Das Rhodopen-Lied „Isljal e Deljo Hajdutin“ fliegt auf der Golden Record der Voyager-Sonden durchs All.'],
+   ['The deep-sounding Rhodope bagpipe is called kaba gaida.','Плътно звучащата родопска гайда се нарича каба гайда.','Hluboce znějící rodopské dudy se jmenují kaba gajda.','Hlboko znejúce rodopské gajdy sa volajú kaba gajda.','Der tief klingende Rhodopen-Dudelsack heißt Kaba Gaida.'],
+   ['The Rhodopes continue across the border into Greece.','Родопите продължават отвъд границата в Гърция.','Rodopy pokračují přes hranici do Řecka.','Rodopy pokračujú cez hranicu do Grécka.','Die Rhodopen setzen sich jenseits der Grenze in Griechenland fort.'],
+   ['Legends say Orpheus\'s music was so beautiful that animals, trees and even stones followed him.','Легендите разказват, че музиката на Орфей била толкова красива, че животни, дървета и дори камъни го следвали.','Pověsti vyprávějí, že Orfeova hudba byla tak krásná, že ho následovala zvířata, stromy i kameny.','Povesti hovoria, že Orfeova hudba bola taká krásna, že ho nasledovali zvieratá, stromy aj kamene.','Sagen erzählen, Orpheus\' Musik sei so schön gewesen, dass ihm Tiere, Bäume und sogar Steine folgten.']
+  ] },
+ pam: { n: ['Pamporovo','Пампорово','Pamporovo','Pamporovo','Pamporovo'],
+  q: [
+   [['Which colour marks the most difficult pistes?','С какъв цвят се отбелязват най-трудните писти?','Jakou barvou se značí nejtěžší sjezdovky?','Akou farbou sa značia najťažšie zjazdovky?','Welche Farbe kennzeichnet die schwierigsten Pisten?'], [['Black','Черен','Černou','Čiernou','Schwarz'], ['Blue','Син','Modrou','Modrou','Blau'], ['Green','Зелен','Zelenou','Zelenou','Grün']]],
+   [['What is the highest peak of Pamporovo?','Кой е най-високият връх на Пампорово?','Který je nejvyšší vrchol Pamporova?','Ktorý je najvyšší vrchol Pamporova?','Welcher ist der höchste Gipfel von Pamporovo?'], [['Snezhanka','Снежанка','Sněžanka','Snežanka','Sneschanka'], ['Musala','Мусала','Musala','Musala','Mussala'], ['Vihren','Вихрен','Vichren','Vichren','Wichren']]],
+   [['How high is Snezhanka peak?','Колко висок е връх Снежанка?','Jak vysoký je vrchol Sněžanka?','Aký vysoký je vrchol Snežanka?','Wie hoch ist der Gipfel Sneschanka?'], [['1,926 m','1926 м','1 926 m','1 926 m','1.926 m'], ['2,925 m','2925 м','2 925 m','2 925 m','2.925 m'], ['1,226 m','1226 м','1 226 m','1 226 m','1.226 m']]],
+   [['What do snow groomers do?','Какво правят ратраците?','Co dělají rolby?','Čo robia ratraky?','Was machen Pistenraupen?'], [['Prepare the pistes','Подготвят пистите','Upravují sjezdovky','Upravujú zjazdovky','Sie präparieren die Pisten'], ['Clear the roads','Чистят пътищата','Odklízejí silnice','Odpratávajú cesty','Sie räumen die Straßen'], ['Carry skiers uphill','Качват скиорите нагоре','Vozí lyžaře nahoru','Vozia lyžiarov hore','Sie bringen Skifahrer bergauf']]],
+   [['Which town is closest to Pamporovo?','Кой град е най-близо до Пампорово?','Které město je nejblíž Pamporovu?','Ktoré mesto je najbližšie k Pamporovu?','Welche Stadt liegt Pamporovo am nächsten?'], [['Smolyan','Смолян','Smoljan','Smoljan','Smoljan'], ['Sofia','София','Sofie','Sofia','Sofia'], ['Varna','Варна','Varna','Varna','Warna']]],
+   [['What does the name Snezhanka mean?','Какво означава името Снежанка в приказките?','Co znamená jméno Sněžanka?','Čo znamená meno Snežanka?','Was bedeutet der Name Sneschanka?'], [['Snow White','Снежанка от приказката на братя Грим','Sněhurka','Snehulienka','Schneewittchen'], ['Snowflake','Снежинка','Sněhová vločka','Snehová vločka','Schneeflocke'], ['Snowman','Снежен човек','Sněhulák','Snehuliak','Schneemann']]]
+  ],
+  f: [
+   ['The Smolyan Lakes, a group of small mountain lakes, lie just south of Pamporovo\'s pistes.','Смолянските езера – група малки планински езера – са точно на юг от пистите на Пампорово.','Smoljanská jezera, skupina malých horských jezer, leží hned jižně od sjezdovek Pamporova.','Smoljanské jazerá, skupina malých horských jazier, ležia hneď južne od zjazdoviek Pamporova.','Die Smoljan-Seen, eine Gruppe kleiner Bergseen, liegen gleich südlich der Pisten von Pamporovo.'],
+   ['"The Wall" (Стената) is the name of one of Pamporovo\'s steep black runs.','„Стената“ е името на една от стръмните черни писти в Пампорово.','„Stěna“ (Стената) je jméno jedné z prudkých černých sjezdovek Pamporova.','„Stena“ (Стената) je meno jednej z prudkých čiernych zjazdoviek Pamporova.','„Die Wand“ (Стената) heißt eine der steilen schwarzen Pisten von Pamporovo.'],
+   ['Skiers ride on two skis, snowboarders stand sideways on one board.','Скиорите карат на две ски, а сноубордистите стоят странично на една дъска.','Lyžaři jezdí na dvou lyžích, snowboardisté stojí bokem na jednom prkně.','Lyžiari jazdia na dvoch lyžiach, snowboardisti stoja bokom na jednej doske.','Skifahrer fahren auf zwei Skiern, Snowboarder stehen seitlich auf einem Brett.']
+  ] }
+};
+const areaAt = (x, z) => { if (z > 4000) return 'pam'; if (Math.hypot(x, z*1.15) < 330) return 'plov'; let best = null, bd = 1e9; for (const p of POI) { const d = Math.hypot(p.x - x, p.z - z); if (d < bd) { bd = d; best = p; } } return best && best.id >= 45 && best.id <= 53 ? 'nat' : z > 1500 ? 'nat' : 'rod'; };
+const curArea = () => areaAt(controls.target.x, controls.target.z);
+
+const QL = { near: ['Which place is closest to you right now?','Кое място е най-близо до теб в момента?','Které místo je ti teď nejblíž?','Ktoré miesto je ti teraz najbližšie?','Welcher Ort ist dir gerade am nächsten?'],
+ around: ['Which of these can you find near you?','Кое от тези можеш да намериш наблизо?','Které z těchto míst najdeš poblíž?','Ktoré z týchto miest nájdeš neďaleko?','Welchen dieser Orte findest du in deiner Nähe?'],
+ elev: ['Roughly how high above sea level are you?','Приблизително на каква надморска височина си?','Přibližně v jaké nadmořské výšce jsi?','Približne v akej nadmorskej výške si?','Wie hoch über dem Meer bist du ungefähr?'],
+ more: ['More','Още','Další','Ďalej','Mehr'], search: ['Search a place…','Търси място…','Hledat místo…','Hľadať miesto…','Ort suchen…'], none: ['Nothing found','Няма резултати','Nic nenalezeno','Nič sa nenašlo','Nichts gefunden'] };
+const realM = (x, z) => { const h = H(x, z); return Math.round(h > 0 ? h/VEX*10 + 160 : h*10 + 160); };
+function localQuestion(){
+ const L = LI(), tg = controls.target, area = curArea(), A = AREA[area], r = Math.random();
+ if (r < .5 && A) { const q = pick(A.q, 1)[0], o = shuffle([0, 1, 2]); return { q: q[0][L], o: o.map(i => q[1][i][L]), a: o.indexOf(0) }; }
+ if (r < .7 && area !== 'pam') { const sorted = POI.filter(p => p.id !== 55 && p.id < 56).map(p => [p, Math.hypot(p.x - tg.x, p.z - tg.z)]).sort((a, b) => a[1] - b[1]); const near = sorted[0][0], far = pick(sorted.slice(4, 20).map(e => e[0]), 2); const o = shuffle([near, ...far]); return { q: QL.near[L], o: o.map(p => p.name), a: o.indexOf(near) }; }
+ if (r < .88) { const nm = (q) => q[4] && L !== 1 ? q[4] : L === 1 ? q[3] : translit(q[3]);
+  const named = SIGHTS.filter(q => q[2] !== 'an' && q[3]), near = named.filter(q => Math.hypot(q[0] - tg.x, q[1] - tg.z) < 160), far = named.filter(q => Math.hypot(q[0] - tg.x, q[1] - tg.z) > 700);
+  if (near.length && far.length > 2) { const n = pick(near, 1)[0], f = pick(far, 2), o = shuffle([n, ...f]), names = o.map(nm); if (new Set(names).size === 3) return { q: QL.around[L], o: names, a: o.indexOf(n) }; } }
+ const m = realM(tg.x, tg.z), rm = Math.max(50, Math.round(m/50)*50), opts = shuffle(rm < 450 ? [rm, rm + 300, rm + 650] : [rm, rm - 300, rm + 300]);
+ const round = () => rm;
+ return { q: QL.elev[L], o: opts.map(v => `~${v} m`), a: opts.indexOf(round(m)) };
+}
 const pick = (arr, n) => { const a = arr.slice(), o = []; while (a.length && o.length < n) o.push(a.splice((Math.random()*a.length)|0, 1)[0]); return o; };
 const shuffle = (a) => a.sort(() => Math.random() - .5);
 const VILL = () => POI.filter(p => GROUPS[1].ids(p.id) && p.id < 54 && p.id !== 23 && p.id !== 24 && p.id !== 25);
@@ -1185,6 +1358,7 @@ function makeQuestion(){
  stuQ.push(() => { const ps = pick(base, 3), hs = ps.map(p => H(p.x, p.z)), best = hs.indexOf(Math.max(...hs)); return { q: lt('qHigh'), o: ps.map(p => p.name), a: best }; });
  stuQ.push(() => { const v = VILL(), p = pick(v, 1)[0], rest = v.filter(q => q !== p).sort((a, b) => Math.hypot(a.x-p.x, a.z-p.z) - Math.hypot(b.x-p.x, b.z-p.z)); const near = rest[0], o = shuffle([near, ...pick(rest.slice(3), 2)]); return { q: lt('qNear').replace('{n}', p.name), o: o.map(q => q.name), a: o.indexOf(near) }; });
  stuQ.push(() => { const ps = POI.filter(p => ERA[p.id]); const p = pick(ps, 1)[0], e = ERA[p.id], names = LT.eras[L], wrong = pick([1,2,3,4,5].filter(x => x !== e), 2), o = shuffle([e, ...wrong]); return { q: lt('qEra').replace('{n}', p.name), o: o.map(x => names[x]), a: o.indexOf(e) }; });
+ if (Math.random() < .75) { const lq = localQuestion(); if (lq) return lq; }
  const pool = st.mode === 'kids' ? kidsQ : st.mode === 'students' ? stuQ : kidsQ.concat(stuQ);
  for (let k = 0; k < 6; k++) { const q = pick(pool, 1)[0](); if (q) return q; }
  return null;
@@ -1203,6 +1377,31 @@ function showQuiz(){
 }
 $('qzc').onclick = () => { $('quiz').hidden = true; };
 $('qask').onclick = showQuiz;
+/* search: diary places, points of interest, Pamporovo hotels, peaks, lifts and pistes */
+const norm = (t) => translit(String(t || '')).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+function searchIndex(){
+ const out = [];
+ POI.forEach(p => out.push({ keys: p.names.map(norm).join('|'), label: () => p.name, sub: () => (GROUPS.find(g => g.ids(p.id)) || GROUPS[0]).name[LI()], c: PCAT[p.id] || 'at', go: () => select(p, true) }));
+ SG.forEach(q => { if (q.c === 'an' || !q.name) return; out.push({ keys: [q.name, q.nameEn].map(norm).join('|'), label: () => bgName(q.name, q.nameEn), sub: () => CATS[q.c][LI()], c: q.c, go: () => { selectSight(q, true); } }); });
+ if (PAMP) { const sub = () => AREA.pam.n[LI()], fly = (x, z, n) => () => { flyTo({ x, z, y: H(x, z) + 2, sight: true }); const t = $('toast'); t.textContent = n(); t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2200); };
+  PAMP.named.forEach(n => { const c = n[2] === 'peak' ? 'pk' : n[2] === 'alpine_hut' ? 'hu' : n[2] === 'viewpoint' ? 'vp' : 'at', lab = () => bgName(n[3], n[4]); out.push({ keys: [n[3], n[4]].map(norm).join('|'), label: lab, sub, c, go: fly(n[0], n[1], lab) }); });
+  const seenN = new Set(); [...PAMP.pistes, ...PAMP.lifts].forEach(e => { if (!e.n || seenN.has(e.n)) return; seenN.add(e.n); const q = e.p[Math.floor(e.p.length/2)], lab = () => bgName(e.n, e.ne); out.push({ keys: [e.n, e.ne].map(norm).join('|'), label: lab, sub, c: e.t ? 'at' : 'vp', go: fly(q[0], q[1], lab) }); }); }
+ return out;
+}
+let SIDX = null, sSel = 0, sHits = [];
+function runSearch(){
+ const q = norm($('sq').value.trim()), box = $('sres'); if (!SIDX) SIDX = searchIndex();
+ if (q.length < 2) { box.hidden = true; return; }
+ sHits = SIDX.filter(e => e.keys.includes(q)).sort((a, b) => (a.keys.startsWith(q) || a.keys.includes('|' + q) ? 0 : 1) - (b.keys.startsWith(q) || b.keys.includes('|' + q) ? 0 : 1)).slice(0, 10); sSel = 0;
+ box.innerHTML = sHits.length ? sHits.map((e, i) => `<button data-i="${i}" class="${i ? '' : 'on'}">${icon(e.c)}<span></span><small></small></button>`).join('') : `<div style="padding:8px 10px;opacity:.7"></div>`;
+ if (!sHits.length) box.firstChild.textContent = QL.none[LI()]; else [...box.children].forEach((b, i) => { b.children[1].textContent = sHits[i].label(); b.children[2].textContent = sHits[i].sub(); b.onclick = () => goHit(i); });
+ box.hidden = false;
+}
+function goHit(i){ const e = sHits[i]; if (!e) return; $('sres').hidden = true; $('sq').value = ''; $('sq').blur(); e.go(); }
+window._srchLang = () => { $('sq').placeholder = QL.search[LI()]; if (window._prelabel) window._prelabel(); }; window._srchLang();
+$('sq').addEventListener('input', runSearch);
+$('sq').addEventListener('keydown', (ev) => { ev.stopPropagation(); const box = $('sres'); if (ev.key === 'Enter') goHit(sSel); else if (ev.key === 'Escape') { box.hidden = true; $('sq').blur(); } else if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') { ev.preventDefault(); sSel = (sSel + (ev.key === 'ArrowDown' ? 1 : -1) + sHits.length) % Math.max(1, sHits.length); [...box.children].forEach((b, k) => b.classList.toggle('on', k === sSel)); } });
+$('sq').addEventListener('blur', () => setTimeout(() => { $('sres').hidden = true; }, 200));
 /* timeline */
 function applyEraWorld(e){
  const E = e || 5;
@@ -1220,7 +1419,7 @@ applyMode(); applyLang();
 function select(p, fly){
  cur = p; $('card').style.display = 'block';
  $('cname').textContent = p.name; $('cbg').textContent = st.lang === 'bg' ? p.names[0] : p.names[1]; $('cdesc').textContent = p.desc;
- showFact(FACTS[p.id] || (PCAT[p.id] ? CFACTS[PCAT[p.id]] : null));
+ showFact(FACTS[p.id] || (PCAT[p.id] ? CFACTS[PCAT[p.id]] : null), p.x, p.z);
  const ph = PHOTOS[p.id], im = $('cimg'), cr = $('ccred');
  if (ph) { im.src = ph.f; im.alt = p.name; im.hidden = false; cr.textContent = `${TT().photo}: ${ph.a} · ${ph.l} · Wikimedia Commons`; cr.href = ph.u; cr.hidden = false; } else { im.hidden = true; cr.hidden = true; }
  if (fly) { $('diary').classList.remove('open'); flyTo(p); }
@@ -1230,9 +1429,9 @@ $('cclose').onclick = () => { $('card').style.display = 'none'; };
 let flight = null;
 function flyTo(p){
  const to = new THREE.Vector3(p.x, p.y - 2, p.z);
- const dir = camera.position.clone().sub(controls.target).setLength(p.sight ? 45 : p.id >= 21 ? 55 : p.id === 14 || p.id === 15 ? 120 : 70);
+ const dir = camera.position.clone().sub(controls.target).setLength(p.sight ? 45 : p.id === 56 ? 150 : p.id === 57 ? 80 : p.id >= 21 ? 55 : p.id === 14 || p.id === 15 ? 120 : 70);
  dir.y = Math.max(dir.y, 30);
- flight = { t:0, ft: controls.target.clone(), fc: camera.position.clone(), tt: to, tc: to.clone().add(dir), p: p.sight ? null : p };
+ flight = { t:0, ft: controls.target.clone(), fc: camera.position.clone(), tt: to, tc: to.clone().add(dir), p: p.sight ? null : p, dur: 1.6 + controls.target.distanceTo(to)/1600 };
 }
 let toastT;
 function collect(p){
@@ -1280,6 +1479,198 @@ function qualityStep(dt){
   if (settled || quality === 0) return;
   if (fps < 28) { quality--; if (quality === 1) { renderer.shadowMap.enabled = false; scene.traverse(o => { if (o.material) o.material.needsUpdate = true; }); } else { PR = 1; renderer.setPixelRatio(1); resize(); } } else if (fps > 45) settled = true; }
 }
+/* ---------- Pamporovo ski resort: real OSM pistes, lifts, buildings; skiers and chairlift riders ---------- */
+const TRL = { а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ж:'zh',з:'z',и:'i',й:'y',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'h',ц:'ts',ч:'ch',ш:'sh',щ:'sht',ъ:'a',ь:'y',ю:'yu',я:'ya' };
+const translit = (s) => s.replace(/[а-яА-Я]/g, (ch) => { const lo = ch.toLowerCase(), t = TRL[lo] ?? ch; return ch === lo ? t : t.charAt(0).toUpperCase() + t.slice(1); });
+const bgName = (n, ne) => st.lang === 'bg' ? n : (ne || translit(n));
+const PSTEP = { on: false };
+if (PAMP) {
+ const D = PAMP.dem, PW = (D.nx - 1)*D.dx, PD = (D.nz - 1)*D.dx;
+ const pg = new THREE.Group(); scene.add(pg);
+ /* terrain patch on the exact DEM grid */
+ const ptg = new THREE.PlaneGeometry(PW, PD, D.nx - 1, D.nz - 1); ptg.rotateX(-Math.PI/2); ptg.translate(D.x0 + PW/2, 0, D.z0 + PD/2);
+ const ptp = ptg.attributes.position;
+ for (let i = 0; i < ptp.count; i++) ptp.setY(i, pampH(ptp.getX(i), ptp.getZ(i)));
+ ptg.computeVertexNormals(); ptg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(ptp.count*3), 3));
+ const pTer = new THREE.Mesh(ptg, new THREE.MeshLambertMaterial({ vertexColors: true })); pTer.receiveShadow = true; pg.add(pTer);
+ /* occupancy grids (2.5 units) for pistes, lifts, roads, buildings */
+ const G = 2.5, GX = Math.ceil(PW/G) + 1, GZ = Math.ceil(PD/G) + 1;
+ const gPiste = new Uint8Array(GX*GZ), gClear = new Uint8Array(GX*GZ);
+ const gi = (x, z) => { const i = Math.round((x - D.x0)/G), j = Math.round((z - D.z0)/G); return i < 0 || j < 0 || i >= GX || j >= GZ ? -1 : j*GX + i; };
+ const segD = (px, pz, a, b) => { const dx = b[0]-a[0], dz = b[1]-a[1], l = dx*dx + dz*dz || 1, t = Math.max(0, Math.min(1, ((px-a[0])*dx + (pz-a[1])*dz)/l)); return Math.hypot(px - a[0] - dx*t, pz - a[1] - dz*t); };
+ function stamp(arr, p, r, v){ for (let k = 1; k < p.length; k++) { const a = p[k-1], b = p[k];
+  const i0 = Math.floor((Math.min(a[0],b[0]) - r - D.x0)/G), i1 = Math.ceil((Math.max(a[0],b[0]) + r - D.x0)/G), j0 = Math.floor((Math.min(a[1],b[1]) - r - D.z0)/G), j1 = Math.ceil((Math.max(a[1],b[1]) + r - D.z0)/G);
+  for (let j = Math.max(0, j0); j <= Math.min(GZ-1, j1); j++) for (let i = Math.max(0, i0); i <= Math.min(GX-1, i1); i++) if (segD(D.x0 + i*G, D.z0 + j*G, a, b) < r) arr[j*GX + i] = Math.max(arr[j*GX + i], v); } }
+ const PW_ = { novice: 2.8, easy: 2.8, intermediate: 2.4, advanced: 2.1, expert: 1.8, freeride: 1.8 };
+ const PCOL = { novice: '#2e9b4f', easy: '#2f6fd6', intermediate: '#d23a2e', advanced: '#1d1d1d', expert: '#1d1d1d', freeride: '#e67e22', '': '#2f6fd6' };
+ const pistes = PAMP.pistes.filter(p => p.ty === 'downhill' && p.p.length > 1);
+ pistes.forEach(p => { p.w = PW_[p.d] || 2.6; stamp(gPiste, p.p, p.w, 1); stamp(gClear, p.p, p.w + 1.2, 1); });
+ PAMP.lifts.forEach(l => stamp(gClear, l.p, 2.2, 1));
+ PAMP.roads.forEach(r => stamp(gClear, r.p, r.t === 'path' || r.t === 'footway' || r.t === 'track' ? .9 : 1.8, 1));
+ PAMP.bld.forEach(b => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; b.p.forEach(([x, z]) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }); for (let x = x0 - 1.5; x <= x1 + 1.5; x += G) for (let z = z0 - 1.5; z <= z1 + 1.5; z += G) { const k = gi(x, z); if (k >= 0) gClear[k] = 1; } });
+ /* ribbons draped on the terrain */
+ function ribbon(p, w, lift, cols){
+  const pts = []; for (let k = 1; k < p.length; k++) { const a = p[k-1], b = p[k], n = Math.max(1, Math.ceil(Math.hypot(b[0]-a[0], b[1]-a[1])/1.5)); for (let s = 0; s < n; s++) pts.push([a[0] + (b[0]-a[0])*s/n, a[1] + (b[1]-a[1])*s/n]); }
+  pts.push(p[p.length-1]); const P = [], Cc = [];
+  const L = pts.map((q, k) => { const a = pts[Math.max(0, k-1)], b = pts[Math.min(pts.length-1, k+1)], dx = b[0]-a[0], dz = b[1]-a[1], l = Math.hypot(dx, dz) || 1; return [[q[0] - dz/l*w, q[1] + dx/l*w], [q[0] + dz/l*w, q[1] - dx/l*w]]; });
+  for (let k = 1; k < L.length; k++) { const [a0, a1] = L[k-1], [b0, b1] = L[k]; for (const q of [a0, a1, b1, a0, b1, b0]) { P.push(q[0], pampH(q[0], q[1]) + lift, q[1]); Cc.push(...cols); } }
+  return [P, Cc];
+ }
+ function ribbonMesh(list, mat){ const P = [], Cc = []; list.forEach(([pp, cc]) => { for (let i = 0; i < pp.length; i++) P.push(pp[i]); for (let i = 0; i < cc.length; i++) Cc.push(cc[i]); }); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3)); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.receiveShadow = true; pg.add(m); return m; }
+ const ribMat = () => new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+ const pisteBase = pistes.map(p => { const c = C(PCOL[p.d] || '#2f6fd6'); return ribbon(p.p, p.w, .04, [c.r, c.g, c.b]); });
+ const pisteMesh = ribbonMesh(pisteBase, ribMat());
+ const pisteTint = pisteMesh.geometry.attributes.color.array.slice();
+ const lineMesh = ribbonMesh(pistes.map(p => { const c = C(PCOL[p.d] || '#2f6fd6'); return ribbon(p.p, .32, .09, [c.r, c.g, c.b]); }), new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
+ const paved = PAMP.roads.filter(r => !['track','path','footway','steps','cycleway','construction'].includes(r.t)), tracks = PAMP.roads.filter(r => r.t === 'track' || r.t === 'path' || r.t === 'footway');
+ const roadM = ribbonMesh(paved.map(r => ribbon(r.p, r.t === 'tertiary' || r.t === 'secondary' ? .55 : .4, .05, [1, 1, 1])), ribMat());
+ const trackM = ribbonMesh(tracks.map(r => ribbon(r.p, .22, .05, [1, 1, 1])), ribMat());
+ /* buildings: walls with windows lit at night, steep alpine roofs */
+ const WP = [], WC = [], RP = [], RB = [];
+ const wallCols = ['#e8dcc4', '#d9c3a0', '#8a5a3a', '#efe6d6', '#c9a67a'], roofCols = ['#5a3b2b', '#6e2f24', '#4a4f57', '#3f3a35'];
+ PAMP.bld.forEach((b, n) => {
+  let p = b.p.slice(); if (p.length > 2 && p[0][0] === p[p.length-1][0] && p[0][1] === p[p.length-1][1]) p.pop(); if (p.length < 3) return;
+  let A = 0, cx = 0, cz = 0, x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, gmin = 1e9;
+  p.forEach((q, k) => { const r = p[(k+1) % p.length]; A += q[0]*r[1] - r[0]*q[1]; cx += q[0]; cz += q[1]; x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); z0 = Math.min(z0, q[1]); z1 = Math.max(z1, q[1]); gmin = Math.min(gmin, pampH(q[0], q[1])); });
+  A = Math.abs(A)/2; cx /= p.length; cz /= p.length;
+  const lv = b.lv || (b.t === 'hotel' || A > 9 ? 5 : A > 4 ? 3 : 2), y0 = gmin - .4, y1 = gmin + lv*.32 + .2, rh = Math.min(x1 - x0, z1 - z0)*.42 + .15;
+  const wc = C(b.t === 'hotel' || A > 9 ? wallCols[n % 2 ? 0 : 3] : wallCols[n % 5]);
+  p.forEach((q, k) => { const r = p[(k+1) % p.length]; for (const [x, y, z] of [[q[0], y0, q[1]], [r[0], y0, r[1]], [r[0], y1, r[1]], [q[0], y0, q[1]], [r[0], y1, r[1]], [q[0], y1, q[1]]]) { WP.push(x, y, z); WC.push(wc.r, wc.g, wc.b); }
+   RP.push(q[0], y1, q[1], r[0], y1, r[1], cx, y1 + rh, cz); RB.push(n % 4, n % 4, n % 4); });
+ });
+ const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(WP, 3)); wg.setAttribute('color', new THREE.Float32BufferAttribute(WC, 3)); wg.computeVertexNormals();
+ const wm = winMat(.42, .32, true); wm.vertexColors = true; wm.side = THREE.DoubleSide;
+ const walls = new THREE.Mesh(wg, wm); walls.castShadow = walls.receiveShadow = true; pg.add(walls);
+ const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(RP, 3)); rg.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(RP.length), 3)); rg.computeVertexNormals();
+ const roofs = new THREE.Mesh(rg, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); roofs.castShadow = true; pg.add(roofs);
+ /* spruce forest except on pistes, lift corridors, roads, buildings and the open summit */
+ const spruce = merge([[new THREE.CylinderGeometry(.07, .09, .5, 5).translate(0, .25, 0), '#5a4030'], [new THREE.ConeGeometry(.75, 1.4, 7).translate(0, 1.05, 0), '#ffffff'], [new THREE.ConeGeometry(.55, 1.1, 7).translate(0, 1.7, 0), '#ffffff'], [new THREE.ConeGeometry(.33, .8, 7).translate(0, 2.3, 0), '#ffffff']]);
+ const TR = []; let seed = 7; const rr = () => (seed = (seed*16807) % 2147483647) / 2147483647;
+ for (let z = D.z0 + 3; z < D.z0 + PD - 3; z += 5) for (let x = D.x0 + 3; x < D.x0 + PW - 3; x += 5) {
+  const px = x + (rr() - .5)*4.4, pz = z + (rr() - .5)*4.4, k = gi(px, pz); if (k < 0 || gClear[k]) continue;
+  const h = pampH(px, pz), m = h/VEX*10 + 160; if (m > 1880 || nz(px*.4, pz*.4) > 1.15 || rr() < .08) continue;
+  TR.push([px, h, pz, .8 + rr()*.6, rr()]);
+ }
+ const trM = new THREE.InstancedMesh(spruce, new THREE.MeshLambertMaterial({ vertexColors: true }), TR.length); trM.castShadow = true;
+ TR.forEach((t, i) => { M.position.set(t[0], t[1] - .1, t[2]); M.rotation.set(0, t[4]*6.28, 0); M.scale.set(t[3], t[3]*(1.1 + t[4]*.3), t[3]); M.updateMatrix(); trM.setMatrixAt(i, M.matrix); trM.setColorAt(i, C('#2f5a35')); });
+ pg.add(trM);
+ /* lifts: pylons, cables, stations, moving chairs */
+ const LIFTS = PAMP.lifts.map(l => { const chair = /chair|gondola|mixed/.test(l.t), drag = /bar|drag|platter|rope/.test(l.t), carpet = l.t === 'magic_carpet';
+  const p = l.p.slice(); if (pampH(p[0][0], p[0][1]) > pampH(p[p.length-1][0], p[p.length-1][1])) p.reverse();
+  const top = p.map((q, k) => pampH(q[0], q[1]) + (k === 0 || k === p.length - 1 ? (chair ? .9 : .6) : chair ? 1.35 : .8));
+  const Lc = [0]; for (let k = 1; k < p.length; k++) Lc.push(Lc[k-1] + Math.hypot(p[k][0]-p[k-1][0], p[k][1]-p[k-1][1]));
+  return { ...l, p, top, Lc, chair, drag, carpet, len: Lc[Lc.length-1] }; });
+ const at = (L, s, side) => { const p = L.p, Lc = L.Lc; let k = 1; while (k < p.length - 1 && Lc[k] < s) k++; const a = p[k-1], b = p[k], f = Math.max(0, Math.min(1, (s - Lc[k-1]) / Math.max(.001, Lc[k] - Lc[k-1]))), dx = b[0]-a[0], dz = b[1]-a[1], l = Math.hypot(dx, dz) || 1;
+  const x = a[0] + dx*f - dz/l*side, z = a[1] + dz*f + dx/l*side; return [x, Math.max(L.top[k-1] + (L.top[k] - L.top[k-1])*f, pampH(x, z) + (L.chair ? .7 : .45)), z, Math.atan2(dz, dx)]; };
+ const PY = [], CAB = [], STA = [];
+ LIFTS.forEach(L => { if (L.carpet) return;
+  L.p.forEach((q, k) => { if (k === 0 || k === L.p.length - 1) STA.push([q[0], pampH(q[0], q[1]), q[1], L.chair ? 1 : .6]); else PY.push([q[0], pampH(q[0], q[1]), q[1], L.top[k] - pampH(q[0], q[1])]); });
+  for (const side of L.chair ? [.38, -.38] : [0]) for (let s = 0; s < L.len; s += 3) { const a = at(L, s, side), b = at(L, Math.min(L.len, s + 3), side); CAB.push(a[0], a[1], a[2], b[0], b[1], b[2]); } });
+ const pyM = new THREE.InstancedMesh(new THREE.CylinderGeometry(.06, .09, 1, 6).translate(0, .5, 0), new THREE.MeshLambertMaterial({ color: '#7d8590' }), PY.length);
+ PY.forEach((q, i) => { M.position.set(q[0], q[1] - .1, q[2]); M.rotation.set(0, 0, 0); M.scale.set(1, q[3] + .15, 1); M.updateMatrix(); pyM.setMatrixAt(i, M.matrix); }); pg.add(pyM);
+ const caG = new THREE.BufferGeometry(); caG.setAttribute('position', new THREE.Float32BufferAttribute(CAB, 3)); pg.add(new THREE.LineSegments(caG, new THREE.LineBasicMaterial({ color: '#3a3f46' })));
+ const stM = new THREE.InstancedMesh(merge([[new THREE.BoxGeometry(1.6, .7, 1.2).translate(0, .35, 0), '#9aa3ad'], [new THREE.BoxGeometry(1.9, .12, 1.5).translate(0, .76, 0), '#c0392b']]), new THREE.MeshLambertMaterial({ vertexColors: true }), STA.length);
+ STA.forEach((q, i) => { M.position.set(q[0], q[1] - .1, q[2]); M.scale.set(q[3], q[3], q[3]); M.updateMatrix(); stM.setMatrixAt(i, M.matrix); }); stM.castShadow = true; pg.add(stM);
+ const CH = []; LIFTS.forEach((L, li) => { if (!L.chair) return; const n = Math.floor(2*L.len/6); for (let i = 0; i < n; i++) CH.push([li, i*6, i % 3 !== 2]); });
+ const chM = new THREE.InstancedMesh(merge([[new THREE.BoxGeometry(.04, .55, .04).translate(0, -.27, 0), '#30343a'], [new THREE.BoxGeometry(.55, .05, .3).translate(0, -.55, .03), '#30343a'], [new THREE.BoxGeometry(.55, .28, .04).translate(0, -.42, -.12), '#c0392b']]), new THREE.MeshLambertMaterial({ vertexColors: true }), CH.length);
+ const sitG = merge([[new THREE.BoxGeometry(.2, .26, .16).translate(0, -.38, -.04), '#ffffff'], [new THREE.SphereGeometry(.08, 6, 5).translate(0, -.18, -.04), '#e9c6a5'], [new THREE.BoxGeometry(.18, .06, .26).translate(0, -.53, .1), '#2d3640']]);
+ const riM = new THREE.InstancedMesh(sitG, new THREE.MeshLambertMaterial({ vertexColors: true }), CH.length);
+ const JK = ['#e74c3c', '#2980b9', '#f1c40f', '#8e44ad', '#16a085', '#e67e22', '#2c3e50', '#ff6fa8', '#27ae60', '#ecf0f1'];
+ CH.forEach((c, i) => riM.setColorAt(i, C(JK[i % JK.length]))); pg.add(chM, riM);
+ /* skiers going down the pistes, and skiers pulled up the drag lifts */
+ const runs = pistes.map(p => { const q = p.p.slice(); if (pampH(q[0][0], q[0][1]) < pampH(q[q.length-1][0], q[q.length-1][1])) q.reverse(); const Lc = [0]; for (let k = 1; k < q.length; k++) Lc.push(Lc[k-1] + Math.hypot(q[k][0]-q[k-1][0], q[k][1]-q[k-1][1])); return { p: q, Lc, len: Lc[Lc.length-1], w: p.w, d: p.d }; }).filter(r => r.len > 8);
+ const totLen = runs.reduce((a, r) => a + r.len, 0);
+ const pickRun = () => { let x = rr()*totLen; for (const r of runs) { x -= r.len; if (x <= 0) return r; } return runs[0]; };
+ const skierG = merge([[new THREE.BoxGeometry(.07, .5, .7).translate(-.09, .03, .1), '#22262b'], [new THREE.BoxGeometry(.07, .5, .7).translate(.09, .03, .1), '#22262b'], [new THREE.BoxGeometry(.24, .3, .14).translate(0, .22, 0), '#2d3640'], [new THREE.BoxGeometry(.28, .32, .18).translate(0, .5, -.02), '#ffffff'], [new THREE.SphereGeometry(.09, 7, 5).translate(0, .74, 0), '#e9c6a5'], [new THREE.SphereGeometry(.095, 7, 4, 0, 6.3, 0, 1.6).translate(0, .77, 0), '#ffffff']]);
+ skierG.rotateY(Math.PI/2);
+ const NS = runs.length ? 170 : 0, DRAGS = LIFTS.filter(L => L.drag && L.len > 6), ND = DRAGS.reduce((a, L) => a + Math.floor(L.len/9), 0);
+ const skM = new THREE.InstancedMesh(skierG, new THREE.MeshLambertMaterial({ vertexColors: true }), NS + ND); skM.castShadow = true;
+ const SK = []; for (let i = 0; i < NS; i++) { const r = pickRun(); SK.push({ r, s: rr()*r.len, v: (r.d === 'advanced' ? 2.6 : r.d === 'intermediate' ? 2.1 : 1.5) * (.7 + rr()*.6), ph: rr()*6.28, f: .9 + rr()*.9, kid: rr() < .22 }); skM.setColorAt(i, C(JK[(i*7) % JK.length])); }
+ const DR = []; DRAGS.forEach(L => { for (let i = 0; i < Math.floor(L.len/9); i++) { DR.push({ L, s: i*9 }); skM.setColorAt(NS + DR.length - 1, C(JK[(DR.length*3) % JK.length])); } });
+ pg.add(skM);
+ const boardG = merge([[new THREE.BoxGeometry(1.0, .04, .26).translate(0, .02, 0), '#22262b'], [new THREE.BoxGeometry(.1, .42, .1).translate(-.14, .25, 0), '#2d3640'], [new THREE.BoxGeometry(.1, .42, .1).translate(.14, .25, 0), '#2d3640'], [new THREE.BoxGeometry(.18, .34, .3).translate(0, .6, 0), '#ffffff'], [new THREE.SphereGeometry(.09, 7, 5).translate(0, .85, 0), '#e9c6a5'], [new THREE.SphereGeometry(.1, 7, 4, 0, 6.3, 0, 1.6).translate(0, .87, 0), '#ffffff']]);
+ const NB = runs.length ? 60 : 0, sbM = new THREE.InstancedMesh(boardG, new THREE.MeshLambertMaterial({ vertexColors: true }), NB); sbM.castShadow = true;
+ const SB = []; for (let i = 0; i < NB; i++) { const r = pickRun(); SB.push({ r, s: rr()*r.len, v: 1.7 + rr()*1.2, ph: rr()*6.28, f: .6 + rr()*.5 }); sbM.setColorAt(i, C(JK[(i*5 + 3) % JK.length])); }
+ pg.add(sbM);
+ /* children sledging on gentle slopes near the resort */
+ const gentle = runs.filter(r => r.d === 'novice' || r.d === 'easy');
+ const sledG = merge([[new THREE.BoxGeometry(.6, .06, .32).translate(0, .1, 0), '#b5532f'], [new THREE.BoxGeometry(.6, .04, .04).translate(0, .03, .13), '#555'], [new THREE.BoxGeometry(.6, .04, .04).translate(0, .03, -.13), '#555'], [new THREE.BoxGeometry(.2, .24, .2).translate(-.05, .27, 0), '#ffffff'], [new THREE.SphereGeometry(.075, 7, 5).translate(-.05, .46, 0), '#e9c6a5'], [new THREE.ConeGeometry(.08, .14, 7).translate(-.05, .56, 0), '#c0392b']]);
+ const NL = gentle.length ? 26 : 0, slM = new THREE.InstancedMesh(sledG, new THREE.MeshLambertMaterial({ vertexColors: true }), NL);
+ const SL = []; for (let i = 0; i < NL; i++) { const r = gentle[i % gentle.length], st0 = Math.max(0, r.len - 14 - rr()*18); SL.push({ r, a: st0, s: st0 + rr()*12, v: .9 + rr()*.7, side: (rr() - .5)*1.6*r.w, wait: 0 }); slM.setColorAt(i, C(JK[(i*3 + 1) % JK.length])); }
+ pg.add(slM);
+ /* snow groomers on the pistes and snow ploughs on the roads, ping-pong along their routes */
+ const groomG = merge([[new THREE.BoxGeometry(1.1, .32, .2).translate(0, .16, .3), '#2b2b2b'], [new THREE.BoxGeometry(1.1, .32, .2).translate(0, .16, -.3), '#2b2b2b'], [new THREE.BoxGeometry(.9, .28, .6).translate(-.05, .42, 0), '#e5541f'], [new THREE.BoxGeometry(.38, .3, .52).translate(.18, .7, 0), '#e5541f'], [new THREE.BoxGeometry(.34, .16, .5).translate(.2, .73, 0), '#2a3a4a'], [new THREE.BoxGeometry(.12, .3, 1.0).translate(.68, .18, 0), '#d0d3d6'], [new THREE.BoxGeometry(.3, .08, .9).translate(-.66, .1, 0), '#888']]);
+ const plowG = merge([[new THREE.BoxGeometry(.5, .45, .5).translate(.45, .42, 0), '#f39c12'], [new THREE.BoxGeometry(.3, .2, .46).translate(.5, .55, 0), '#2a3a4a'], [new THREE.BoxGeometry(.95, .4, .55).translate(-.3, .42, 0), '#f39c12'], [new THREE.BoxGeometry(.1, .3, .9).translate(.82, .2, 0), '#c0c4c8'], ...[-.55, -.15, .4].flatMap(x => [[new THREE.CylinderGeometry(.13, .13, .62, 8).rotateX(Math.PI/2).translate(x, .13, 0), '#1b1b1b']]), [new THREE.BoxGeometry(.12, .06, .3).translate(.45, .68, 0), '#ffb000']]);
+ const route = (p) => { const Lc = [0]; for (let k = 1; k < p.length; k++) Lc.push(Lc[k-1] + Math.hypot(p[k][0]-p[k-1][0], p[k][1]-p[k-1][1])); return { p, Lc, len: Lc[Lc.length-1] }; };
+ const along = (r, s) => { const p = r.p; let j = 1; while (j < p.length - 1 && r.Lc[j] < s) j++; const a = p[j-1], b = p[j], f = Math.max(0, Math.min(1, (s - r.Lc[j-1]) / Math.max(.001, r.Lc[j] - r.Lc[j-1]))); return [a[0] + (b[0]-a[0])*f, a[1] + (b[1]-a[1])*f, Math.atan2(b[1]-a[1], b[0]-a[0])]; };
+ const VE = [];
+ runs.slice().sort((a, b) => b.len - a.len).slice(0, 4).forEach((r, i) => VE.push({ r, s: r.len*i/4, v: .8, g: 1, m: 0 }));
+ paved.map(r => route(r.p)).sort((a, b) => b.len - a.len).slice(0, 3).forEach((r, i) => VE.push({ r, s: r.len*(.2 + i*.3), v: 1.6, g: 0, m: 1 }));
+ const grM = new THREE.InstancedMesh(groomG, new THREE.MeshLambertMaterial({ vertexColors: true }), VE.filter(q => q.g).length), plM = new THREE.InstancedMesh(plowG, new THREE.MeshLambertMaterial({ vertexColors: true }), VE.filter(q => !q.g).length);
+ grM.castShadow = plM.castShadow = true; pg.add(grM, plM);
+ const vlG = new THREE.BufferGeometry(); vlG.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(VE.length*6), 3)); const vLights = new THREE.Points(vlG, carLM); vLights.frustumCulled = false; pg.add(vLights);
+ /* Snezhanka TV tower */
+ const tw = PAMP.named.find(n => n[2] === 'tower') || PAMP.named.find(n => n[2] === 'peak' && n[5] > 1900);
+ if (tw) { const ty = pampH(tw[0], tw[1]); const tower = new THREE.Mesh(merge([[new THREE.CylinderGeometry(.55, 1.1, 10, 12).translate(0, 5, 0), '#e6e8ea'], [new THREE.CylinderGeometry(1.5, 1.2, 1.3, 14).translate(0, 10.2, 0), '#c9cdd2'], [new THREE.CylinderGeometry(1.65, 1.65, .25, 14).translate(0, 11, 0), '#9aa3ad'], [new THREE.CylinderGeometry(.35, .5, 2.4, 8).translate(0, 12.3, 0), '#e6e8ea'], [new THREE.CylinderGeometry(.08, .14, 3.4, 6).translate(0, 15.2, 0), '#d0352b'], [new THREE.CylinderGeometry(.09, .09, .6, 6).translate(0, 14, 0), '#ffffff']]), new THREE.MeshLambertMaterial({ vertexColors: true }));
+  tower.position.set(tw[0], ty - .2, tw[1]); tower.castShadow = true; pg.add(tower); }
+ /* labels for named lifts and pistes */
+ const PL = [], seen = new Set();
+ const addL = (x, z, n, ne, col, kind) => { const b = document.createElement('div'); b.className = 'plbl'; b.innerHTML = `<i style="background:${col}"></i><span></span>`; $('labels').appendChild(b); PL.push({ x, z, y: pampH(x, z) + 1.2, n, ne, el: b, kind }); };
+ pistes.forEach(p => { if (!p.n || seen.has(p.n)) return; seen.add(p.n); const q = p.p[Math.floor(p.p.length/2)]; addL(q[0], q[1], p.n, p.ne, PCOL[p.d] || '#2f6fd6', 'p'); });
+ LIFTS.forEach(L => { if (!L.n) return; const q = at(L, L.len*.55, 0); addL(q[0], q[2], L.n, L.ne, '#566573', 'l'); });
+ PAMP.named.filter(n => n[2] === 'peak' && n[5]).forEach(n => addL(n[0], n[1], n[3] + ` ${n[5]} m`, n[4] ? n[4] + ` ${n[5]} m` : '', '#455a64', 'k'));
+ const relabel = () => PL.forEach(l => { l.el.lastChild.textContent = bgName(l.n, l.ne); });
+ relabel(); window._prelabel = relabel;
+ /* colours by season */
+ window._pp = (P, snowMain) => {
+  const snow = st.season === 'zima' || st.weather === 'snih' ? 1 : st.season === 'jaro' ? .8 : 0; PSTEP.snow = snow;
+  const col = ptg.attributes.color, tn = ptg.attributes.normal, c = new THREE.Color();
+  for (let i = 0; i < ptp.count; i++) { const x = ptp.getX(i), z = ptp.getZ(i), h = ptp.getY(i), ny = tn.getY(i), m = h/VEX*10 + 160, k = gi(x, z), op = k >= 0 && gPiste[k];
+   c.copy(P.mtn).lerp(P.hill, op ? .7 : sm(1800, 1900, m)*.6); c.lerp(rock, sm(.85, .62, ny)*.6);
+   if (snow) c.lerp(snowC, snow * (op ? 1 : .92) * (.6 + .4*sm(.6, .85, ny)));
+   c.multiplyScalar(.88 + .14*ny); col.setXYZ(i, c.r, c.g, c.b); }
+  col.needsUpdate = true;
+  const pc = pisteMesh.geometry.attributes.color, base = snow ? C('#f7f9fb') : P.hill.clone().lerp(C('#c9d98f'), .25);
+  for (let i = 0; i < pc.count; i++) { c.r = pisteTint[i*3]; c.g = pisteTint[i*3+1]; c.b = pisteTint[i*3+2]; c.lerp(base, snow ? .86 : .8); pc.setXYZ(i, c.r, c.g, c.b); } pc.needsUpdate = true;
+  lineMesh.visible = true; roadM.material.color.set(snow ? '#b9bec5' : '#6b6f75'); trackM.material.color.set(snow ? '#e8ecf0' : '#9a8463');
+  const rc = rg.attributes.color; for (let i = 0; i < rc.count; i++) { c.set(roofCols[RB[i]]); if (snow) c.lerp(snowC, .85); rc.setXYZ(i, c.r, c.g, c.b); } rc.needsUpdate = true;
+  TR.forEach((t, i) => { c.set(t[4] < .2 ? '#2a4f30' : t[4] < .6 ? '#2f5a35' : '#38663c'); if (snow) c.lerp(snowC, .42*snow); trM.setColorAt(i, c); }); trM.instanceColor.needsUpdate = true;
+  skM.count = snow > .5 ? NS + ND : 0; sbM.count = snow > .5 ? NB : 0; slM.count = snow > .5 ? NL : 0; grM.visible = plM.visible = vLights.visible = snow > .5;
+ };
+ const PC = new THREE.Vector3(D.x0 + PW/2, 200, D.z0 + PD/2);
+ window._pstep = (dt, et) => {
+  const tg = controls.target, dc = Math.hypot(camera.position.x - PC.x, camera.position.z - PC.z);
+  pg.visible = dc < 3800; const active = Math.hypot(tg.x - PC.x, tg.z - PC.z) < 700 && camera.position.distanceTo(tg) < 900;
+  const W = innerWidth, Hh = innerHeight, d0 = camera.position.distanceTo(tg);
+  PL.forEach(l => { v.set(l.x, l.y, l.z); const d = v.distanceTo(camera.position); v.project(camera); const vis = active && v.z < 1 && d < (l.kind === 'p' ? 260 : 380) && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05; l.el.style.display = vis ? 'flex' : 'none'; if (vis) l.el.style.transform = `translate(${(v.x*.5+.5)*W}px, ${(-v.y*.5+.5)*Hh}px) translate(-50%,-50%)`; });
+  if (!active) return;
+  CH.forEach((c, i) => { const L = LIFTS[c[0]]; c[1] = (c[1] + dt*1.1) % (2*L.len); const up = c[1] < L.len, s = up ? c[1] : 2*L.len - c[1], q = at(L, s, up ? .38 : -.38);
+   M.position.set(q[0], q[1], q[2]); M.rotation.set(0, -q[3] + (up ? 0 : Math.PI) + Math.PI/2, 0); M.scale.set(1, 1, 1); M.updateMatrix(); chM.setMatrixAt(i, M.matrix);
+   if (!(c[2] && (up || !PSTEP.snow))) M.scale.set(0, 0, 0), M.updateMatrix(); riM.setMatrixAt(i, M.matrix); });
+  chM.instanceMatrix.needsUpdate = riM.instanceMatrix.needsUpdate = true;
+  if (skM.count) {
+   SK.forEach((k, i) => { k.s += k.v*dt; if (k.s >= k.r.len) { k.r = pickRun(); k.s = 0; } const r = k.r, p = r.p; let j = 1; while (j < p.length - 1 && r.Lc[j] < k.s) j++;
+    const a = p[j-1], b = p[j], f = (k.s - r.Lc[j-1]) / Math.max(.001, r.Lc[j] - r.Lc[j-1]), dx = b[0]-a[0], dz = b[1]-a[1], l = Math.hypot(dx, dz) || 1, wob = Math.sin(et*k.f + k.ph), off = wob * r.w * .6;
+    const x = a[0] + dx*f - dz/l*off, z = a[1] + dz*f + dx/l*off, sc = k.kid ? .62 : 1;
+    M.position.set(x, pampH(x, z) + .04, z); M.rotation.set(0, -Math.atan2(dz, dx) + Math.cos(et*k.f + k.ph)*.55, wob*.25); M.scale.set(sc, sc, sc); M.updateMatrix(); skM.setMatrixAt(i, M.matrix); });
+   DR.forEach((k, i) => { k.s = (k.s + dt*.9) % k.L.len; const q = at(k.L, k.s, .5); M.position.set(q[0], pampH(q[0], q[2]) + .04, q[2]); M.rotation.set(0, -q[3], 0); M.scale.set(1, 1, 1); M.updateMatrix(); skM.setMatrixAt(NS + i, M.matrix); });
+   skM.instanceMatrix.needsUpdate = true;
+   SB.forEach((k, i) => { k.s += k.v*dt; if (k.s >= k.r.len) { k.r = pickRun(); k.s = 0; } const q = along(k.r, k.s), wob = Math.sin(et*k.f + k.ph), off = wob*k.r.w*.75, a = q[2];
+    const x = q[0] - Math.sin(a)*off, z = q[1] + Math.cos(a)*off; M.position.set(x, pampH(x, z) + .04, z); M.rotation.set(0, -a + Math.PI/2 + Math.cos(et*k.f + k.ph)*.5, wob*.3); M.scale.set(1, 1, 1); M.updateMatrix(); sbM.setMatrixAt(i, M.matrix); });
+   sbM.instanceMatrix.needsUpdate = true;
+   SL.forEach((k, i) => { if (k.wait > 0) k.wait -= dt; else { k.s += k.v*dt; if (k.s >= k.r.len) { k.s = k.a; k.wait = 1 + rr()*3; } } const q = along(k.r, k.s), a = q[2], x = q[0] - Math.sin(a)*k.side, z = q[1] + Math.cos(a)*k.side;
+    M.position.set(x, pampH(x, z) + .03, z); M.rotation.set(0, -a, 0); M.scale.set(1, 1, 1); M.updateMatrix(); slM.setMatrixAt(i, M.matrix); });
+   slM.instanceMatrix.needsUpdate = true;
+   const la = vlG.attributes.position.array; let gi_ = 0, pi_ = 0;
+   VE.forEach((k, i) => { k.s += k.v*dt; if (k.s > k.r.len || k.s < 0) { k.v = -k.v; k.s = Math.max(0, Math.min(k.r.len, k.s)); } const q = along(k.r, k.s), dir = k.v > 0 ? 0 : Math.PI, off = k.g ? 0 : .5*(k.v > 0 ? 1 : -1), a = q[2];
+    const x = q[0] - Math.sin(a)*off, z = q[1] + Math.cos(a)*off, y = pampH(x, z) + .03, sc = k.g ? 1.25 : 1.1; M.position.set(x, y, z); M.rotation.set(0, -a + dir, 0); M.scale.set(sc, sc, sc); M.updateMatrix();
+    (k.g ? grM : plM).setMatrixAt(k.g ? gi_++ : pi_++, M.matrix); const fx = Math.cos(a)*(k.v > 0 ? 1 : -1), fz = Math.sin(a)*(k.v > 0 ? 1 : -1); la[i*6] = x + fx*1; la[i*6+1] = y + .75; la[i*6+2] = z + fz*1; la[i*6+3] = x + fx*1; la[i*6+4] = y + .75; la[i*6+5] = z + fz*1 + .01; });
+   grM.instanceMatrix.needsUpdate = plM.instanceMatrix.needsUpdate = vlG.attributes.position.needsUpdate = true;
+  }
+ };
+ PSTEP.on = true;
+}
+
 /* ---------- loop ---------- */
 function resize(){ const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w/h; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
@@ -1297,15 +1688,14 @@ function frame(){
 function frameBody(){
  const dt = Math.min(.05, clock.getDelta());
  if (flight) {
-  flight.t = Math.min(1, flight.t + dt/1.6); const e = flight.t < .5 ? 2*flight.t**2 : 1 - (-2*flight.t+2)**2/2;
+  flight.t = Math.min(1, flight.t + dt/(flight.dur || 1.6)); const e = flight.t < .5 ? 2*flight.t**2 : 1 - (-2*flight.t+2)**2/2;
   controls.target.lerpVectors(flight.ft, flight.tt, e); camera.position.lerpVectors(flight.fc, flight.tc, e);
-  camera.position.y += Math.sin(e*Math.PI) * 40;
+  camera.position.y += Math.sin(e*Math.PI) * (flight.dur > 2.5 ? 400 : 40);
   if (flight.t >= 1) { if (flight.p) collect(flight.p); flight = null; }
  }
  if (!flight) { navStep(dt); groundStep(dt); }
  qualityStep(dt);
- controls.target.x = Math.max(-1890, Math.min(870, controls.target.x));
- controls.target.z = Math.max(-470, Math.min(2650, controls.target.z));
+ if (!flight && pampD(controls.target.x, controls.target.z) > 120) { controls.target.x = Math.max(-1890, Math.min(870, controls.target.x)); controls.target.z = Math.max(-470, Math.min(2650, controls.target.z)); }
  controls.update();
  const tgt = controls.target, dist = camera.position.distanceTo(tgt);
  for (const p of POI) if (!st.visited[p.id] && dist < 120 && Math.hypot(tgt.x-p.x, tgt.z-p.z) < 18) collect(p);
@@ -1346,6 +1736,8 @@ function frameBody(){
  }
  const near = dist < 380; [vrMesh, postMesh, fenMesh, gardMesh, poolMesh, balMesh, swMesh, dMesh, chMesh, unitMesh, parkM].forEach(m => { if (m) m.visible = near && m.userData.eraOk !== false; });
  sightsStep();
+ if (window._pstep) window._pstep(dt, et);
+ if (window._lifeStep) window._lifeStep(dt, et);
  renderer.render(scene, camera);
 }
 $('load').remove();

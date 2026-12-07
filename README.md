@@ -9,13 +9,18 @@ Jazyky: angličtina (predvolená), bulharčina, čeština, slovenčina, nemčina
 - Zaujímavé miesta z OSM (kostoly, kmetstvá, čitalištia, múzeá, pamätníky, ruiny a pevnosti, vodopády, vyhliadky, jaskyne, chaty, vrcholy, pramene) s filtrom a kartou „Vedeli ste…?“
 - Skutočný reliéf (mriežka 200 m z Terrain Tiles)
 - Plovdiv (zjednodušený): Marica, kopce, Staré mesto, antické divadlo, Kapana, Trakija…
-- Premávka, vtáky, mraky, čas dňa, ročné obdobia, počasie
+- Premávka, vtáky, mraky, čas dňa, ročné obdobia, počasie, nočná atmosféra s mesačným svetlom
+- Prevýšený reliéf (1,7×), hrebene, skaly a hory na obzore (Rodopy, Sredna Gora, Stará planina)
+- Pampórovo: zjazdovky, lanovky a vleky, hotely a cesty z OSM, terén 50 m; lyžiari, snowboardisti, sánkujúce sa deti, ľudia na sedačkách, ratraky a snežné pluhy
+- Chodci na uliciach (deti, starší ľudia, mamičky s kočíkmi), stáda oviec s pastiermi, kravy, kone, diviaky a líšky
+- Vyhľadávanie miest
 - Denník výletov – 53 miest v skupinách (Plovdiv, obec Rodopi, príroda a história), zbaliteľný a skryteľný, režim voľného letu; fotky z Wikimedia Commons
 
 ## Pre deti a študentov
 - Prepínač režimu: Všetko / Deti / Študenti
 - Výpravy s odznakmi (vodopády, trácke pevnosti, dediny, Plovdiv, hory, zvieratá, kostoly, kvíz, epochy)
-- Kvíz po objavení miesta (cyrilika, vodopády, nadmorská výška, najbližšia dedina, epochy)
+- Kvíz po objavení miesta, väčšinou podľa oblasti, kde sa práve nachádzaš (Plovdiv, obec Rodopi, Rodopy, Pampórovo)
+- „Vedeli ste…?“ s viacerými faktami o oblasti (tlačidlo Ďalej)
 - Časová os: Tráci, Rimania, stredovek, osmanská doba, obrodenie a dnešok
 - Zvieratá v Rodopoch: medvede, jelene, bociany
 
@@ -27,6 +32,7 @@ Cez web server (GitHub Pages alebo `python3 -m http.server`). Pri otvorení cez 
 - `osm-rodopi.json` – dáta z OSM prevedené do súradníc mapy (1 jednotka = 10 m, stred = Centrálne námestie v Plovdive)
 - `dem.json` – výšková mriežka 200 m
 - `poi.json` – zaujímavé miesta z OSM
+- `pamporovo.json` – Pampórovo: zjazdovky, lanovky, budovy, cesty a výšková mriežka 50 m
 - `photos/` – náhľady fotiek, autori a licencie v `photos/credits.json`
 
 ## Zdroje a licencie
