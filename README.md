@@ -1,41 +1,39 @@
-# Rodopi 3D (bg-minimap)
+# Rodopi 3D
 
-3D minimapa obce Rodopi a okolia Plovdivu v prehliadači, inšpirovaná [minimapa.cz](https://minimapa.cz/).
-Jazyky: angličtina (predvolená), bulharčina, čeština, slovenčina, nemčina.
+Interactive 3D map of Rodopi municipality, Plovdiv, Stara Zagora province and Bulgarian mountain resorts, in the browser (three.js r128, no build step).
 
-## Funkcie
-- Lietanie nad krajinou (myš / dotyk): posun, otáčanie, priblíženie
-- Všetky dediny obce Rodopi podľa skutočných dát z OpenStreetMap (≈8 000 budov, ulice, rieky, vinice, sady, lesy, skleníky)
-- Zaujímavé miesta z OSM (kostoly, kmetstvá, čitalištia, múzeá, pamätníky, ruiny a pevnosti, vodopády, vyhliadky, jaskyne, chaty, vrcholy, pramene) s filtrom a kartou „Vedeli ste…?“
-- Skutočný reliéf (mriežka 200 m z Terrain Tiles)
-- Plovdiv (zjednodušený): Marica, kopce, Staré mesto, antické divadlo, Kapana, Trakija…
-- Premávka, vtáky, mraky, čas dňa, ročné obdobia, počasie, nočná atmosféra s mesačným svetlom
-- Prevýšený reliéf (1,7×), hrebene, skaly a hory na obzore (Rodopy, Sredna Gora, Stará planina)
-- Pampórovo: zjazdovky, lanovky a vleky, hotely a cesty z OSM, terén 50 m; lyžiari, snowboardisti, sánkujúce sa deti, ľudia na sedačkách, ratraky a snežné pluhy
-- Chodci na uliciach (deti, starší ľudia, mamičky s kočíkmi), stáda oviec s pastiermi, kravy, kone, diviaky a líšky
-- Vyhľadávanie miest
-- Denník výletov – 53 miest v skupinách (Plovdiv, obec Rodopi, príroda a história), zbaliteľný a skryteľný, režim voľného letu; fotky z Wikimedia Commons
+## Run
 
-## Pre deti a študentov
-- Prepínač režimu: Všetko / Deti / Študenti
-- Výpravy s odznakmi (vodopády, trácke pevnosti, dediny, Plovdiv, hory, zvieratá, kostoly, kvíz, epochy)
-- Kvíz po objavení miesta, väčšinou podľa oblasti, kde sa práve nachádzaš (Plovdiv, obec Rodopi, Rodopy, Pampórovo)
-- „Vedeli ste…?“ s viacerými faktami o oblasti (tlačidlo Ďalej)
-- Časová os: Tráci, Rimania, stredovek, osmanská doba, obrodenie a dnešok
-- Zvieratá v Rodopoch: medvede, jelene, bociany
+Serve the folder with any static server (for example `python3 -m http.server`) and open `index.html`. The data files are fetched relative to the page.
 
-## Spustenie
-Cez web server (GitHub Pages alebo `python3 -m http.server`). Pri otvorení cez `file://` sa dáta nenačítajú a použije sa zjednodušený model.
+## What is on the map
 
-## Súbory
-- `index.html` – celá aplikácia (three.js r128 z CDN)
-- `osm-rodopi.json` – dáta z OSM prevedené do súradníc mapy (1 jednotka = 10 m, stred = Centrálne námestie v Plovdive)
-- `dem.json` – výšková mriežka 200 m
-- `poi.json` – zaujímavé miesta z OSM
-- `pamporovo.json` – Pampórovo: zjazdovky, lanovky, budovy, cesty a výšková mriežka 50 m
-- `photos/` – náhľady fotiek, autori a licencie v `photos/credits.json`
+- **Rodopi municipality and Plovdiv**: real OpenStreetMap buildings, roads, rivers and land use for every village; Plovdiv is simplified.
+- **Stara Zagora province**: terrain, main roads, rivers, reservoirs, 218 settlements; real buildings for the towns (loaded when you fly close).
+- **Corridor east of Plovdiv**: Asenovgrad, Sadovo, Rakovski, Brezovo, Parvomay and their villages.
+- **Resorts**: Pamporovo, Chepelare, Borovets, Dobrinishte (Bansko prepared) with pistes, lifts, skiers, hikers and night lighting.
+- **Life**: traffic, pedestrians, herds and wild animals, boats, surfers and swimmers, weather, seasons, day and night.
 
-## Zdroje a licencie
-- Mapové dáta © OpenStreetMap contributors, ODbL
-- Reliéf: Terrain Tiles (Mapzen / AWS Open Data; zdroje SRTM, ETOPO1 a ďalšie)
-- Fotky: Wikimedia Commons, autori a licencie (CC BY, CC BY-SA, CC0, public domain) v `photos/credits.json` a v aplikácii pri každej fotke
+## Features
+
+- Travel diary with places in five languages (EN, BG, CS, SK, DE), photos, "Did you know?" facts and visitor tips
+- Search, layers (churches, schools, ruins, restaurants, wineries...), hiking trails with elevation profiles
+- Kids / Students modes, quests with badges, area-specific quiz, timeline that changes the world by era
+- School tools: ruler with terrain profile, lessons with a shareable code, story mode, archaeology dig, timeline ordering
+- Ground mode (walk, bike, car) and a guided tour
+
+## Data files
+
+| File | Content |
+| --- | --- |
+| `osm-rodopi.json`, `dem.json`, `poi.json`, `schools.json`, `more.json` | Main map: OSM data, terrain grid, points of interest, schools, trails and food |
+| `province-sz.json`, `east-plovdiv.json` | Coarse regions: terrain, roads, rivers, settlements |
+| `towns.json`, `towns/*.json` | Town manifest and per-town detail, loaded on demand |
+| `pamporovo.json`, `resorts.json`, `resorts/*.json` | Resorts |
+| `photos/` | Photos with credits in `photos/credits.json` |
+
+## Sources and licences
+
+- Map data © OpenStreetMap contributors, ODbL
+- Terrain: Terrain Tiles (Mapzen, AWS Open Data)
+- Photos: Wikimedia Commons, credits and licences in `photos/credits.json`
