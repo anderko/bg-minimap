@@ -144,9 +144,16 @@ def add_named(x, z, t):
         T['n'], T['e'] = name, t.get('name:en', '')
 
 
+DISTRICTS = []  # city districts and neighbourhoods: [x, z, 'q', name, English name, population]
+
+
 def add_node(t, lon, lat):
     STATS['nodes'] += 1
     x, z = px(lon), pz(lat)
+    if t.get('place') in ('suburb', 'quarter', 'neighbourhood') and t.get('name'):
+        try: pop = int(float(t.get('population', 0) or 0))
+        except ValueError: pop = 0
+        DISTRICTS.append([round(x), round(z), 'q', t.get('name:bg') or t['name'], t.get('name:en') or t.get('int_name') or '', pop])
     if not in_main(x, z): add_named(x, z, t)
 
 
@@ -224,6 +231,13 @@ def simplify(pts, tol):
             keep[bi] = True
             stack.append((a, bi)); stack.append((bi, b))
     return [p for p, k in zip(pts, keep) if k]
+
+
+def write_districts(out):
+    """City districts (place = suburb, quarter, neighbourhood), in the format of bg-villages.json."""
+    with open(os.path.join(out, 'districts.json'), 'w', encoding='utf-8') as fh:
+        json.dump(DISTRICTS, fh, ensure_ascii=False, separators=(',', ':'))
+    print('districts: %d' % len(DISTRICTS))
 
 
 def write_borders(out):
@@ -321,7 +335,7 @@ def from_pbf(path):
 if __name__ == '__main__':
     a = sys.argv[1:]
     t0 = time.time()
-    if a and a[0] == '--json': from_json(a[1]); write(a[2]); write_borders(a[2])
-    elif len(a) == 2: from_pbf(a[0]); write(a[1]); write_borders(a[1])
+    if a and a[0] == '--json': from_json(a[1]); write(a[2]); write_borders(a[2]); write_districts(a[2])
+    elif len(a) == 2: from_pbf(a[0]); write(a[1]); write_borders(a[1]); write_districts(a[1])
     else: sys.exit(__doc__)
     print('done in %.0f s' % (time.time() - t0))
