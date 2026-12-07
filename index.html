@@ -20,6 +20,36 @@ body{background:#0d1a33;color:var(--ink);font:16px/1.45 'Sofia Sans',system-ui,s
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible,input:focus-visible{outline:3px solid var(--ochre);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---- minimapa-like look: dark green rounded panels, chunky rounded type, outlined labels ---- */
+:root{--panel:rgba(33,59,48,.95);--ink:#f5f1e3;--mut:#c2cdb9;--blue:#f4d35e;--line:rgba(255,255,255,.14);--ochre:#f4d35e;color-scheme:dark}
+body,button,input{font-family:'Nunito',ui-rounded,'SF Pro Rounded','Sofia Sans',system-ui,sans-serif}
+.pnl{background:var(--panel);border:3px solid #16291f;border-radius:18px;box-shadow:0 6px 0 rgba(10,25,18,.35),0 12px 28px rgba(0,0,0,.25);color:var(--ink)}
+#ttl,#diary h2{font-weight:900;letter-spacing:.2px}
+.btn{background:#f4d35e;color:#1d2b25;border:2px solid #16291f;border-bottom-width:4px;font-weight:800}
+.btn.ghost{background:rgba(255,255,255,.08);color:var(--ink);border-color:rgba(255,255,255,.18)}
+.seg{background:rgba(0,0,0,.22)}
+.seg button[aria-pressed=true]{background:#f4d35e;color:#1d2b25}
+#nav button{background:#f4f1e6;color:#1d2b25;border:2px solid #16291f;border-bottom-width:4px;border-radius:12px}
+#sq{background:#fff4c9;color:#1d2b25;border:2px solid #16291f;font-weight:700}
+#sq::placeholder{color:#7a7458}
+#sres,#quiz{background:#213b30;color:var(--ink)}
+#dyk{background:#fff4c9;color:#2b2a1f;border:2px solid #16291f}
+#dyk b{color:#7a5a10}
+#toast{background:#f4d35e;border:2px solid #16291f}
+.lbl{background:#fff;color:#1d2b25;border:2.5px solid #1d2b25;border-radius:11px;padding:3px 10px 3px 4px;font-weight:800;font-size:14px;box-shadow:0 3px 0 rgba(29,43,37,.35)}
+.lbl::after{content:"";position:absolute;left:50%;top:100%;width:3px;height:18px;margin-left:-1.5px;background:#1d2b25}
+.lbl::before{content:"";position:absolute;left:50%;top:calc(100% + 16px);width:9px;height:9px;margin-left:-4.5px;border-radius:50%;background:#fff;border:2.5px solid #1d2b25;box-sizing:border-box}
+.lbl .dot{background:#1d2b25;color:#fff}
+.lbl.on .dot{background:#2f8f5a}
+.lbl.vil{background:none;border:0;box-shadow:none;color:#fff;font-size:18px;font-weight:900;padding:0;text-shadow:-1.5px -1.5px 0 #1d2b25,1.5px -1.5px 0 #1d2b25,-1.5px 1.5px 0 #1d2b25,1.5px 1.5px 0 #1d2b25,0 3px 4px rgba(0,0,0,.35)}
+.lbl.vil::after,.lbl.vil::before{display:none}
+.lbl.vil .dot{width:16px;height:16px;font-size:10px;text-shadow:none;border:1.5px solid #fff}
+.sg span,.plbl{background:#fff;color:#1d2b25;border:2px solid #1d2b25;border-radius:9px;font-weight:800;box-shadow:0 2px 0 rgba(29,43,37,.3)}
+.ic{border:2px solid #1d2b25}
+#fx{position:absolute;inset:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 55%,rgba(40,30,10,.28) 100%)}
+#fx::after{content:"";position:absolute;inset:0;opacity:.07;mix-blend-mode:overlay;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+#gl{filter:saturate(1.06) contrast(1.03)}
 </style>
 </head>
 <body>
@@ -139,6 +169,7 @@ body.clean #nav{display:grid!important}
 </style>
 <div id="app">
  <canvas id="gl" aria-label="Rodopi 3D map"></canvas>
+ <div id="fx" aria-hidden="true"></div>
  <div id="sights"></div>
  <div id="labels"></div>
  <div id="brand" class="pnl">
@@ -192,7 +223,8 @@ const $ = (id) => document.getElementById(id);
 let OSM = null;
 let DEM = null, PHOTOS = {}, SIGHTS = [], PAMP = null, CHIR = null;
 await Promise.all([
- fetch('poi.json').then(r => r.ok ? r.json() : []).then(j => { SIGHTS = j || []; }).catch(() => {}),
+ fetch('poi.json').then(r => r.ok ? r.json() : []).then(j => { SIGHTS = (j || []).concat(SIGHTS); }).catch(() => {}),
+ fetch('schools.json').then(r => r.ok ? r.json() : []).then(j => { SIGHTS = SIGHTS.concat((j || []).map(([x, z, a, n, ne]) => [x, z, a === 'kindergarten' ? 'kg' : a === 'school' ? 'sc' : 'un', n, ne, 0, ''])); }).catch(() => {}),
  fetch('photos/credits.json').then(r => r.ok ? r.json() : {}).then(j => { PHOTOS = j || {}; }).catch(() => {}),
  fetch('osm-rodopi.json').then(r => r.ok ? r.json() : null).then(j => { OSM = j; }).catch(() => {}),
  fetch('dem.json').then(r => r.ok ? r.json() : null).then(j => { DEM = j; }).catch(() => {}),
@@ -300,6 +332,9 @@ const FACTS = {
  38: ['The Sitovo inscription, carved into a rock near the village and found in 1928, has never been deciphered.','Ситовският надпис, издълбан в скала край селото и открит през 1928 г., и до днес не е разчетен.','Sitovský nápis, vytesaný do skály u vesnice a nalezený v roce 1928, nebyl dodnes rozluštěn.','Sitovský nápis, vytesaný do skaly pri dedine a nájdený v roku 1928, nebol dodnes rozlúštený.','Die Inschrift von Sitowo, 1928 in einem Felsen beim Dorf entdeckt, ist bis heute nicht entziffert.']
 };
 const CFACTS = {
+ sc: ['24 May is the Day of Bulgarian Education and Culture and of Slavonic Literature – schools celebrate the Cyrillic alphabet.','24 май е Денят на българската просвета и култура и на славянската писменост – училищата празнуват кирилицата.','24. května je Den bulharské osvěty a kultury a slovanského písemnictví – školy slaví cyrilici.','24. mája je Deň bulharskej osvety a kultúry a slovanského písomníctva – školy oslavujú cyriliku.','Der 24. Mai ist der Tag der bulgarischen Bildung und Kultur und des slawischen Schrifttums – Schulen feiern das kyrillische Alphabet.'],
+ un: ['Plovdiv University is named after Paisius of Hilendar, who wrote the "Slavonic-Bulgarian History" in 1762.','Пловдивският университет носи името на Паисий Хилендарски, който написва „История славянобългарска“ през 1762 г.','Plovdivská univerzita nese jméno Paisije Chilendarského, který v roce 1762 napsal „Slovanobulharské dějiny“.','Plovdivská univerzita nesie meno Paisija Chilendarského, ktorý v roku 1762 napísal „Slovanobulharské dejiny“.','Die Universität Plowdiw trägt den Namen von Paisij Hilendarski, der 1762 die „Slawobulgarische Geschichte“ schrieb.'],
+ kg: ['A kindergarten in Bulgarian is "detska gradina" – literally a "children\'s garden", just like the German word Kindergarten.','Детската градина буквално означава „градина за деца“ – точно като немската дума Kindergarten.','Mateřská škola se bulharsky řekne „detska gradina“ – doslova „dětská zahrada“, stejně jako německé Kindergarten.','Materská škola sa po bulharsky povie „detska gradina“ – doslova „detská záhrada“, rovnako ako nemecké Kindergarten.','Kindergarten heißt auf Bulgarisch „detska gradina“ – wörtlich „Kindergarten“, genau wie im Deutschen.'],
  wf: ['Rhodope waterfalls are at their most impressive in spring, when the snow melts.','Родопските водопади са най-пълноводни през пролетта, когато се топи снегът.','Rodopské vodopády jsou nejmohutnější na jaře, kdy taje sníh.','Rodopské vodopády sú najmohutnejšie na jar, keď sa topí sneh.','Die Wasserfälle der Rhodopen sind im Frühling zur Schneeschmelze am eindrucksvollsten.'],
  ru: ['The Thracians often built their fortresses on rocky, hard-to-reach peaks in the Rhodopes.','Траките често са строели крепостите си на скалисти, труднодостъпни върхове в Родопите.','Thrákové často stavěli své pevnosti na skalnatých, těžko přístupných vrcholech Rodop.','Trákovia často stavali svoje pevnosti na skalnatých, ťažko prístupných vrcholoch Rodopov.','Die Thraker errichteten ihre Festungen oft auf felsigen, schwer zugänglichen Gipfeln der Rhodopen.'],
  ch: ['Many village churches in the region were built in the 19th century, during the Bulgarian National Revival.','Много селски църкви в региона са построени през XIX век, по време на Възраждането.','Mnoho vesnických kostelů v kraji vzniklo v 19. století, v době bulharského národního obrození.','Mnoho dedinských kostolov v kraji vzniklo v 19. storočí, v čase bulharského národného obrodenia.','Viele Dorfkirchen der Region entstanden im 19. Jahrhundert, zur Zeit der bulgarischen Wiedergeburt.'],
@@ -367,10 +402,10 @@ const QUESTS = [
 
 const PCAT = { 58:'th', 59:'mu', 60:'ch', 56:'at', 57:'pk', 45:'wf', 46:'wf', 47:'ru', 48:'ru', 49:'ru', 50:'ru', 51:'vp', 52:'cv', 53:'hu' };
 
-const CATS = { an: LT.animals,
+const CATS = { an: LT.animals, un: ["Universities & colleges", "Университети и колежи", "Univerzity a vysoké školy", "Univerzity a vysoké školy", "Universitäten & Hochschulen"], sc: ["Schools", "Училища", "Školy", "Školy", "Schulen"], kg: ["Kindergartens", "Детски градини", "Mateřské školy", "Materské školy", "Kindergärten"],
  "ch": ["Churches", "Църкви", "Kostely", "Kostoly", "Kirchen"], "th": ["Town halls", "Кметства", "Obecní úřady", "Obecné úrady", "Rathäuser"], "cc": ["Community centres", "Читалища", "Kulturní domy", "Kultúrne domy", "Kulturhäuser"], "mu": ["Museums", "Музеи", "Muzea", "Múzeá", "Museen"], "mo": ["Monuments", "Паметници", "Pomníky", "Pamätníky", "Denkmäler"], "ru": ["Ruins & fortresses", "Руини и крепости", "Zříceniny a pevnosti", "Zrúcaniny a pevnosti", "Ruinen & Festungen"], "wf": ["Waterfalls", "Водопади", "Vodopády", "Vodopády", "Wasserfälle"], "vp": ["Viewpoints", "Гледки", "Vyhlídky", "Vyhliadky", "Aussichtspunkte"], "cv": ["Caves", "Пещери", "Jeskyně", "Jaskyne", "Höhlen"], "hu": ["Huts", "Хижи", "Chaty", "Chaty", "Hütten"], "pk": ["Peaks", "Върхове", "Vrcholy", "Vrcholy", "Gipfel"], "sp": ["Springs", "Извори", "Prameny", "Pramene", "Quellen"], "at": ["Attractions", "Забележителности", "Zajímavosti", "Zaujímavosti", "Sehenswürdigkeiten"]};
-const CATC = { an:'#e67e22', ch:'#8e44ad', th:'#d4a017', cc:'#2e86c1', mu:'#b9770e', mo:'#7f8c8d', ru:'#a04000', wf:'#1f9bd1', vp:'#16a085', cv:'#5d4037', hu:'#6d8b3a', pk:'#455a64', sp:'#29b6f6', at:'#c0392b' };
-const ICON = { an:'<circle cx="8" cy="8" r="2"/><circle cx="16" cy="8" r="2"/><circle cx="5" cy="13" r="2"/><circle cx="19" cy="13" r="2"/><path d="M12 13c-3 0-5 3-5 5s2 2 5 2 5 0 5-2-2-5-5-5z"/>', ch:'<path d="M12 3v18M7 8h10"/>', th:'<path d="M6 21V4M6 4h11l-2 4 2 4H6"/>', cc:'<path d="M4 5h7v14H4zM13 5h7v14h-7z"/>', mu:'<path d="M3 21h18M5 21V10M10 21V10M14 21V10M19 21V10M2 10l10-6 10 6z"/>', mo:'<path d="M10 21l1-16h2l1 16zM7 21h10"/>', ru:'<path d="M3 21h18M5 21v-9h3v-3h3v6h3v-8h3v14"/>', wf:'<path d="M8 3v10M12 3v14M16 3v10M5 21c3-2 11-2 14 0"/>', vp:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', cv:'<path d="M3 20c0-9 4-15 9-15s9 6 9 15M9 20c0-4 1-7 3-7s3 3 3 7"/>', hu:'<path d="M3 12l9-8 9 8M6 10v10h12V10"/>', pk:'<path d="M2 20L9 7l4 6 2-3 7 10z"/>', sp:'<path d="M12 3c4 6 6 9 6 12a6 6 0 0 1-12 0c0-3 2-6 6-12z"/>', at:'<path d="M12 3l2.7 6 6.3.6-4.8 4.2 1.4 6.2L12 17l-5.6 3 1.4-6.2L3 9.6 9.3 9z"/>' };
+const CATC = { un:'#6c3fb5', sc:'#2b6cd4', kg:'#e8589a', an:'#e67e22', ch:'#8e44ad', th:'#d4a017', cc:'#2e86c1', mu:'#b9770e', mo:'#7f8c8d', ru:'#a04000', wf:'#1f9bd1', vp:'#16a085', cv:'#5d4037', hu:'#6d8b3a', pk:'#455a64', sp:'#29b6f6', at:'#c0392b' };
+const ICON = { un:'<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/><path d="M22 9v6"/>', sc:'<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/><path d="M22 9v6"/>', kg:'<circle cx="12" cy="7" r="3"/><path d="M6 21v-4a6 6 0 0 1 12 0v4"/><path d="M3 21h18"/>', an:'<circle cx="8" cy="8" r="2"/><circle cx="16" cy="8" r="2"/><circle cx="5" cy="13" r="2"/><circle cx="19" cy="13" r="2"/><path d="M12 13c-3 0-5 3-5 5s2 2 5 2 5 0 5-2-2-5-5-5z"/>', ch:'<path d="M12 3v18M7 8h10"/>', th:'<path d="M6 21V4M6 4h11l-2 4 2 4H6"/>', cc:'<path d="M4 5h7v14H4zM13 5h7v14h-7z"/>', mu:'<path d="M3 21h18M5 21V10M10 21V10M14 21V10M19 21V10M2 10l10-6 10 6z"/>', mo:'<path d="M10 21l1-16h2l1 16zM7 21h10"/>', ru:'<path d="M3 21h18M5 21v-9h3v-3h3v6h3v-8h3v14"/>', wf:'<path d="M8 3v10M12 3v14M16 3v10M5 21c3-2 11-2 14 0"/>', vp:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', cv:'<path d="M3 20c0-9 4-15 9-15s9 6 9 15M9 20c0-4 1-7 3-7s3 3 3 7"/>', hu:'<path d="M3 12l9-8 9 8M6 10v10h12V10"/>', pk:'<path d="M2 20L9 7l4 6 2-3 7 10z"/>', sp:'<path d="M12 3c4 6 6 9 6 12a6 6 0 0 1-12 0c0-3 2-6 6-12z"/>', at:'<path d="M12 3l2.7 6 6.3.6-4.8 4.2 1.4 6.2L12 17l-5.6 3 1.4-6.2L3 9.6 9.3 9z"/>' };
 const icon = (c) => `<i class="ic" style="background:${CATC[c] || '#555'}"><svg viewBox="0 0 24 24">${ICON[c] || ICON.at}</svg></i>`;
 const GROUPS = [
  { ids: (i) => i <= 20, name: ['Plovdiv','Пловдив','Plovdiv','Plovdiv','Plowdiw'] },
@@ -436,13 +471,13 @@ function Hp(x,z){
 }
 const C = (hex) => new THREE.Color(hex);
 const PAL = {
- jaro:{field:['#7fb34f','#a8b85a','#8a6f4e','#6e9a3e'],grass:C('#8dbd5a'),hill:C('#5f9a45'),mtn:C('#4f7a3c'),tree:['#5ea548','#7cbf55','#f2c4d6']},
- leto:{field:['#d9c06a','#c9a94e','#9aa44e','#8a7550'],grass:C('#b3b25e'),hill:C('#6f8f3e'),mtn:C('#4a6b36'),tree:['#4f8a3a','#6a9e43','#3f7533']},
- podzim:{field:['#8a6f4e','#b48a46','#a35a2e','#7d6a46'],grass:C('#bb9c55'),hill:C('#b07a35'),mtn:C('#7a6a3a'),tree:['#d98a2b','#c2552d','#e3b13a']},
- zima:{field:['#a8a487','#8f8a73','#b5b39c','#9a9070'],grass:C('#a4a07a'),hill:C('#7d7a5c'),mtn:C('#5c6650'),tree:['#6b5a46','#7d6c55','#4f6a4a']}
+ jaro:{field:['#b9d47a','#cfe08a','#a9c96a','#d7d98f'],grass:C('#a3d26f'),hill:C('#7fbb60'),mtn:C('#5a975a'),tree:['#5fa45a','#86c063','#f2c4d6']},
+ leto:{field:['#dcd690','#c9d580','#e6d08a','#bcd07c'],grass:C('#a9cf74'),hill:C('#80b864'),mtn:C('#5c995d'),tree:['#3f7f5f','#5f9e4f','#2f6a58']},
+ podzim:{field:['#dcbb7c','#cba268','#e5cc8d','#bb8d5c'],grass:C('#c6c47c'),hill:C('#b49b57'),mtn:C('#7d8b53'),tree:['#e0913a','#c95f34','#e8b84a']},
+ zima:{field:['#c9c6ae','#b9b59c','#d3d0bb','#bdb69c'],grass:C('#bdbb9e'),hill:C('#9a9a80'),mtn:C('#6f7a66'),tree:['#6b5a46','#7d6c55','#4f6a5a']}
 };
 for (const k in PAL) PAL[k].field = PAL[k].field.map(C);
-const urban = C('#cfc5ae'), sand = C('#c9b98f'), snowC = C('#f1f4f7'), rock = C('#8d8a80');
+const urban = C('#e8dfc9'), sand = C('#c9b98f'), snowC = C('#f1f4f7'), rock = C('#8d8a80');
 
 const scene = new THREE.Scene();
 const ERA_OBJS = [], ERA_INST = [];
@@ -468,7 +503,18 @@ const tp = tg.attributes.position;
 for (let i = 0; i < tp.count; i++) tp.setY(i, H(tp.getX(i), tp.getZ(i)));
 tg.computeVertexNormals();
 tg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(tp.count*3), 3));
-const terrain = new THREE.Mesh(tg, new THREE.MeshLambertMaterial({ vertexColors: true }));
+function lowpoly(cell){
+ const m = new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, shininess: 0, specular: 0x000000 });
+ m.onBeforeCompile = (s) => {
+  s.vertexShader = 'varying vec3 vLP;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vLP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+  s.fragmentShader = 'varying vec3 vLP;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+ vec2 lg = vLP.xz / ${cell.toFixed(2)}; vec2 lf = fract(lg); float ltri = step(lf.x, lf.y);
+ float lh = fract(sin(dot(floor(lg) + ltri*vec2(17.0, 3.0), vec2(127.1, 311.7))) * 43758.5453);
+ diffuseColor.rgb *= 0.94 + 0.12*lh;`);
+ };
+ return m;
+}
+const terrain = new THREE.Mesh(tg, lowpoly(8.01));
 terrain.receiveShadow = true; scene.add(terrain);
 /* distant horizon: Rhodopes continue south, Sredna Gora and Stara Planina to the north */
 const XA = -1900, XB = 880, ZA = -480, ZB = 2660;
@@ -487,9 +533,9 @@ for (let i = 0; i < hp.count; i++) {
 }
 hg.computeVertexNormals();
 hg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(hp.count*3), 3));
-const horizon = new THREE.Mesh(hg, new THREE.MeshLambertMaterial({ vertexColors: true })); scene.add(horizon);
+const horizon = new THREE.Mesh(hg, lowpoly(80)); scene.add(horizon);
 
-const water = new THREE.Mesh(new THREE.PlaneGeometry(2780, 3140), new THREE.MeshPhongMaterial({ color: '#4f86b0', shininess: 80, transparent: true, opacity: .92 }));
+const water = new THREE.Mesh(new THREE.PlaneGeometry(2780, 3140), new THREE.MeshPhongMaterial({ color: '#8cc4dc', shininess: 60, transparent: true, opacity: .93 }));
 water.rotation.x = -Math.PI/2; water.position.set(-510, -.7, 1090); scene.add(water);
 
 /* ---------- city ---------- */
@@ -756,10 +802,10 @@ CHIM.forEach((q,i) => { const [b,dx,y,dz,k] = q; place(b, dx, y, dz); M.scale.se
 [bMesh, b2Mesh, gMesh, hMesh, capMesh, unitMesh, chMesh].forEach(m => { m.castShadow = true; m.receiveShadow = true; scene.add(m); });
 /* road meshes */
 const rdMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1), new THREE.MeshLambertMaterial(), SEG.length); ROADMATS.push(rdMesh.material);
-SEG.forEach((s,i) => { const [x1,z1,x2,z2,w,minor] = s, mx = (x1+x2)/2, mz = (z1+z2)/2; M.position.set(mx, roadY(mx,mz), mz); M.rotation.set(0, -Math.atan2(z2-z1, x2-x1), 0); M.scale.set(Math.hypot(x2-x1,z2-z1)+.6, .18, w); M.updateMatrix(); rdMesh.setMatrixAt(i, M.matrix); rdMesh.setColorAt(i, C(minor ? '#9a968d' : '#5b5d61')); });
+SEG.forEach((s,i) => { const [x1,z1,x2,z2,w,minor] = s, mx = (x1+x2)/2, mz = (z1+z2)/2; M.position.set(mx, roadY(mx,mz), mz); M.rotation.set(0, -Math.atan2(z2-z1, x2-x1), 0); M.scale.set(Math.hypot(x2-x1,z2-z1)+.6, .18, w); M.updateMatrix(); rdMesh.setMatrixAt(i, M.matrix); rdMesh.setColorAt(i, C(minor ? '#9ea2b4' : '#767c96')); });
 rdMesh.receiveShadow = true; scene.add(rdMesh); eraObj(rdMesh, 5);
 if (OR.length) {
- const RCOL = ['#535559','#57595d','#5d5f63','#64666a','#7c7a75','#a08a68','#c7bca3'];
+ const RCOL = ['#6c7290','#727894','#787e99','#8187a0','#9095ab','#d9c9a4','#e6dbc0'];
  const orMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1), new THREE.MeshLambertMaterial(), OR.length); ROADMATS.push(orMesh.material);
  OR.forEach((s,i) => { const [x1,z1,x2,z2,w,c] = s, mx = (x1+x2)/2, mz = (z1+z2)/2; M.position.set(mx, H(mx,mz) + .09, mz); M.rotation.set(0, -Math.atan2(z2-z1, x2-x1), 0); M.scale.set(Math.hypot(x2-x1,z2-z1) + w*.5, .1, w); M.updateMatrix(); orMesh.setMatrixAt(i, M.matrix); orMesh.setColorAt(i, C(RCOL[c])); });
  const odMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1), new THREE.MeshBasicMaterial({ color: '#ecebe4' }), Math.max(1, OD.length));
@@ -1122,7 +1168,7 @@ function paint(){
  if (window._pp) window._pp(P, snow);
  if (window._cp) window._cp(P, snow);
  TD.forEach((t,i) => tMesh.setColorAt(i, tcol(t))); TC.forEach((t,i) => cMesh.setColorAt(i, tcol(t)));
- const roofC = (i) => { const rc = C(['#b5532f','#a4472b','#c0623a','#9a4a32'][i%4]); if (snow) rc.lerp(snowC, .9); return rc; };
+ const roofC = (i) => { const rc = C(['#b5532f','#5d6680','#d9773f','#8a3f2e','#6f7891','#c0623a','#4f5870','#a4472b'][i%8]); if (snow) rc.lerp(snowC, .9); return rc; };
  GAB.forEach((q,i) => gMesh.setColorAt(i, roofC(i))); HIP.forEach((q,i) => hMesh.setColorAt(i, roofC(i+1)));
  if (!GAB.length) gMesh.setColorAt(0, roofC(0)); if (!HIP.length) hMesh.setColorAt(0, roofC(0)); if (!TD.length) tMesh.setColorAt(0, C('#fff')); if (!TC.length) cMesh.setColorAt(0, C('#fff'));
  GARD.forEach((q,i) => { const gc = C(q[5]); if (st.season === 'podzim') gc.lerp(C('#a8834a'), .5); if (st.season === 'zima') gc.lerp(C('#8f8a73'), .6); if (snow) gc.lerp(snowC, .9); gardMesh.setColorAt(i, gc); });
@@ -1132,7 +1178,7 @@ function paint(){
  street.material.color.set(snow ? '#f4f6f8' : '#e9dfcc');
  light();
 }
-const NIGHT = C('#0d1a33'), DAY = C('#93c6ea'), DUSK = C('#ee9a6a'), GREY = C('#a3abb3');
+const NIGHT = C('#14243a'), DAY = C('#bcdbe6'), DUSK = C('#ee9a6a'), GREY = C('#a3abb3');
 function light(){
  const t = st.time, a = (t-6)/12*Math.PI, elev = Math.sin(a), day = sm(-.12, .25, elev);
  const ow = { jasno:0, oblacno:.6, mlha:.8, dest:.75, snih:.7 }[st.weather];
@@ -1185,7 +1231,7 @@ $('time').value = st.time;
 $('time').oninput = (e) => { st.time = +e.target.value; save(); light(); };
 
 let cur = null;
-const labels = POI.map(p => { const b = document.createElement('button'); b.className = 'lbl'; b.innerHTML = `<span class="dot">${p.id}</span><span></span>`; b.lastChild.textContent = p.name; b.onclick = () => select(p, true); $('labels').appendChild(b); p.el = b; p.y = H(p.x, p.z) + (p.id === 10 ? 12 : p.id === 7 ? 10 : 4); return b; });
+const labels = POI.map(p => { const b = document.createElement('button'); b.className = 'lbl' + ([21,22,23,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,54,58].includes(p.id) ? ' vil' : ''); b.innerHTML = `<span class="dot">${p.id}</span><span></span>`; b.lastChild.textContent = p.name; b.onclick = () => select(p, true); $('labels').appendChild(b); p.el = b; p.y = H(p.x, p.z) + (p.id === 10 ? 12 : p.id === 7 ? 10 : 4); return b; });
 applyLang();
 function renderDiary(){
  const n = POI.filter(p => st.visited[p.id]).length;
@@ -1209,6 +1255,11 @@ $('reset').onclick = () => { st.visited = {}; save(); renderDiary(); };
 /* points of interest layer */
 var SG = SIGHTS.filter(q => q[0] > -1900 && q[0] < 880 && q[1] > -480 && q[1] < 2660).map(([x, z, c, name, nameEn, ele, civ, idx]) => (c === 'an' ? { x, z, c, sp: civ, i: idx, get name(){ return ANIM[civ].names[LI()]; }, nameEn: '', ele: 0, y: 0, el: null } : { x, z, c, name, nameEn, ele, civ, y: 0, el: null }));
 SG.forEach(q => { q.y = H(q.x, q.z) + (q.c === 'wf' ? 7 : q.c === 'mo' ? 3.4 : q.c === 'an' ? (q.sp === 'stork' ? 3.2 : 1.8) : 2.5); const b = document.createElement('button'); b.className = 'sg'; b.innerHTML = icon(q.c) + '<span></span>'; b.lastChild.textContent = q.name || ''; if (!q.name) b.lastChild.remove(); b.onclick = (e) => { e.stopPropagation(); selectSight(q, false); }; $('sights').appendChild(b); q.el = b; });
+{ const ED = SG.filter(q => q.c === 'sc' || q.c === 'un' || q.c === 'kg');
+ const pinG = merge([[new THREE.CylinderGeometry(.06, .06, 3.2, 5).translate(0, 1.6, 0), '#f4f1e6'], [new THREE.BoxGeometry(.05, .8, 1.2).translate(0, 2.8, .62), '#ffffff'], [new THREE.SphereGeometry(.16, 6, 4).translate(0, 3.3, 0), '#f4d35e']]);
+ const pinM = new THREE.InstancedMesh(pinG, new THREE.MeshLambertMaterial({ vertexColors: true }), Math.max(1, ED.length));
+ ED.forEach((q, i) => { M.position.set(q.x, H(q.x, q.z), q.z); M.rotation.set(0, i, 0); M.scale.set(1, 1, 1); M.updateMatrix(); pinM.setMatrixAt(i, M.matrix); pinM.setColorAt(i, C(CATC[q.c])); });
+ pinM.castShadow = true; scene.add(pinM); window._edPins = pinM; }
 function renderLayers(){
  const box = $('lchips'); if (!box || !SG) return;
  box.innerHTML = Object.keys(CATS).filter(c => SG.some(q => q.c === c)).map(c => `<button data-c="${c}" aria-pressed="${!!st.layers[c]}">${icon(c)}<span></span></button>`).join('');
@@ -1518,7 +1569,7 @@ if (PAMP) {
  const ptp = ptg.attributes.position;
  for (let i = 0; i < ptp.count; i++) ptp.setY(i, pampH(ptp.getX(i), ptp.getZ(i)));
  ptg.computeVertexNormals(); ptg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(ptp.count*3), 3));
- const pTer = new THREE.Mesh(ptg, new THREE.MeshLambertMaterial({ vertexColors: true })); pTer.receiveShadow = true; pg.add(pTer);
+ const pTer = new THREE.Mesh(ptg, lowpoly(5)); pTer.receiveShadow = true; pg.add(pTer);
  /* occupancy grids (2.5 units) for pistes, lifts, roads, buildings */
  const G = 2.5, GX = Math.ceil(PW/G) + 1, GZ = Math.ceil(PD/G) + 1;
  const gPiste = new Uint8Array(GX*GZ), gClear = new Uint8Array(GX*GZ);
@@ -1553,7 +1604,7 @@ if (PAMP) {
  const trackM = ribbonMesh(tracks.map(r => ribbon(r.p, .22, .05, [1, 1, 1])), ribMat());
  /* buildings: walls with windows lit at night, steep alpine roofs */
  const WP = [], WC = [], RP = [], RB = [];
- const wallCols = ['#e8dcc4', '#d9c3a0', '#8a5a3a', '#efe6d6', '#c9a67a'], roofCols = ['#5a3b2b', '#6e2f24', '#4a4f57', '#3f3a35'];
+ const wallCols = ['#e8dcc4', '#d9c3a0', '#8a5a3a', '#efe6d6', '#c9a67a'], roofCols = ['#5d6680', '#8a3f2e', '#4f5870', '#6e2f24'];
  PAMP.bld.forEach((b, n) => {
   let p = b.p.slice(); if (p.length > 2 && p[0][0] === p[p.length-1][0] && p[0][1] === p[p.length-1][1]) p.pop(); if (p.length < 3) return;
   let A = 0, cx = 0, cz = 0, x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, gmin = 1e9;
@@ -1658,7 +1709,7 @@ if (PAMP) {
   col.needsUpdate = true;
   const pc = pisteMesh.geometry.attributes.color, base = snow ? C('#f7f9fb') : P.hill.clone().lerp(C('#c9d98f'), .25);
   for (let i = 0; i < pc.count; i++) { c.r = pisteTint[i*3]; c.g = pisteTint[i*3+1]; c.b = pisteTint[i*3+2]; c.lerp(base, snow ? .86 : .8); pc.setXYZ(i, c.r, c.g, c.b); } pc.needsUpdate = true;
-  lineMesh.visible = true; roadM.material.color.set(snow ? '#b9bec5' : '#6b6f75'); trackM.material.color.set(snow ? '#e8ecf0' : '#9a8463');
+  lineMesh.visible = true; roadM.material.color.set(snow ? '#b9bec9' : '#7a8099'); trackM.material.color.set(snow ? '#e8ecf0' : '#d9c9a4');
   const rc = rg.attributes.color; for (let i = 0; i < rc.count; i++) { c.set(roofCols[RB[i]]); if (snow) c.lerp(snowC, .85); rc.setXYZ(i, c.r, c.g, c.b); } rc.needsUpdate = true;
   TR.forEach((t, i) => { c.set(t[4] < .2 ? '#2a4f30' : t[4] < .6 ? '#2f5a35' : '#38663c'); if (snow) c.lerp(snowC, .42*snow); trM.setColorAt(i, c); }); trM.instanceColor.needsUpdate = true;
   skM.count = snow > .5 ? NS + ND : 0; sbM.count = snow > .5 ? NB : 0; slM.count = snow > .5 ? NL : 0; grM.visible = plM.visible = vLights.visible = snow > .5;
@@ -1704,7 +1755,7 @@ if (CHIR) {
  const ctg = new THREE.PlaneGeometry(PW, PD, D.nx - 1, D.nz - 1); ctg.rotateX(-Math.PI/2); ctg.translate(D.x0 + PW/2, 0, D.z0 + PD/2);
  const ctp = ctg.attributes.position; for (let i = 0; i < ctp.count; i++) ctp.setY(i, chirH(ctp.getX(i), ctp.getZ(i)));
  ctg.computeVertexNormals(); ctg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(ctp.count*3), 3));
- const cTer = new THREE.Mesh(ctg, new THREE.MeshLambertMaterial({ vertexColors: true })); cTer.receiveShadow = true; cg.add(cTer);
+ const cTer = new THREE.Mesh(ctg, lowpoly(5)); cTer.receiveShadow = true; cg.add(cTer);
  /* land use per terrain vertex (polygon test with bounding boxes) */
  const LU = CHIR.lu.map(([k, p]) => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; p.forEach(([x, z]) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }); return { k, p, b: [x0, x1, z0, z1] }; });
  const luAt = (x, z) => { for (const l of LU) if (x > l.b[0] && x < l.b[1] && z > l.b[2] && z < l.b[3] && pip(x, z, l.p)) return l.k; return ''; };
@@ -1721,14 +1772,14 @@ if (CHIR) {
   for (let k = 1; k < L.length; k++) { const [a0, a1] = L[k-1], [b0, b1] = L[k]; for (const q of [a0, a1, b1, a0, b1, b0]) { P.push(q[0], chirH(q[0], q[1]) + lift, q[1]); Cc.push(...cols); } } return [P, Cc]; }
  function ribbonMesh(list, mat){ const P = [], Cc = []; list.forEach(([pp, cc]) => { for (const v of pp) P.push(v); for (const v of cc) Cc.push(v); }); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3)); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.receiveShadow = true; cg.add(m); return m; }
  const ribMat = (f) => new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: f || -2, polygonOffsetUnits: f || -2 });
- const rc = (t) => C(t === 'motorway' || t === 'motorway_link' ? '#4a4e54' : t === 'track' || t === 'path' ? '#a08a66' : t === 'footway' || t === 'pedestrian' || t === 'steps' || t === 'cycleway' ? '#cfc6b4' : '#5d6168');
+ const rc = (t) => C(t === 'motorway' || t === 'motorway_link' ? '#646a86' : t === 'track' || t === 'path' ? '#d9c9a4' : t === 'footway' || t === 'pedestrian' || t === 'steps' || t === 'cycleway' ? '#eadfc6' : '#7a8099');
  const roadsM = ribbonMesh(CHIR.roads.map(r => { const c = rc(r.t); return ribbon(r.p, RWD[r.t] || .3, .05, [c.r, c.g, c.b]); }), ribMat(-2));
  ROADMATS.push(roadsM.material);
  const waterM = ribbonMesh(CHIR.wl.map(w => ribbon(w.p, w.t === 'river' ? 1 : .45, .03, [.31, .53, .69])), ribMat(-3));
  const railM = ribbonMesh(CHIR.rail.map(p => ribbon(p, .28, .07, [.36, .3, .26])), ribMat(-3));
  /* buildings: houses with red tiled hip roofs, blocks of flats with flat roofs and lit windows at night */
  const WP = [], WC = [], RP = [], RC = [], FL = [];
- const wallC = ['#efe6d6', '#e8dcc4', '#f2ead9', '#e0cfb1', '#d9c7a8', '#ece2cf'], roofC = ['#b5532f', '#a4472b', '#c0623a', '#9a4a32'];
+ const wallC = ['#efe6d6', '#e8dcc4', '#f2ead9', '#e0cfb1', '#d9c7a8', '#ece2cf'], roofC = ['#b5532f', '#5d6680', '#d9773f', '#6f7891'];
  CHIR.bld.forEach((b, n) => {
   let p = b.p.slice(); if (p.length > 2 && p[0][0] === p[p.length-1][0] && p[0][1] === p[p.length-1][1]) p.pop(); if (p.length < 3) return;
   let A = 0, cx = 0, cz = 0, x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, gmin = 1e9;
@@ -1819,6 +1870,10 @@ if (CHIR) {
 /* ---------- loop ---------- */
 function resize(){ const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w/h; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
+{ const MAP = new Map(); scene.traverse(o => { const m = o.material; if (!m || !m.isMeshLambertMaterial || String(m.onBeforeCompile).includes('uNight')) return;
+  let n = MAP.get(m); if (!n) { n = new THREE.MeshPhongMaterial({ color: m.color, vertexColors: m.vertexColors, side: m.side, transparent: m.transparent, opacity: m.opacity, polygonOffset: m.polygonOffset, polygonOffsetFactor: m.polygonOffsetFactor, polygonOffsetUnits: m.polygonOffsetUnits, emissive: m.emissive, flatShading: true, shininess: 0, specular: 0x000000, depthWrite: m.depthWrite }); MAP.set(m, n); }
+  o.material = n; });
+ for (let i = 0; i < ROADMATS.length; i++) if (MAP.has(ROADMATS[i])) ROADMATS[i] = MAP.get(ROADMATS[i]); }
 scene.traverse(o => { if (o.isInstancedMesh) { if (!o.instanceColor) { for (let i = 0; i < o.count; i++) o.setColorAt(i, new THREE.Color('#ffffff')); } } });
 paint(); renderDiary();
 const v = new THREE.Vector3(), clock = new THREE.Clock();
@@ -1850,7 +1905,7 @@ function frameBody(){
   for (let i = 0; i < PN; i++) { a[i*3+1] -= sp*dt*(.7 + (i%5)*.1); if (st.weather === 'snih') a[i*3] += Math.sin(i + clock.elapsedTime)*dt*1.5; if (a[i*3+1] < 0) a[i*3+1] = 140; }
   pg.attributes.position.needsUpdate = true; precip.position.set(tgt.x, 0, tgt.z);
  }
- water.material.color.set(st.season === 'zima' ? '#7d9db4' : '#4f86b0');
+ water.material.color.set(st.season === 'zima' ? '#a9c4d4' : '#8cc4dc');
  const et = clock.elapsedTime;
  train.position.x += 22*dt; if (train.position.x > 440) train.position.x = -440;
  boats.forEach((b,k) => { b.position.x += (k%2 ? -4 : 4.5)*dt; if (b.position.x > -142) b.position.x = -358; if (b.position.x < -358) b.position.x = -142; });
@@ -1877,7 +1932,7 @@ function frameBody(){
   v.set(p.x, p.y, p.z); const d = v.distanceTo(camera.position); v.project(camera);
   const vis = v.z < 1 && d < 520 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1;
   p.el.style.display = vis ? 'flex' : 'none';
-  if (vis) { p.el.style.transform = `translate(${(v.x*.5+.5)*W - 10}px, ${(-v.y*.5+.5)*Hh - 38}px)`; p.el.style.opacity = d > 330 ? .7 : 1; p.el.style.zIndex = String(1000 - Math.round(d)); }
+  if (vis) { p.el.style.transform = `translate(${(v.x*.5+.5)*W}px, ${(-v.y*.5+.5)*Hh}px) translate(-50%, ${p.el.classList.contains('vil') ? '-50%' : 'calc(-100% - 25px)'})`; p.el.style.opacity = d > 330 ? .7 : 1; p.el.style.zIndex = String(1000 - Math.round(d)); }
  }
  const near = dist < 380; [vrMesh, postMesh, fenMesh, gardMesh, poolMesh, balMesh, swMesh, dMesh, chMesh, unitMesh, parkM].forEach(m => { if (m) m.visible = near && m.userData.eraOk !== false; });
  sightsStep();
