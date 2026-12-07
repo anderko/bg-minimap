@@ -240,7 +240,7 @@ body.clean #nav{display:grid!important}
 (async () => {
 const $ = (id) => document.getElementById(id);
 let OSM = null;
-let DEM = null, PHOTOS = {}, SIGHTS = [], PAMP = null, CHIR = null, PROV = null, TOWN_MAN = [];
+let DEM = null, PHOTOS = {}, SIGHTS = [], PAMP = null, CHIR = null, PROV = null, EAST = null, TOWN_MAN = [];
 const EXTRA_TOWNS = [];
 await Promise.all([
  fetch('poi.json').then(r => r.ok ? r.json() : []).then(j => { SIGHTS = (j || []).concat(SIGHTS); }).catch(() => {}),
@@ -250,6 +250,7 @@ await Promise.all([
  fetch('dem.json').then(r => r.ok ? r.json() : null).then(j => { DEM = j; }).catch(() => {}),
  fetch('pamporovo.json').then(r => r.ok ? r.json() : null).then(j => { PAMP = j; }).catch(() => {}),
  fetch('province-sz.json').then(r => r.ok ? r.json() : null).then(j => { PROV = j; }).catch(() => {}),
+ fetch('east-plovdiv.json').then(r => r.ok ? r.json() : null).then(j => { EAST = j; }).catch(() => {}),
  fetch('towns.json').then(r => r.ok ? r.json() : []).then(j => { TOWN_MAN = j || []; }).catch(() => {})
 ]);
 if (!window.THREE || !THREE.MapControls) { $('load').textContent = 'The 3D library could not be loaded. Try reloading the page.'; throw new Error('three missing'); }
@@ -484,13 +485,13 @@ function patchH(D, x, z){
  return (((e(i,j)*(1-u) + e(i+1,j)*u)*(1-w) + (e(i,j+1)*(1-u) + e(i+1,j+1)*u)*w) - 160) / 10 * VEX;
 }
 const pampH = (x, z) => patchH(PAMP.dem, x, z), chirH = (x, z) => patchH(CHIR.dem, x, z);
-const PATCHES = [PAMP, PROV].filter(Boolean).map(j => j.dem);
+const PATCHES = [PAMP, PROV, EAST].filter(Boolean).map(j => j.dem);
 const patchClamp = (D, x, z) => [Math.min(D.x0 + (D.nx-1)*D.dx, Math.max(D.x0, x)), Math.min(D.z0 + (D.nz-1)*D.dx, Math.max(D.z0, z))];
 const patchD = (x, z) => { let best = { d: 1e9, D: null }; for (const D of PATCHES) { const [cx, cz] = patchClamp(D, x, z), d = Math.hypot(x - cx, z - cz); if (d === 0) return { d, D }; if (d < best.d) best = { d, D }; } return best; };
 const pampD = (x, z) => patchD(x, z).d;
 const MTN = (x, z, h) => DEM ? sm(40*VEX, 62*VEX, h) * sm(380, 560, z) : sm(MT0-30, MT0+80, z);
 function H(x,z){
- if (PATCHES.length && (z > 4000 || x > 3000)) { const r = patchD(x, z); if (r.d === 0) return patchH(r.D, x, z); }
+ if (PATCHES.length && (z > 4000 || x >= 880)) { const r = patchD(x, z); if (r.d === 0) return patchH(r.D, x, z); }
  if (DEM) { const w = Math.max(sm(260, 420, z), sm(430, 650, Math.hypot(x, z*1.15))); if (w > 0) { const p = w < 1 ? Hp(x, z) : 0; return p*(1-w) + (demH(x, z) + .25*nz(x, z))*w; } }
  return Hp(x, z);
 }
@@ -1526,7 +1527,7 @@ function searchIndex(){
  SG.forEach(q => { if (q.c === 'an' || !q.name) return; out.push({ keys: [q.name, q.nameEn].map(norm).join('|'), label: () => bgName(q.name, q.nameEn), sub: () => CATS[q.c][LI()], c: q.c, go: () => { selectSight(q, true); } }); });
  if (PAMP) { const sub = () => AREA.pam.n[LI()], fly = (x, z, n) => () => { flyTo({ x, z, y: H(x, z) + 2, sight: true }); const t = $('toast'); t.textContent = n(); t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2200); };
   PAMP.named.forEach(n => { const c = n[2] === 'peak' ? 'pk' : n[2] === 'alpine_hut' ? 'hu' : n[2] === 'viewpoint' ? 'vp' : 'at', lab = () => bgName(n[3], n[4]); out.push({ keys: [n[3], n[4]].map(norm).join('|'), label: lab, sub, c, go: fly(n[0], n[1], lab) }); });
-  if (PROVSTEP.places) { const psub = () => AREA.sz.n[LI()]; PROVSTEP.places.forEach(q => { if (!q[3]) return; const lab = () => bgName(q[3], q[4]); out.push({ keys: [q[3], q[4]].map(norm).join('|'), label: lab, sub: psub, c: q[2] === 'city' || q[2] === 'town' ? 'th' : 'at', go: fly(q[0], q[1], lab) }); }); }
+  REGIONS.forEach(RG => { const psub = () => RG.sub[LI()]; RG.places.forEach(q => { if (!q[3]) return; const lab = () => bgName(q[3], q[4]); out.push({ keys: [q[3], q[4]].map(norm).join('|'), label: lab, sub: psub, c: q[2] === 'city' || q[2] === 'town' ? 'th' : 'at', go: fly(q[0], q[1], lab) }); }); });
   { const csub = () => GROUPS[4].name[LI()]; const seenC = new Set(); TOWN_MAN.forEach(m => m.named.forEach(n => { if (seenC.has(n[3])) return; seenC.add(n[3]); const lab = () => bgName(n[3], n[4]); out.push({ keys: [n[3], n[4]].map(norm).join('|'), label: lab, sub: () => bgName(m.name, m.nameEn), c: n[2] === 'place_of_worship' ? 'ch' : n[2] === 'museum' ? 'mu' : n[2] === 'monument' || n[2] === 'memorial' ? 'mo' : n[2] === 'community_centre' ? 'cc' : n[2] === 'archaeological_site' ? 'ru' : n[2] === 'school' ? 'sc' : 'at', go: fly(n[0], n[1], lab) }); })); }
   const seenN = new Set(); [...PAMP.pistes, ...PAMP.lifts].forEach(e => { if (!e.n || seenN.has(e.n)) return; seenN.add(e.n); const q = e.p[Math.floor(e.p.length/2)], lab = () => bgName(e.n, e.ne); out.push({ keys: [e.n, e.ne].map(norm).join('|'), label: lab, sub, c: e.t ? 'at' : 'vp', go: fly(q[0], q[1], lab) }); }); }
  return out;
@@ -1964,14 +1965,15 @@ window._townMgr = (dt) => { tmTick += dt; if (tmTick < .5) return; tmTick = 0; c
   if (d < 900 && !TLOAD[m.key]) loadTown(m); else if (d > 2000 && TLOAD[m.key]) unloadTown(m); }); };
 window._cp = (P, snow) => { window._lastPaint = [P, snow]; TOWNS.forEach(t => t.paint(P, snow)); }; window._cstep = (dt, et) => TOWNS.forEach(t => t.step(dt, et)); window._crelabel = () => TOWNS.forEach(t => t.relabel());
 /* ---------- Stara Zagora province: coarse terrain, real roads, rivers, reservoirs, simplified villages ---------- */
-const PROVSTEP = {};
-if (PROV) {
+const REGIONS = [];
+function buildRegion(PROV, subName){
+ const PROVSTEP = { sub: subName };
  PROV.res = PROV.res.filter(p => p.length > 2); PROV.lu = PROV.lu.filter(([k, p]) => p.length > 2); PROV.water = PROV.water.filter(([n, p]) => p.length > 2);
  const D = PROV.dem, PW = (D.nx - 1)*D.dx, PD = (D.nz - 1)*D.dx, pv = new THREE.Group(); scene.add(pv);
  const fine = (x, z) => TOWN_MAN.some(m => x >= m.bbox[0] && x <= m.bbox[1] && z >= m.bbox[2] && z <= m.bbox[3]);
  const g = new THREE.PlaneGeometry(PW, PD, D.nx - 1, D.nz - 1); g.rotateX(-Math.PI/2); g.translate(D.x0 + PW/2, 0, D.z0 + PD/2);
- const gp = g.attributes.position, TIDX = {}; for (let i = 0; i < gp.count; i++) { const x = gp.getX(i), z = gp.getZ(i); gp.setY(i, patchH(D, x, z)); for (const m of TOWN_MAN) if (x >= m.bbox[0] && x <= m.bbox[1] && z >= m.bbox[2] && z <= m.bbox[3]) (TIDX[m.key] = TIDX[m.key] || []).push(i); }
- window._provLower = (key, on) => { (TIDX[key] || []).forEach(i => gp.setY(i, patchH(D, gp.getX(i), gp.getZ(i)) - (on ? 3 : 0))); gp.needsUpdate = true; };
+ const gp = g.attributes.position, TIDX = {}; for (let i = 0; i < gp.count; i++) { const x = gp.getX(i), z = gp.getZ(i); gp.setY(i, patchH(D, x, z) - (x > 2100 || x < 880 ? .6 : 0)); for (const m of TOWN_MAN) if (x >= m.bbox[0] && x <= m.bbox[1] && z >= m.bbox[2] && z <= m.bbox[3]) (TIDX[m.key] = TIDX[m.key] || []).push(i); }
+ PROVSTEP.lower = (key, on) => { (TIDX[key] || []).forEach(i => gp.setY(i, patchH(D, gp.getX(i), gp.getZ(i)) - (on ? 3 : 0))); gp.needsUpdate = true; };
  g.computeVertexNormals(); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(gp.count*3), 3));
  const ter = new THREE.Mesh(g, lowpoly(25)); ter.receiveShadow = true; pv.add(ter);
  /* land-use class per vertex: forest, vineyard, orchard, residential */
@@ -2072,7 +2074,7 @@ if (PROV) {
  /* settlement names */
  const VL = PL.filter(q => q[3]).map(([x, z, t, n, ne, pop]) => { const b = document.createElement('div'); b.className = 'vtx' + (t === 'city' || t === 'town' ? ' big' : ''); $('labels').appendChild(b); return { x, z, y: H(x, z) + 3, t, n, ne, el: b, far: t === 'city' ? 3500 : t === 'town' ? 1800 : t === 'village' ? 700 : 300 }; });
  const relabelV = () => VL.forEach(l => { l.el.textContent = bgName(l.n, l.ne); }); relabelV();
- PROVSTEP.relabel = relabelV; PROVSTEP.places = PL; window._provRelabel = relabelV;
+ PROVSTEP.relabel = relabelV; PROVSTEP.places = PL;
  PROVSTEP.paint = (P, snow) => { const col = g.attributes.color, tn = g.attributes.normal, c = new THREE.Color(), S = st.season;
   const vin = C({ jaro:'#8fb35a', leto:'#7c9a4c', podzim:'#b5853f', zima:'#9a8f73' }[S]), orc = C({ jaro:'#9fc874', leto:'#7fa652', podzim:'#b88c44', zima:'#9a9478' }[S]);
   for (let i = 0; i < gp.count; i++) { const x = gp.getX(i), z = gp.getZ(i), k = CLS[i], m = mAt(i), ny = tn.getY(i), fh = Math.abs(Math.sin(Math.floor(x/34)*12.9898 + Math.floor((z + x*.25)/26)*78.233)*43758.5) % 1;
@@ -2083,11 +2085,14 @@ if (PROV) {
   DEC.forEach((t, i) => { c.set(S === 'podzim' ? (i % 3 ? '#e0913a' : '#c95f34') : S === 'zima' ? '#7d6c55' : S === 'jaro' ? '#86c063' : (i % 2 ? '#5f9e4f' : '#4f8a3a')); if (snow) c.lerp(snowC, .5); decM.setColorAt(i, c); }); decM.instanceColor.needsUpdate = true;
   HS.forEach((h, i) => { c.set(HR[h[5]]); if (snow) c.lerp(snowC, .88); rM.setColorAt(i, c); }); rM.instanceColor.needsUpdate = true;
  };
- window._provPaint = (P, snow) => PROVSTEP.paint(P, snow); window._provStep = (dt, et) => { PROVSTEP.step(); if (pv.visible) PROVSTEP.water(dt || .016, et || 0); };
+ PROVSTEP.tick = (dt, et) => { PROVSTEP.step(); if (pv.visible) PROVSTEP.water(dt || .016, et || 0); };
  PROVSTEP.step = () => { const cp = camera.position, W = innerWidth, Hh = innerHeight, inProv = cp.x > D.x0 - 3000;
   pv.visible = inProv; VL.forEach(l => { if (!inProv) { if (l.vis) { l.el.style.display = 'none'; l.vis = false; } return; } const d = Math.hypot(l.x - cp.x, l.z - cp.z, l.y - cp.y); let vis = d < l.far; if (vis) { v.set(l.x, l.y, l.z).project(camera); vis = v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05; if (vis) l.el.style.transform = `translate(${(v.x*.5+.5)*W}px, ${(-v.y*.5+.5)*Hh}px) translate(-50%,-50%)`; } if (vis !== l.vis) { l.el.style.display = vis ? 'block' : 'none'; l.vis = vis; } }); };
+ REGIONS.push(PROVSTEP); return PROVSTEP;
 }
-
+if (PROV) buildRegion(PROV, ['Stara Zagora province','Област Стара Загора','Oblast Stara Zagora','Oblasť Stara Zagora','Provinz Stara Sagora']);
+if (EAST) buildRegion(EAST, ['Plovdiv province','Област Пловдив','Plovdivská oblast','Plovdivská oblasť','Provinz Plowdiw']);
+window._provLower = (k, on) => REGIONS.forEach(r => r.lower(k, on)); window._provPaint = (P, snow) => REGIONS.forEach(r => r.paint(P, snow)); window._provStep = (dt, et) => REGIONS.forEach(r => r.tick(dt, et)); window._provRelabel = () => REGIONS.forEach(r => r.relabel());
 /* ---------- school tools: ruler with terrain profile, lessons for teachers, history story, archaeology dig, timeline order ---------- */
 const EDT = {
  ruler: ['Ruler','Линийка','Pravítko','Pravítko','Lineal'], lesson: ['Lesson','Урок','Hodina','Hodina','Unterricht'], story: ['Story','История','Příběh','Príbeh','Geschichte'], dig: ['Dig','Разкопки','Vykopávky','Vykopávky','Grabung'], order: ['Timeline','Хронология','Časová osa','Časová os','Zeitleiste'],
