@@ -1,0 +1,27 @@
+/* The corrections page is a plain form: it does not share the map's dark panels. */
+html:has(.ad),body:has(.ad){height:auto;overflow:auto;background:#f6f4ee;color:#1d2b25}
+.ad{max-width:1100px;margin:0 auto;padding:20px 16px 60px;font:16px/1.5 'Sofia Sans',system-ui,sans-serif}
+.ad header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;margin-bottom:16px}
+.ad h1{flex:1 1 320px;margin:0;font-size:26px;line-height:1.2}.ad h2{margin:14px 0 6px;font-size:21px}
+.ad header label{display:flex;flex-direction:column;font-size:13px;font-weight:700;color:#4d5a53}
+.ad input,.ad textarea{font:inherit;padding:8px 10px;border:1px solid #b9c2bb;border-radius:8px;background:#fff;color:inherit}
+.ad textarea{width:100%;box-sizing:border-box;resize:vertical}
+.ad a{color:#1f6f4a;font-weight:700}
+.ad-cols{display:grid;grid-template-columns:minmax(220px,300px) 1fr;gap:24px}
+.ad nav ul{list-style:none;margin:8px 0 0;padding:0;max-height:70vh;overflow:auto;border:1px solid #d5dbd6;border-radius:10px;background:#fff}
+.ad nav li button{display:block;width:100%;text-align:left;border:0;background:none;padding:9px 12px;font:inherit;color:inherit;cursor:pointer;border-bottom:1px solid #eef1ee}
+.ad nav li button[aria-current=true]{background:#e2efe7;font-weight:700}.ad nav li button:hover{background:#f0f5f1}
+.ad nav input{width:100%;box-sizing:border-box;margin-top:8px}
+.ad em{font-style:normal;color:#b35c00;font-weight:700;font-size:13px}
+.ad-tabs{display:flex;flex-wrap:wrap;gap:4px}
+.ad-tabs button,.ad-row button{min-height:40px;padding:6px 14px;border:1px solid #b9c2bb;border-radius:8px;background:#fff;color:inherit;font:inherit;font-weight:700;cursor:pointer}
+.ad-tabs button[aria-pressed=true]{background:#1f6f4a;border-color:#1f6f4a;color:#fff}
+.ad-field{margin:14px 0;padding:14px;border:1px solid #d5dbd6;border-radius:12px;background:#fff}
+.ad-field label span{display:block;font-weight:700;margin-bottom:4px}
+.ad-orig{margin:8px 0 0;font-size:14px;color:#4d5a53}
+.ad-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.ad-row button:not(.ghost){background:#1f6f4a;border-color:#1f6f4a;color:#fff}.ad-row button:disabled{opacity:.45;cursor:default}
+.ad-row span{font-size:14px;color:#4d5a53}.ad-note{font-size:14px;color:#4d5a53}
+.ad [role=alert]{padding:10px 14px;border-radius:8px;background:#fde8e4;color:#7a1f10;font-weight:700}
+.ad :focus-visible{outline:3px solid #f2a81d;outline-offset:2px}
+@media(max-width:720px){.ad-cols{grid-template-columns:1fr}.ad nav ul{max-height:240px}}

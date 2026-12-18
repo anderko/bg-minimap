@@ -15,24 +15,29 @@ import { Search } from './ui/Search';
 import { Tools } from './ui/Tools';
 import { Selectors } from './ui/Selectors';
 
-// Panels are moved to React one at a time; each renders into the element the old markup used,
-// so the stylesheet and the engine's show/hide rules keep working.
-const mount = (id: string, node: React.ReactNode) => createRoot(document.getElementById(id)!).render(node);
-mount('ctl', <ControlBar />);
-mount('selectors', <Selectors />);
-mount('classbox', <ClassBox />);
-mount('card', <Card />);
-mount('srch', <Search />);
-mount('quiz', <Quiz />);
-mount('tools', <Tools />);
-mount('kidrow', <GameButtons />);
-mount('ui-root', <><Diary /><Games /></>);
+if (/\/admin\/?$/.test(location.pathname)) {
+  // The page for correcting texts; loaded only here, so visitors of the map never download it.
+  void import('./admin/Admin').then((m) => m.mountAdmin());
+} else {
+  // Panels are moved to React one at a time; each renders into the element the old markup used,
+  // so the stylesheet and the engine's show/hide rules keep working.
+  const mount = (id: string, node: React.ReactNode) => createRoot(document.getElementById(id)!).render(node);
+  mount('ctl', <ControlBar />);
+  mount('selectors', <Selectors />);
+  mount('classbox', <ClassBox />);
+  mount('card', <Card />);
+  mount('srch', <Search />);
+  mount('quiz', <Quiz />);
+  mount('tools', <Tools />);
+  mount('kidrow', <GameButtons />);
+  mount('ui-root', <><Diary /><Games /></>);
 
-// Text corrections from the database have to be in place before the engine reads the content.
-applyContentOverrides()
-  .then(startEngine)
-  .catch((e) => {
-    console.error(e);
-    const el = document.getElementById('load');
-    if (el) el.textContent = 'The map could not start. Try reloading the page.';
-  });
+  // Text corrections from the database have to be in place before the engine reads the content.
+  applyContentOverrides()
+    .then(startEngine)
+    .catch((e) => {
+      console.error(e);
+      const el = document.getElementById('load');
+      if (el) el.textContent = 'The map could not start. Try reloading the page.';
+    });
+}

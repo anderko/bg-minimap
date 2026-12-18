@@ -16,6 +16,8 @@
 >   leaderboards (`/api/classes`), and detail tiles from R2 (`/tiles/*`), which are copied
 >   from the old site the first time each one is requested.
 > - `migrations/` database schema. `cloudflare.config.ts` Worker, database and bucket.
+> - `/admin` is a page for correcting texts (heroes, history moments, diary places) in each
+>   language; it needs the access key below.
 > - To edit texts through the API, set the `ADMIN_TOKEN` secret (locally: copy
 >   `.dev.vars.example` to `.dev.vars`).
 > - First deploy: create the D1 database, put its id in `cloudflare.config.ts` and the `db:*`
