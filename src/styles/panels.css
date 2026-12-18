@@ -121,5 +121,9 @@ body.clean #nav{display:grid!important}
  #nav{bottom:14px!important}body.ctl-on #nav{bottom:170px!important}#ctlb{display:block!important;grid-column:span 2;width:auto!important}
  #brand h1{font-size:20px!important;white-space:nowrap}#brand .ib{width:32px;height:32px;font-size:17px}
  #tstory{bottom:14px!important}#quiz{max-height:70%;overflow:auto}
+ /* the diary button must not run under the title panel, and the card needs the corner the view buttons use */
+ #dtoggle .w{display:none}#dtoggle{padding:10px 12px;white-space:nowrap}
+ body.card-on #nav{display:none}
 }
 #dhead{display:contents}
+#dsections{display:contents}

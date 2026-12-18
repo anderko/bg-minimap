@@ -909,10 +909,10 @@ function applyLang(){
  if (window._srchLang) window._srchLang();
  const t = TT(); document.documentElement.lang = st.lang; document.title = t.title;
  $('ttl').textContent = t.title; $('tag').textContent = t.tag.replace('{n}', NP); $('hint').textContent = t.hint;
- $('diary').setAttribute('aria-label', t.diary); $('reset').textContent = t.reset;
+ $('diary').setAttribute('aria-label', t.diary);
  $('bclean').title = t.clean; $('bclean').setAttribute('aria-label', t.clean);
- $('lttl').textContent = t.layers; renderLayers();
- if (typeof renderQuests === 'function') { $('qttl').textContent = lt('quests'); $('qask').textContent = lt('ask'); $('tlttl').textContent = lt('tl'); renderQuests(); applyEra(); }
+ renderLayers();
+ if (typeof renderQuests === 'function') { renderQuests(); applyEra(); }
 
  bridge.notify();
  POI.forEach(p => { if (p.el) p.el.lastChild.textContent = p.name; });
@@ -920,6 +920,9 @@ function applyLang(){
  if (cur) { if (cur.sight) selectSight(cur.sight, false); else select(cur, false); }
 }
 
+/* published to the React UI through the bridge */
+let QDATA = { items: [], done: 0 }, LDATA = [];
+const HOOKS = { setBorders() {}, bordersLabel: () => '' };
 let cur = null;
 const poiY = p => H(p.x, p.z) + (p.id === 10 ? 12 : p.id === 7 ? 10 : 4), sgY = q => H(q.x, q.z) + (q.c === 'wf' ? 7 : q.c === 'mo' ? 3.4 : q.c === 'an' ? (q.sp === 'stork' ? 3.2 : 1.8) : 2.5);
 const labels = POI.map(p => { const b = document.createElement('button'); b.className = 'lbl' + ([21,22,23,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,54,58].includes(p.id) ? ' vil' : ''); b.innerHTML = `<span class="dot">${p.id}</span><span></span>`; b.lastChild.textContent = p.name; b.onclick = () => select(p, true); $('labels').appendChild(b); p.el = b; p.y = poiY(p); return b; });
@@ -929,16 +932,15 @@ function renderDiary(){
  const n = POI.filter(p => st.visited[p.id]).length;
  st.grp = st.grp || { 0: true };
  if (!['p', 'q', 'm'].includes(st.dtab)) st.dtab = 'p';
- $('dbody').dataset.tab = st.dtab; ['qsec', 'tlsec', 'layers'].forEach(id => { $(id).open = true; });
+ $('dbody').dataset.tab = st.dtab;
  POI.forEach(p => p.el.classList.toggle('on', !!st.visited[p.id]));
- $('dtoggle').textContent = `${TT().dbtn} ${n}/${NP}`;
+ $('dtoggle').innerHTML = `📖 <span class="w"></span>${n}/${NP}`; $('dtoggle').firstElementChild.textContent = TT().dbtn + ' '; $('dtoggle').setAttribute('aria-label', `${TT().dbtn} ${n}/${NP}`);
  bridge.notify();
 }
 $('dtoggle').onclick = () => { if (document.body.classList.contains('dh-off') && innerWidth > 700) { document.body.classList.remove('dh-off'); st.dHidden = false; save(); return; } const o = $('diary').classList.toggle('open'); $('dtoggle').setAttribute('aria-expanded', o); };
 if (st.dCol) $('diary').classList.add('col');
 if (st.dHidden) document.body.classList.add('dh-off');
 if (st.clean) { document.body.classList.add('clean'); $('bclean').setAttribute('aria-pressed', true); }
-$('reset').onclick = () => { st.visited = {}; save(); renderDiary(); };
 /* points of interest layer */
 var SG = SIGHTS.filter(q => q[0] > -1900 && q[0] < 880 && q[1] > -480 && q[1] < 2660).map(([x, z, c, name, nameEn, ele, civ, idx]) => (c === 'an' ? { x, z, c, sp: civ, i: idx, get name(){ return ANIM[civ].names[LI()]; }, nameEn: '', ele: 0, y: 0, el: null } : { x, z, c, name, nameEn, ele, civ, y: 0, el: null }));
 SG.forEach(q => { q.y = sgY(q); const b = document.createElement('button'); b.className = 'sg'; b.innerHTML = icon(q.c) + '<span></span>'; b.onclick = (e) => { e.stopPropagation(); selectSight(q, false); }; $('sights').appendChild(b); q.el = b; });
@@ -956,9 +958,9 @@ function relabelSG(){ SG.forEach(q => { let sp = q.el.children[1]; if (!sp) { sp
  ED.forEach((q, i) => { M.position.set(q.x, H(q.x, q.z), q.z); M.rotation.set(0, i, 0); M.scale.set(1, 1, 1); M.updateMatrix(); pinM.setMatrixAt(i, M.matrix); pinM.setColorAt(i, C(CATC[q.c])); });
  pinM.castShadow = true; scene.add(pinM); window._edPins = pinM; }
 function renderLayers(){
- const box = $('lchips'); if (!box || !SG) return;
- box.innerHTML = Object.keys(CATS).filter(c => SG.some(q => q.c === c)).map(c => `<button data-c="${c}" aria-pressed="${!!st.layers[c]}">${icon(c)}<span></span></button>`).join('');
- [...box.querySelectorAll('button')].forEach(b => { b.lastChild.textContent = `${CATS[b.dataset.c][LI()]} (${SG.filter(q => q.c === b.dataset.c).length})`; b.onclick = () => { st.layers[b.dataset.c] = st.layers[b.dataset.c] ? 0 : 1; b.setAttribute('aria-pressed', !!st.layers[b.dataset.c]); save(); }; });
+ if (!SG) return;
+ LDATA = Object.keys(CATS).filter(c => SG.some(q => q.c === c)).map(c => ({ c, icon: icon(c), label: `${CATS[c][LI()]} (${SG.filter(q => q.c === c).length})`, on: !!st.layers[c] }));
+ bridge.notify();
 }
 renderLayers();
 const VI = { alt: ['Altitude','Надморска височина','Nadmořská výška','Nadmorská výška','Höhe'], from: ['from Plovdiv centre (straight line)','от центъра на Пловдив (по права линия)','z centra Plovdivu (vzdušnou čarou)','z centra Plovdivu (vzdušnou čiarou)','vom Zentrum Plowdiws (Luftlinie)'], pistes: ['Pistes','Писти','Sjezdovky','Zjazdovky','Pisten'], lifts: ['lifts','лифта','vleků a lanovek','vlekov a lanoviek','Lifte'], trails: ['Paths & trails','Пътеки','Stezky','Chodníky','Wege'], tip: ['Tip','Съвет','Tip','Tip','Tipp'],
@@ -975,7 +977,7 @@ function visitorInfo(x, z, cat, isVil){
 function factList(f, x, z){ const A = AREA[areaAt(x ?? controls.target.x, z ?? controls.target.z)]; return (f ? [f] : []).concat(A ? shuffle(A.f.slice()) : []).map(q => q[LI()]); }
 /* the place card is drawn by React (src/ui/Card.tsx) from this object */
 let CARD = null;
-function showCard(c){ CARD = Object.assign({ factTitle: DYK[LI()], more: QL.more[LI()] + ' ›' }, c); $('card').style.display = 'block'; bridge.notify(); }
+function showCard(c){ CARD = Object.assign({ factTitle: DYK[LI()], more: QL.more[LI()] + ' ›' }, c); $('card').style.display = 'block'; document.body.classList.add('card-on'); bridge.notify(); }
 function selectSight(q, fly){
  cur = { sight: q };
  showCard({ name: sgLabel(q), sub: CATS[q.c][LI()] + (q.ele ? ` · ${q.ele} m` : ''), desc: q.nameEn && q.nameEn !== q.name ? q.nameEn : '',
@@ -1000,7 +1002,7 @@ const sightEra = (q) => q.c === 'ru' ? (/thracian|tumulus|megalith/.test(q.civ |
 function applyGrade(){ if (!GRADES.includes(st.grade)) st.grade = st.mode === 'kids' ? 'g1' : st.mode === 'students' ? 'g3' : 'all'; st.mode = { all: 'all', g1: 'kids', g2: 'students', g3: 'students' }[st.grade]; document.body.classList.remove('g-all', 'g-g1', 'g-g2', 'g-g3'); document.body.classList.add('g-' + st.grade); save(); applyMode(); bridge.notify(); }
 function applyMode(){
  document.body.classList.remove('m-all','m-kids','m-students'); document.body.classList.add('m-' + st.mode);
- if (st.mode === 'kids' && st.era) { st.era = 0; save(); if (typeof applyEra === 'function' && $('era')) applyEra(); }
+ if (st.mode === 'kids' && st.era) { st.era = 0; save(); if (typeof applyEra === 'function') applyEra(); }
  renderQuests();
 }
 function questProg(){
@@ -1019,12 +1021,10 @@ function questProg(){
  };
 }
 function renderQuests(){
- if (!$('qlist')) return;
  const pr = questProg(), list = QUESTS.filter(q => q[2].includes(st.mode));
- let done = 0;
- $('qlist').innerHTML = list.map(q => { const v = Math.min(q[4], pr[q[0]] || 0), ok = v >= q[4]; if (ok) done++; return `<li class="${ok ? 'done' : ''}">${icon(q[1])}<div><b></b><em></em><div class="pb"><i style="width:${v/q[4]*100}%"></i></div></div><span>${v}/${q[4]}</span></li>`; }).join('');
- [...$('qlist').children].forEach((li, i) => { const nm = list[i][3][LI()]; li.querySelector('b').textContent = nm[0]; li.querySelector('em').textContent = nm[1]; });
- $('qcnt').textContent = `${done}/${list.length}`; bridge.notify();
+ /* drawn by React (src/ui/DiarySections.tsx) */
+ const items = list.map(q => { const v = Math.min(q[4], pr[q[0]] || 0), nm = q[3][LI()]; return { icon: icon(q[1]), name: nm[0], desc: nm[1], value: v, goal: q[4], done: v >= q[4] }; });
+ QDATA = { items, done: items.filter(i => i.done).length }; bridge.notify();
  list.forEach(q => { if ((pr[q[0]] || 0) >= q[4] && !st.badges[q[0]]) { st.badges[q[0]] = Date.now(); save(); const t = $('toast'); t.textContent = `${lt('badge')}: ${q[3][LI()][0]}`; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600); } });
 }
 function markSight(q){
@@ -1085,7 +1085,6 @@ function showQuiz(){
  delete $('qzo').dataset.done; $('quiz').hidden = false;
 }
 $('qzc').onclick = () => { $('quiz').hidden = true; };
-$('qask').onclick = showQuiz;
 /* search: diary places, points of interest, Pamporovo hotels, peaks, lifts and pistes */
 const norm = (t) => translit(String(t || '')).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 function searchIndex(){
@@ -1116,11 +1115,10 @@ function applyEraWorld(e){
  ERA_INST.forEach(([m, eras]) => { const a = m.instanceMatrix.array; if (!m.userData.orig) m.userData.orig = a.slice(); const o = m.userData.orig; for (let i = 0; i < eras.length; i++) { const show = eras[i] <= E; for (let k = 0; k < 16; k++) a[i*16+k] = show ? o[i*16+k] : 0; } m.instanceMatrix.needsUpdate = true; });
 }
 function applyEra(){
- const e = st.era; $('era').value = e; $('eralab').textContent = LT.eras[LI()][e]; $('eratxt').textContent = LT.eraTxt[LI()][e] || '';
+ const e = st.era; bridge.notify();
  POI.forEach(p => { if (p.el) p.el.style.filter = e && ERA[p.id] !== e ? 'opacity(.3) grayscale(1)' : ''; });
  applyEraWorld(e);
 }
-$('era').oninput = (ev) => { st.era = +ev.target.value; save(); applyEra(); };
 
 applyMode(); applyLang();
 function select(p, fly){
@@ -2272,8 +2270,8 @@ body.chal-h .vtx,body.chal-h .lbl,body.chal-h .plbl,body.chal-h .hero,body.chal-
   const mk = (L, col, op) => { const P = []; L.forEach(f => { for (let k = 2; k < f.length; k += 2) { const ax = f[k-2], az = f[k-1], bx = f[k], bz = f[k+1], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az)/150)); for (let q = 0; q < n; q++) { const x1 = ax + (bx - ax)*q/n, z1 = az + (bz - az)*q/n, x2 = ax + (bx - ax)*(q + 1)/n, z2 = az + (bz - az)*(q + 1)/n; P.push(x1, hy(x1, z1), z1, x2, hy(x2, z2), z2); } } }); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); const m = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: op, depthTest: false })); m.frustumCulled = false; m.renderOrder = 5; grp.add(m); };
   mk(J_.l8, '#7b3fa0', .5); mk(J_.l6, '#c0392b', .9); scene.add(grp); grp.visible = !!st.borders;
   [[J_.p, 'p'], [J_.m, 'm']].forEach(([L, k]) => L.forEach(q => labs.push({ x: q[0], z: q[1], y: H(q[0], q[1]) + 30, n: q[2], ne: q[3], k, el: null, vis: false }))); };
- $('bdt').checked = !!st.borders; $('bdt').onchange = () => { st.borders = $('bdt').checked; save(); if (grp) grp.visible = st.borders; };
- const s3 = window._sndStep; window._sndStep = (dt) => { if (s3) s3(dt); if (bl_ !== LI()) { bl_ = LI(); $('bdl').textContent = BT[LI()]; labs.forEach(l => { if (l.el) l.el.textContent = bgName(l.n, l.ne); }); }
+ HOOKS.setBorders = (on) => { st.borders = !!on; save(); if (grp) grp.visible = st.borders; bridge.notify(); }; HOOKS.bordersLabel = () => BT[LI()];
+ const s3 = window._sndStep; window._sndStep = (dt) => { if (s3) s3(dt); if (bl_ !== LI()) { bl_ = LI(); bridge.notify(); labs.forEach(l => { if (l.el) l.el.textContent = bgName(l.n, l.ne); }); }
   if (!grp) { if (J_ && BGC) build(); return; } const cp = camera.position, tg = controls.target, dist = Math.hypot(cp.x - tg.x, cp.y - tg.y, cp.z - tg.z), W = innerWidth, Hh = innerHeight;
   labs.forEach(l => { let vis = st.borders && (l.k === 'p' ? dist > 1500 && dist < 60000 : dist > 300 && dist < 7000 && Math.hypot(l.x - tg.x, l.z - tg.z) < 5000); if (vis) { bv.set(l.x, l.y, l.z).project(camera); vis = bv.z < 1 && Math.abs(bv.x) < 1.05 && Math.abs(bv.y) < 1.05; }
    if (vis) { if (!l.el) { l.el = document.createElement('div'); l.el.className = 'adm' + (l.k === 'm' ? ' m' : ''); l.el.textContent = bgName(l.n, l.ne); $('labels').appendChild(l.el); } l.el.style.transform = `translate(${(bv.x*.5+.5)*W}px, ${(-bv.y*.5+.5)*Hh}px) translate(-50%,-50%)`; if (!l.vis) { l.el.style.display = 'block'; l.vis = true; } } else if (l.vis) { l.el.style.display = 'none'; l.vis = false; } }); };
@@ -2334,10 +2332,15 @@ bridge.connect(() => ({ lang: st.lang, grade: st.grade, season: st.season, weath
   visited: Object.keys(st.visited).filter(k => st.visited[k]).sort((a, b) => a - b).join(','),
   diaryTab: st.dtab || 'p', openGroups: Object.keys(st.grp || { 0: true }).filter(k => (st.grp || { 0: true })[k]).join(','),
   card: CARD, searchPlaceholder: QL.search[LI()],
-  diaryCollapsed: !!st.dCol, questCount: ($('qcnt').textContent || '').trim() }), {
+  diaryCollapsed: !!st.dCol, quests: QDATA, layers: LDATA, era: st.era || 0, borders: !!st.borders, bordersLabel: HOOKS.bordersLabel() }), {
  setLang(l) { st.lang = l; save(); applyLang(); },
  setGrade(g) { st.grade = g; save(); applyGrade(); },
- closeCard() { $('card').style.display = 'none'; },
+ askQuiz() { showQuiz(); },
+ setEra(e) { st.era = e; save(); applyEra(); },
+ toggleLayer(c) { st.layers[c] = st.layers[c] ? 0 : 1; save(); renderLayers(); },
+ setBorders(on) { HOOKS.setBorders(on); },
+ resetDiary() { st.visited = {}; save(); renderDiary(); },
+ closeCard() { $('card').style.display = 'none'; document.body.classList.remove('card-on'); },
  flyToCard() { if (!cur) return; if (cur.sight) selectSight(cur.sight, true); else flyTo(cur); },
  search(text) { return runSearch(text); },
  pickHit(i) { goHit(i); },

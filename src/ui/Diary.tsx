@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { bridge, type DiaryTab } from '../engine/bridge';
 import { LANGS, TXT } from '../content/i18n';
 import { GROUPS, POI_RAW, RANKS } from '../content/places';
+import { DiarySections } from './DiarySections';
 import { useEngine } from './useEngine';
 
 const TABS: Record<DiaryTab, string[]> = {
@@ -18,8 +19,7 @@ const el = (id: string) => document.getElementById(id)!;
 
 /**
  * Travel diary: header with rank and progress, the three tabs and the list of places.
- * The quests, timeline and layers sections inside the panel still belong to the engine,
- * so this renders into three existing elements instead of replacing the whole panel.
+ * It renders into the elements of the old markup so that the stylesheet keeps working.
  */
 export function Diary() {
   const s = useEngine();
@@ -57,7 +57,7 @@ export function Diary() {
       {createPortal(
         (Object.keys(TABS) as DiaryTab[]).map((k) => (
           <button key={k} role="tab" aria-selected={s.diaryTab === k} onClick={() => bridge.actions.setDiaryTab(k)}>
-            {TABS[k][li]}{k === 'q' && s.questCount ? ` ${s.questCount}` : ''}
+            {TABS[k][li]}{k === 'q' && s.quests.items.length ? ` ${s.quests.done}/${s.quests.items.length}` : ''}
           </button>
         )),
         el('dtabs'),
@@ -86,6 +86,7 @@ export function Diary() {
         </>,
         el('list'),
       )}
+      {createPortal(<DiarySections />, el('dsections'))}
     </>
   );
 }

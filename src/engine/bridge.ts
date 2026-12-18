@@ -23,6 +23,10 @@ export interface CardData {
   photo: { src: string; alt: string; credit: string; href: string } | null;
 }
 
+export interface Quest { icon: string; name: string; desc: string; value: number; goal: number; done: boolean }
+/** A category of points of interest that can be shown or hidden on the map. */
+export interface Layer { c: string; icon: string; label: string; on: boolean }
+
 export interface SearchResult {
   /** Icon markup comes from the engine's own icon set. */
   hits: { label: string; sub: string; icon: string }[];
@@ -45,8 +49,13 @@ export interface EngineState {
   /** Indexes of open diary groups, comma-separated. */
   openGroups: string;
   diaryCollapsed: boolean;
-  /** Quest progress as shown on the Quests tab, e.g. '3/12'. */
-  questCount: string;
+  /** Quests for the current grade; a new object whenever progress changes. */
+  quests: { items: Quest[]; done: number };
+  layers: Layer[];
+  /** Timeline position: 0 = today, 1–5 = historical eras. */
+  era: number;
+  borders: boolean;
+  bordersLabel: string;
   card: CardData | null;
   searchPlaceholder: string;
 }
@@ -65,6 +74,11 @@ export interface EngineActions {
   flyOverview(): void;
   toggleDiaryCollapsed(): void;
   hideDiary(): void;
+  askQuiz(): void;
+  setEra(era: number): void;
+  toggleLayer(category: string): void;
+  setBorders(on: boolean): void;
+  resetDiary(): void;
   closeCard(): void;
   /** Fly to the place the card is showing. */
   flyToCard(): void;
@@ -84,7 +98,7 @@ type Reader = () => Omit<EngineState, 'ready'>;
 
 let state: EngineState = {
   ready: false, lang: 'en', grade: 'all', season: 'leto', weather: 'jasno', time: 15,
-  visited: '', diaryTab: 'p', openGroups: '0', diaryCollapsed: false, questCount: '', card: null, searchPlaceholder: '',
+  visited: '', diaryTab: 'p', openGroups: '0', diaryCollapsed: false, quests: { items: [], done: 0 }, layers: [], era: 0, borders: true, bordersLabel: '', card: null, searchPlaceholder: '',
 };
 let read: Reader | null = null;
 const listeners = new Set<() => void>();
@@ -93,6 +107,7 @@ const nothing = () => {};
 const idle: EngineActions = {
   setTime: nothing, setSeason: nothing, setWeather: nothing, setLang: nothing, setGrade: nothing, selectPlace: nothing, setDiaryTab: nothing,
   setGroupOpen: nothing, flyOverview: nothing, toggleDiaryCollapsed: nothing, hideDiary: nothing,
+  askQuiz: nothing, setEra: nothing, toggleLayer: nothing, setBorders: nothing, resetDiary: nothing,
   closeCard: nothing, flyToCard: nothing, search: () => null, pickHit: nothing,
 };
 
