@@ -1,6 +1,7 @@
 // The map engine as it was in the single-file version, running unchanged inside one function.
 // It is being split into modules step by step; see src/engine/README.md.
 import { THREE } from './three.js';
+import { installExtras } from './extras.js';
 import { installCity } from './city.js';
 import { installVillages } from './villages.js';
 import { installOsm } from './osm.js';
@@ -40,6 +41,9 @@ let city, villages, osm, life, conditions, modes, places, navigation, pamporovo,
 /* What the engine's modules may read and change. Getters, so a module always sees the current value
    and nothing is touched before it exists. Add a name here when a module needs it. */
 const E = {
+ get CATC() { return CATC; },
+ get ICON() { return ICON; },
+ get renderLayers() { return renderLayers; },
  get STREAM() { return STREAM; }, set STREAM(v) { STREAM = v; },
  get SEGI() { return city.SEGI; }, set SEGI(v) { city.SEGI = v; },
  get B() { return city.B; },
@@ -440,7 +444,7 @@ function applyLang(){
  bridge.notify();
  POI.forEach(p => { if (p.el) p.el.lastChild.textContent = p.name; });
  if (typeof renderDiary === 'function' && POI[0].el) renderDiary();
- if (cur) { if (cur.sight) selectSight(cur.sight, false); else places.select(cur, false); }
+ if (cur) { if (cur.again) cur.again(); else if (cur.sight) selectSight(cur.sight, false); else places.select(cur, false); }
 }
 
 /* published to the React UI through the bridge */
@@ -482,7 +486,7 @@ function relabelSG(){ SG.forEach(q => { let sp = q.el.children[1]; if (!sp) { sp
  pinM.castShadow = true; scene.add(pinM); window._edPins = pinM; }
 function renderLayers(){
  if (!SG) return;
- LDATA = Object.keys(CATS).filter(c => SG.some(q => q.c === c)).map(c => ({ c, icon: icon(c), label: `${CATS[c][LI()]} (${SG.filter(q => q.c === c).length})`, on: !!st.layers[c] }));
+ LDATA = Object.keys(CATS).filter(c => SG.some(q => q.c === c)).map(c => ({ c, icon: icon(c), label: `${CATS[c][LI()]} (${SG.filter(q => q.c === c).length})`, on: !!st.layers[c] })).concat(HOOKS.extraLayers ? HOOKS.extraLayers() : []);
  bridge.notify();
 }
 renderLayers();
@@ -536,6 +540,7 @@ installTiles(E);
 installShare(E);
 installGames(E);
 installBorders(E);
+installExtras(E);
 /* ---------- every town and village can be collected by flying close to it ---------- */
 { const VT_ = ['Towns and villages visited','Посетени градове и села','Navštívená města a vesnice','Navštívené mestá a dediny','Besuchte Städte und Dörfer']; st.vil = st.vil || {}; let tk = 0, lg = -1, n0 = -1;
  const paintV = () => { const n = Object.keys(st.vil).length; lg = LI(); n0 = n; $('vilc').textContent = '🏘 ' + VT_[LI()] + ': ' + n; };
@@ -614,7 +619,7 @@ bridge.connect(() => ({ lang: st.lang, grade: st.grade, season: st.season, weath
  setBorders(on) { HOOKS.setBorders(on); },
  resetDiary() { st.visited = {}; save(); renderDiary(); },
  closeCard() { $('card').style.display = 'none'; document.body.classList.remove('card-on'); },
- flyToCard() { if (!cur) return; if (cur.sight) selectSight(cur.sight, true); else places.flyTo(cur); },
+ flyToCard() { if (!cur) return; if (cur.go) cur.go(); else if (cur.sight) selectSight(cur.sight, true); else places.flyTo(cur); },
  search(text) { return places.runSearch(text); },
  pickHit(i) { places.goHit(i); },
  selectPlace(id) { const p = POI.find(q => q.id === id); if (p) places.select(p, true); },
