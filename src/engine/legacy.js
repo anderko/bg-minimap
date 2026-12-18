@@ -4,7 +4,7 @@ import * as T from 'three';
 import { MapControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
 import { LANGS, TXT, LT, DYK, EDT, TIPS } from '../content/i18n';
-import { POI_RAW, FACTS, CFACTS, PCAT, AREA, ERA, RANKS } from '../content/places';
+import { POI_RAW, GROUPS, FACTS, CFACTS, PCAT, AREA, ERA, RANKS } from '../content/places';
 import { ANIM, QUESTS, STORY, EVENTS, ARTE } from '../content/learning';
 import { HEROES } from '../content/heroes';
 import { TSTORY, HCRED } from '../content/history';
@@ -66,16 +66,7 @@ const CATS = { an: LT.animals, wi: ["Wineries", "Винарни", "Vinařství",
 const CATC = { wi:'#8e1b4a', fo:'#d35400', ca:'#8d6e63', st:'#00838f', un:'#6c3fb5', sc:'#2b6cd4', kg:'#e8589a', an:'#e67e22', ch:'#8e44ad', th:'#d4a017', cc:'#2e86c1', mu:'#b9770e', mo:'#7f8c8d', ru:'#a04000', wf:'#1f9bd1', vp:'#16a085', cv:'#5d4037', hu:'#6d8b3a', pk:'#455a64', sp:'#29b6f6', at:'#c0392b' };
 const ICON = { wi:'<path d="M8 3h8c0 5-1 8-4 8s-4-3-4-8z"/><path d="M12 11v9M8 21h8"/>', fo:'<path d="M6 3v8M4 3v4a2 2 0 0 0 4 0V3M6 11v10M17 3c-2 2-2 7 0 9v9"/>', ca:'<path d="M4 8h12v6a5 5 0 0 1-10 0zM16 10h2a2 2 0 0 1 0 4h-2M5 21h12"/>', st:'<path d="M3 18v-8M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="11" r="1.5"/>', un:'<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/><path d="M22 9v6"/>', sc:'<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/><path d="M22 9v6"/>', kg:'<circle cx="12" cy="7" r="3"/><path d="M6 21v-4a6 6 0 0 1 12 0v4"/><path d="M3 21h18"/>', an:'<circle cx="8" cy="8" r="2"/><circle cx="16" cy="8" r="2"/><circle cx="5" cy="13" r="2"/><circle cx="19" cy="13" r="2"/><path d="M12 13c-3 0-5 3-5 5s2 2 5 2 5 0 5-2-2-5-5-5z"/>', ch:'<path d="M12 3v18M7 8h10"/>', th:'<path d="M6 21V4M6 4h11l-2 4 2 4H6"/>', cc:'<path d="M4 5h7v14H4zM13 5h7v14h-7z"/>', mu:'<path d="M3 21h18M5 21V10M10 21V10M14 21V10M19 21V10M2 10l10-6 10 6z"/>', mo:'<path d="M10 21l1-16h2l1 16zM7 21h10"/>', ru:'<path d="M3 21h18M5 21v-9h3v-3h3v6h3v-8h3v14"/>', wf:'<path d="M8 3v10M12 3v14M16 3v10M5 21c3-2 11-2 14 0"/>', vp:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', cv:'<path d="M3 20c0-9 4-15 9-15s9 6 9 15M9 20c0-4 1-7 3-7s3 3 3 7"/>', hu:'<path d="M3 12l9-8 9 8M6 10v10h12V10"/>', pk:'<path d="M2 20L9 7l4 6 2-3 7 10z"/>', sp:'<path d="M12 3c4 6 6 9 6 12a6 6 0 0 1-12 0c0-3 2-6 6-12z"/>', at:'<path d="M12 3l2.7 6 6.3.6-4.8 4.2 1.4 6.2L12 17l-5.6 3 1.4-6.2L3 9.6 9.3 9z"/>' };
 const icon = (c) => `<i class="ic" style="background:${CATC[c] || '#555'}"><svg viewBox="0 0 24 24">${ICON[c] || ICON.at}</svg></i>`;
-const GROUPS = [
- { ids: (i) => i <= 20, name: ['Plovdiv','Пловдив','Plovdiv','Plovdiv','Plowdiw'] },
- { ids: (i) => (i > 20 && i <= 44) || i === 54 || i === 55, name: ['Rodopi municipality – villages','Община Родопи – села','Obec Rodopi – vesnice','Obec Rodopi – dediny','Gemeinde Rodopi – Dörfer'] },
- { ids: (i) => (i > 44 && i < 54) || i === 73, name: ['Rodopi – nature & history','Родопи – природа и история','Rodopi – příroda a historie','Rodopi – príroda a história','Rodopi – Natur & Geschichte'] },
- { ids: (i) => i >= 78 && i <= 85, name: ['Plovdiv province','Област Пловдив','Plovdivská oblast','Plovdivská oblasť','Provinz Plowdiw'] },
- { ids: (i) => i >= 58 && i <= 72, name: ['Stara Zagora province','Област Стара Загора','Oblast Stara Zagora','Oblasť Stara Zagora','Provinz Stara Sagora'] },
- { ids: (i) => i === 56 || i === 57 || (i >= 74 && i <= 77), name: ['Ski & mountain resorts','Ски и планински курорти','Lyžařská a horská střediska','Lyžiarske a horské strediská','Ski- & Bergorte'] },
- { ids: (i) => (i >= 86 && i <= 90) || (i >= 92 && i <= 111), sort: true, name: ['Bulgaria – cities','България – градове','Bulharsko – města','Bulharsko – mestá','Bulgarien – Städte'] },
- { ids: (i) => i === 91 || i > 111, sort: true, name: ['Bulgaria – sights','България – забележителности','Bulharsko – památky','Bulharsko – pamiatky','Bulgarien – Sehenswürdigkeiten'] }
-];
+
 
 const SEASONS = ['jaro','leto','podzim','zima'];
 const WEATHER = ['jasno','oblacno','mlha','dest','snih'];
@@ -913,27 +904,32 @@ function light(){
 }
 
 /* ---------- UI ---------- */
-const seg = (el, vals, labels, key, after) => {
- el.innerHTML = vals.map((v,i) => `<button data-v="${v}" aria-pressed="${st[key]===v}">${labels[i]}</button>`).join('');
- el.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; st[key] = b.dataset.v; [...el.children].forEach(c => c.setAttribute('aria-pressed', c === b)); save(); after(); };
-};
 function applyLang(){
  if (window._srchLang) window._srchLang();
  const t = TT(); document.documentElement.lang = st.lang; document.title = t.title;
  $('ttl').textContent = t.title; $('tag').textContent = t.tag.replace('{n}', NP); $('hint').textContent = t.hint;
- $('dttl').textContent = t.diary; $('diary').setAttribute('aria-label', t.diary); $('rlab').textContent = t.rank; $('reset').textContent = t.reset;
- $('dcol').setAttribute('aria-label', t.col); $('dcol').title = t.col; $('dhide').setAttribute('aria-label', t.hide); $('dhide').title = t.hide; $('bclean').title = t.clean; $('bclean').setAttribute('aria-label', t.clean);
+ $('diary').setAttribute('aria-label', t.diary); $('reset').textContent = t.reset;
+ $('bclean').title = t.clean; $('bclean').setAttribute('aria-label', t.clean);
  $('lttl').textContent = t.layers; renderLayers();
- seg($('mode'), GRADES, [LT.mode[LI()][0], '1–4', '5–7', '8–12'], 'grade', applyGrade); { const gl_ = ['School grade','Клас','Ročník','Ročník','Klassenstufe'][LI()]; $('mode').setAttribute('aria-label', gl_); $('mode').title = gl_; }
  if (typeof renderQuests === 'function') { $('qttl').textContent = lt('quests'); $('qask').textContent = lt('ask'); $('tlttl').textContent = lt('tl'); renderQuests(); applyEra(); }
  $('cfly').textContent = t.fly; $('cclose').textContent = t.close;
  bridge.notify();
- seg($('lang'), LANGS, LANGS.map(l => l.toUpperCase()), 'lang', applyLang);
  POI.forEach(p => { if (p.el) p.el.lastChild.textContent = p.name; });
  if (typeof renderDiary === 'function' && POI[0].el) renderDiary();
  if (cur) { if (cur.sight) selectSight(cur.sight, false); else select(cur, false); }
 }
-bridge.connect(() => ({ lang: st.lang, season: st.season, weather: st.weather, time: st.time }), {
+bridge.connect(() => ({ lang: st.lang, grade: st.grade, season: st.season, weather: st.weather, time: st.time,
+  visited: Object.keys(st.visited).filter(k => st.visited[k]).sort((a, b) => a - b).join(','),
+  diaryTab: st.dtab || 'p', openGroups: Object.keys(st.grp || { 0: true }).filter(k => (st.grp || { 0: true })[k]).join(','),
+  diaryCollapsed: !!st.dCol, questCount: ($('qcnt').textContent || '').trim() }), {
+ setLang(l) { st.lang = l; save(); applyLang(); },
+ setGrade(g) { st.grade = g; save(); applyGrade(); },
+ selectPlace(id) { const p = POI.find(q => q.id === id); if (p) select(p, true); },
+ setDiaryTab(k) { st.dtab = k; save(); renderDiary(); },
+ setGroupOpen(gi, open) { st.grp = open ? { [gi]: true } : Object.assign({}, st.grp, { [gi]: false }); save(); bridge.notify(); },
+ flyOverview() { flight = { t: 0, ft: controls.target.clone(), fc: camera.position.clone(), tt: new THREE.Vector3(6150, 0, -6600), tc: new THREE.Vector3(6150, 27000, 9000), p: null, dur: 4 }; },
+ toggleDiaryCollapsed() { st.dCol = $('diary').classList.toggle('col'); save(); bridge.notify(); },
+ hideDiary() { document.body.classList.add('dh-off'); $('diary').classList.remove('open'); st.dHidden = true; save(); },
  setTime(t) { st.time = t; save(); light(); },
  setSeason(v) { st.season = v; save(); paint(); },
  setWeather(v) { st.weather = v; save(); paint(); },
@@ -944,25 +940,17 @@ const poiY = p => H(p.x, p.z) + (p.id === 10 ? 12 : p.id === 7 ? 10 : 4), sgY = 
 const labels = POI.map(p => { const b = document.createElement('button'); b.className = 'lbl' + ([21,22,23,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,54,58].includes(p.id) ? ' vil' : ''); b.innerHTML = `<span class="dot">${p.id}</span><span></span>`; b.lastChild.textContent = p.name; b.onclick = () => select(p, true); $('labels').appendChild(b); p.el = b; p.y = poiY(p); return b; });
 applyLang();
 function renderDiary(){
+ /* the header, tabs and list of places are drawn by React (src/ui/Diary.tsx) */
  const n = POI.filter(p => st.visited[p.id]).length;
  st.grp = st.grp || { 0: true };
- $('list').innerHTML = `<button id="ovw" class="ovw">🗺️ <span></span></button>` + GROUPS.map((g, gi) => { const ps = POI.filter(p => g.ids(p.id)), k = ps.filter(p => st.visited[p.id]).length; if (g.sort) ps.sort((a, b) => a.name.localeCompare(b.name));
-  return `<details data-g="${gi}" ${st.grp[gi] ? 'open' : ''}><summary><span></span><span>${k} / ${ps.length}</span></summary><ul>${ps.map(p => `<li><button data-id="${p.id}" class="${st.visited[p.id]?'on':''}"><span class="dot">${p.id}</span><span></span></button></li>`).join('')}</ul></details>`; }).join('');
- [...$('list').querySelectorAll('details')].forEach(d => { const gi = +d.dataset.g; d.querySelector('summary span').textContent = GROUPS[gi].name[LI()]; d.addEventListener('toggle', () => { st.grp[gi] = d.open; if (d.open) [...$('list').querySelectorAll('details')].forEach(o => { if (o !== d && o.open) { o.open = false; st.grp[+o.dataset.g] = false; } }); save(); }); });
- [...$('list').querySelectorAll('button[data-id]')].forEach(b => { const p = POI.find(q => q.id === +b.dataset.id); b.lastChild.textContent = p.name + (st.visited[p.id] ? ' ✓' : ''); b.onclick = () => select(p, true); });
- { const TL_ = { p: ['Places','Места','Místa','Miesta','Orte'], q: ['Quests','Мисии','Úkoly','Úlohy','Aufgaben'], m: ['Map','Карта','Mapa','Mapa','Karte'] }, db = $('dbody'), qc = ($('qcnt').textContent || '').trim(); if (!TL_[st.dtab]) st.dtab = 'p'; db.dataset.tab = st.dtab;
-  [...$('dtabs').children].forEach(b => { const k = b.dataset.t; b.textContent = TL_[k][LI()] + (k === 'q' && qc ? ' ' + qc : ''); b.setAttribute('aria-selected', st.dtab === k ? 'true' : 'false'); b.onclick = () => { st.dtab = k; save(); ['qsec', 'tlsec', 'layers'].forEach(id => { $(id).open = true; }); renderDiary(); }; }); ['qsec', 'tlsec', 'layers'].forEach(id => { $(id).open = true; }); }
+ if (!['p', 'q', 'm'].includes(st.dtab)) st.dtab = 'p';
+ $('dbody').dataset.tab = st.dtab; ['qsec', 'tlsec', 'layers'].forEach(id => { $(id).open = true; });
  POI.forEach(p => p.el.classList.toggle('on', !!st.visited[p.id]));
- $('ovw').lastChild.textContent = ['Whole Bulgaria from above','Цяла България отгоре','Celé Bulharsko shora','Celé Bulharsko zhora','Ganz Bulgarien von oben'][LI()];
- $('ovw').onclick = () => { const to = new THREE.Vector3(6150, 0, -6600); flight = { t: 0, ft: controls.target.clone(), fc: camera.position.clone(), tt: to, tc: new THREE.Vector3(6150, 27000, 9000), p: null, dur: 4 }; };
- $('cnt').textContent = `${n} / ${NP}`; $('dtoggle').textContent = `${TT().dbtn} ${n}/${NP}`;
- $('prog').style.width = (n/NP*100) + '%';
- $('rank').textContent = TT().ranks[RANKS.filter(r => n >= r).length - 1];
+ $('dtoggle').textContent = `${TT().dbtn} ${n}/${NP}`;
+ bridge.notify();
 }
 $('dtoggle').onclick = () => { if (document.body.classList.contains('dh-off') && innerWidth > 700) { document.body.classList.remove('dh-off'); st.dHidden = false; save(); return; } const o = $('diary').classList.toggle('open'); $('dtoggle').setAttribute('aria-expanded', o); };
-$('dcol').onclick = () => { const c = $('diary').classList.toggle('col'); $('dcol').setAttribute('aria-expanded', !c); st.dCol = c; save(); };
-$('dhide').onclick = () => { document.body.classList.add('dh-off'); $('diary').classList.remove('open'); st.dHidden = true; save(); };
-if (st.dCol) { $('diary').classList.add('col'); $('dcol').setAttribute('aria-expanded', false); }
+if (st.dCol) $('diary').classList.add('col');
 if (st.dHidden) document.body.classList.add('dh-off');
 if (st.clean) { document.body.classList.add('clean'); $('bclean').setAttribute('aria-pressed', true); }
 $('reset').onclick = () => { st.visited = {}; save(); renderDiary(); };
@@ -1027,7 +1015,7 @@ function sightsStep(){
 }
 /* ---------- modes, quests, quiz, timeline ---------- */
 const sightEra = (q) => q.c === 'ru' ? (/thracian|tumulus|megalith/.test(q.civ || '') ? 1 : q.civ === 'palace' ? 5 : 0) : (q.c === 'mo' || q.c === 'cc') ? 5 : 0;
-function applyGrade(){ if (!GRADES.includes(st.grade)) st.grade = st.mode === 'kids' ? 'g1' : st.mode === 'students' ? 'g3' : 'all'; st.mode = { all: 'all', g1: 'kids', g2: 'students', g3: 'students' }[st.grade]; document.body.classList.remove('g-all', 'g-g1', 'g-g2', 'g-g3'); document.body.classList.add('g-' + st.grade); save(); applyMode(); }
+function applyGrade(){ if (!GRADES.includes(st.grade)) st.grade = st.mode === 'kids' ? 'g1' : st.mode === 'students' ? 'g3' : 'all'; st.mode = { all: 'all', g1: 'kids', g2: 'students', g3: 'students' }[st.grade]; document.body.classList.remove('g-all', 'g-g1', 'g-g2', 'g-g3'); document.body.classList.add('g-' + st.grade); save(); applyMode(); bridge.notify(); }
 function applyMode(){
  document.body.classList.remove('m-all','m-kids','m-students'); document.body.classList.add('m-' + st.mode);
  if (st.mode === 'kids' && st.era) { st.era = 0; save(); if (typeof applyEra === 'function' && $('era')) applyEra(); }
@@ -1054,7 +1042,7 @@ function renderQuests(){
  let done = 0;
  $('qlist').innerHTML = list.map(q => { const v = Math.min(q[4], pr[q[0]] || 0), ok = v >= q[4]; if (ok) done++; return `<li class="${ok ? 'done' : ''}">${icon(q[1])}<div><b></b><em></em><div class="pb"><i style="width:${v/q[4]*100}%"></i></div></div><span>${v}/${q[4]}</span></li>`; }).join('');
  [...$('qlist').children].forEach((li, i) => { const nm = list[i][3][LI()]; li.querySelector('b').textContent = nm[0]; li.querySelector('em').textContent = nm[1]; });
- $('qcnt').textContent = `${done}/${list.length}`;
+ $('qcnt').textContent = `${done}/${list.length}`; bridge.notify();
  list.forEach(q => { if ((pr[q[0]] || 0) >= q[4] && !st.badges[q[0]]) { st.badges[q[0]] = Date.now(); save(); const t = $('toast'); t.textContent = `${lt('badge')}: ${q[3][LI()][0]}`; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600); } });
 }
 function markSight(q){

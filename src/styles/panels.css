@@ -122,3 +122,4 @@ body.clean #nav{display:grid!important}
  #brand h1{font-size:20px!important;white-space:nowrap}#brand .ib{width:32px;height:32px;font-size:17px}
  #tstory{bottom:14px!important}#quiz{max-height:70%;overflow:auto}
 }
+#dhead{display:contents}

@@ -17,7 +17,7 @@
   <div class="bh"><h1 id="ttl">Bulgaria 3D</h1><button id="mus" class="ib" aria-pressed="false" aria-label="Music" style="opacity:.55">🎵</button><button id="snd" class="ib" aria-pressed="false" aria-label="Sound">🔇</button><button id="hbtn" class="ib" aria-expanded="false" aria-controls="binfo" aria-label="Info">ⓘ</button><button id="bmin" class="ib" aria-expanded="true" aria-label="Collapse">▾</button></div>
   <div id="bbody">
   <div id="srch"><input id="sq" type="search" autocomplete="off" aria-label="Search"><div id="sres" hidden></div></div>
-  <div class="brow"><div class="seg lang" id="lang" aria-label="Language"></div><div class="seg lang" id="mode" aria-label="Mode"></div></div>
+  <div class="brow" id="selectors"></div>
   <div id="tools" aria-label="Tools"></div>
   <div class="kidrow"><button id="hchal"><span id="hct"></span><b id="hcb"></b></button><button id="hbtnW"><span id="hbt"></span><b id="hbc"></b></button><button id="hstory"><span id="hst"></span></button></div>
   <div id="binfo" hidden><p id="tag"></p><small id="hint"></small></div>
@@ -25,11 +25,9 @@
  </div>
  <button id="dtoggle" class="btn" aria-expanded="false">Diary</button>
  <section id="diary" class="pnl" aria-label="Travel diary">
-  <div class="dh"><h2 id="dttl"></h2><button id="dcol" class="ib" aria-expanded="true">▾</button><button id="dhide" class="ib">×</button></div>
-  <div class="rank"><span><span id="rlab"></span>: <b id="rank"></b></span><span id="cnt"></span></div>
-  <div class="bar"><i id="prog"></i></div>
+  <div id="dhead"></div>
   <div id="vilc" style="font-size:13px;font-weight:700;opacity:.85;margin-top:6px"></div>
-  <div id="dbody" data-tab="p"><div id="dtabs" role="tablist"><button role="tab" data-t="p"></button><button role="tab" data-t="q"></button><button role="tab" data-t="m"></button></div><div id="list"></div>
+  <div id="dbody" data-tab="p"><div id="dtabs" role="tablist"></div><div id="list"></div>
   <details id="qsec" open><summary><span id="qttl"></span><span id="qcnt"></span></summary><button id="qask" class="btn" style="width:100%;margin:2px 0 10px"></button><ul id="qlist"></ul></details>
   <details id="tlsec" open><summary><span id="tlttl"></span></summary><input id="era" type="range" min="0" max="5" step="1" value="0" aria-labelledby="tlttl"><div id="eralab"></div><p id="eratxt"></p></details>
   <details id="layers" open><summary><span id="lttl"></span></summary><div id="lchips"></div><label id="bdw" style="display:flex;gap:8px;align-items:center;min-height:36px;padding:4px;font-weight:700;cursor:pointer"><input type="checkbox" id="bdt" style="width:18px;height:18px"><span id="bdl"></span></label></details>

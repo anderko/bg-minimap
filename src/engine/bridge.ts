@@ -4,29 +4,58 @@
 
 export type Lang = 'en' | 'bg' | 'cs' | 'sk' | 'de';
 export type Season = 'jaro' | 'leto' | 'podzim' | 'zima';
+export type Grade = 'all' | 'g1' | 'g2' | 'g3';
+export type DiaryTab = 'p' | 'q' | 'm';
 export type Weather = 'jasno' | 'oblacno' | 'mlha' | 'dest' | 'snih';
 
 export interface EngineState {
   ready: boolean;
   lang: Lang;
+  /** School grade band: all, 1–4, 5–7, 8–12. */
+  grade: Grade;
   season: Season;
   weather: Weather;
   /** Hour of the day, 0–24 in quarter-hour steps. */
   time: number;
+  /** Ids of collected diary places, ascending, comma-separated ('' when none). */
+  visited: string;
+  diaryTab: DiaryTab;
+  /** Indexes of open diary groups, comma-separated. */
+  openGroups: string;
+  diaryCollapsed: boolean;
+  /** Quest progress as shown on the Quests tab, e.g. '3/12'. */
+  questCount: string;
 }
 
 export interface EngineActions {
   setTime(hour: number): void;
   setSeason(season: Season): void;
   setWeather(weather: Weather): void;
+  setLang(lang: Lang): void;
+  setGrade(grade: Grade): void;
+  /** Open a diary place's card and fly to it. */
+  selectPlace(id: number): void;
+  setDiaryTab(tab: DiaryTab): void;
+  /** Opening a group closes the others. */
+  setGroupOpen(index: number, open: boolean): void;
+  flyOverview(): void;
+  toggleDiaryCollapsed(): void;
+  hideDiary(): void;
 }
 
 type Reader = () => Omit<EngineState, 'ready'>;
 
-let state: EngineState = { ready: false, lang: 'en', season: 'leto', weather: 'jasno', time: 15 };
+let state: EngineState = {
+  ready: false, lang: 'en', grade: 'all', season: 'leto', weather: 'jasno', time: 15,
+  visited: '', diaryTab: 'p', openGroups: '0', diaryCollapsed: false, questCount: '',
+};
 let read: Reader | null = null;
 const listeners = new Set<() => void>();
-const idle: EngineActions = { setTime() {}, setSeason() {}, setWeather() {} };
+const nothing = () => {};
+const idle: EngineActions = {
+  setTime: nothing, setSeason: nothing, setWeather: nothing, setLang: nothing, setGrade: nothing, selectPlace: nothing, setDiaryTab: nothing,
+  setGroupOpen: nothing, flyOverview: nothing, toggleDiaryCollapsed: nothing, hideDiary: nothing,
+};
 
 export const bridge = {
   actions: idle,

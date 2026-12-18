@@ -11,7 +11,10 @@ How it is being split:
 2. **UI panels** move to React in `src/ui/`, one at a time. A panel renders into
    the element the old markup used, reads engine state with `useEngine()` and
    calls `bridge.actions`. The engine must not touch that panel's DOM any more.
-   Done so far: time / season / weather bar.
+   Done so far: time / season / weather bar, language and grade switches, and the
+   diary's header, tabs and list of places. Still in the engine: search, the place
+   card, quests, timeline, layers, quiz, lessons, heroes, history flight, map
+   challenge, the tool buttons and the mobile diary button.
 3. **Engine parts** (terrain, towns, tiles, labels, audio, learning modes) become
    modules that receive what they need instead of sharing one closure.
 

@@ -121,6 +121,18 @@ export const POI_RAW: [number, number, number | null, string[], string[]][] = [
  [117,-11196,6891,['Melnik','Мелник','Melnik','Melnik','Melnik'],['The smallest town in Bulgaria, hidden among sand pyramids and known for its wine.','Най-малкият град в България, скрит сред пясъчни пирамиди и известен с виното си.','Nejmenší město v Bulharsku, ukryté mezi pískovcovými pyramidami a známé vínem.','Najmenšie mesto v Bulharsku, ukryté medzi pieskovcovými pyramídami a známe vínom.','Die kleinste Stadt Bulgariens, zwischen Sandpyramiden versteckt und für ihren Wein bekannt.']]
 ];
 
+/** Diary groups: which place ids belong, whether to sort by name, and the group's name. */
+export const GROUPS: { ids: (i: number) => boolean; sort?: boolean; name: string[] }[] = [
+ { ids: (i: number) => i <= 20, name: ['Plovdiv','Пловдив','Plovdiv','Plovdiv','Plowdiw'] },
+ { ids: (i: number) => (i > 20 && i <= 44) || i === 54 || i === 55, name: ['Rodopi municipality – villages','Община Родопи – села','Obec Rodopi – vesnice','Obec Rodopi – dediny','Gemeinde Rodopi – Dörfer'] },
+ { ids: (i: number) => (i > 44 && i < 54) || i === 73, name: ['Rodopi – nature & history','Родопи – природа и история','Rodopi – příroda a historie','Rodopi – príroda a história','Rodopi – Natur & Geschichte'] },
+ { ids: (i: number) => i >= 78 && i <= 85, name: ['Plovdiv province','Област Пловдив','Plovdivská oblast','Plovdivská oblasť','Provinz Plowdiw'] },
+ { ids: (i: number) => i >= 58 && i <= 72, name: ['Stara Zagora province','Област Стара Загора','Oblast Stara Zagora','Oblasť Stara Zagora','Provinz Stara Sagora'] },
+ { ids: (i: number) => i === 56 || i === 57 || (i >= 74 && i <= 77), name: ['Ski & mountain resorts','Ски и планински курорти','Lyžařská a horská střediska','Lyžiarske a horské strediská','Ski- & Bergorte'] },
+ { ids: (i: number) => (i >= 86 && i <= 90) || (i >= 92 && i <= 111), sort: true, name: ['Bulgaria – cities','България – градове','Bulharsko – města','Bulharsko – mestá','Bulgarien – Städte'] },
+ { ids: (i: number) => i === 91 || i > 111, sort: true, name: ['Bulgaria – sights','България – забележителности','Bulharsko – památky','Bulharsko – pamiatky','Bulgarien – Sehenswürdigkeiten'] }
+];
+
 export const FACTS = {
  86: ['Sofia\'s motto is "Grows, but does not age" – people have lived here for thousands of years.','Девизът на София е „Расте, но не старее“ – тук живеят хора от хиляди години.','Heslo Sofie zní „Roste, ale nestárne“ – lidé tu žijí tisíce let.','Heslo Sofie znie „Rastie, ale nestarne“ – ľudia tu žijú tisíce rokov.','Sofias Motto lautet „Wächst, aber altert nicht“ – hier leben seit Jahrtausenden Menschen.'],
  87: ['In the Varna Necropolis archaeologists found some of the oldest worked gold in the world, more than 6,000 years old.','Във Варненския некропол археолози откриват едно от най-старите обработени злато в света – на повече от 6000 години.','Ve varenské nekropoli našli archeologové jedno z nejstarších opracovaných zlat na světě, staré přes 6 000 let.','Vo varnianskej nekropole našli archeológovia jedno z najstarších opracovaných zlát na svete, staré vyše 6 000 rokov.','In der Nekropole von Warna fand man einige der ältesten bearbeiteten Goldstücke der Welt, über 6.000 Jahre alt.'],
