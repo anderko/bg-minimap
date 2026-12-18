@@ -139,11 +139,17 @@ function buildRegion(PROV, subName){
   pv.visible = inProv; VL.forEach(l => { if (!inProv) { if (l.vis) { l.el.style.display = 'none'; l.vis = false; } return; } const d = Math.hypot(l.x - cp.x, l.z - cp.z, l.y - cp.y); let vis = d < l.far; if (vis) { E.v.set(l.x, l.y, l.z).project(camera); vis = E.v.z < 1 && Math.abs(E.v.x) < 1.05 && Math.abs(E.v.y) < 1.05; if (vis) l.el.style.transform = `translate(${(E.v.x*.5+.5)*W}px, ${(-E.v.y*.5+.5)*Hh}px) translate(-50%,-50%)`; } if (vis !== l.vis) { l.el.style.display = vis ? 'block' : 'none'; l.vis = vis; } }); };
  PROVSTEP.pv = pv; REGIONS.push(PROVSTEP); return PROVSTEP;
 }
-if (E.PROV) buildRegion(E.PROV, ['Stara Zagora province','Област Стара Загора','Oblast Stara Zagora','Oblasť Stara Zagora','Provinz Stara Sagora']);
-if (E.EAST) buildRegion(E.EAST, ['Plovdiv province','Област Пловдив','Plovdivská oblast','Plovdivská oblasť','Provinz Plowdiw']);
+/* These two regions lie outside the opening view and took half of the start-up time,
+   so they are built one by one after the first frame (see the end of legacy.js). */
+const PENDING = [];
+if (E.PROV) PENDING.push([E.PROV, ['Stara Zagora province','Област Стара Загора','Oblast Stara Zagora','Oblasť Stara Zagora','Provinz Stara Sagora']]);
+if (E.EAST) PENDING.push([E.EAST, ['Plovdiv province','Област Пловдив','Plovdivská oblast','Plovdivská oblasť','Provinz Plowdiw']]);
+const buildPending = () => { const q = PENDING.shift(); return q ? buildRegion(q[0], q[1]) : null; };
 window._provLower = (k, on) => REGIONS.forEach(r => r.lower(k, on)); window._provPaint = (P, snow) => REGIONS.forEach(r => r.paint(P, snow)); window._provStep = (dt, et) => REGIONS.forEach(r => r.tick(dt, et)); window._provRelabel = () => REGIONS.forEach(r => r.relabel());
  return {
   get REGIONS() { return REGIONS; },
   get buildRegion() { return buildRegion; },
+  /** Builds the next waiting region and returns it, or null when none is left. */
+  get buildPending() { return buildPending; },
  };
 }

@@ -546,6 +546,13 @@ installBorders(E);
 }
 $('load').remove();
 loop.frame();
+/* The map is on screen. Now build what is not in the opening view: first the two province regions,
+   one per task so the page stays responsive, then (below) the country layer with every settlement. */
+const regionsReady = new Promise(done => { const next = () => { let r = null; try { r = province.buildPending(); } catch (e) { loop.showErr(e); }
+  if (!r) { done(); return; }
+  loop.toFlat(r.pv); [pamporovo.RLOAD, chirpan.TLOAD].forEach(L => Object.keys(L).forEach(k => { if (L[k] && L[k] !== 'loading') r.lower(k, true); }));
+  if (window._lastPaint) r.paint(...window._lastPaint); r.relabel(); places.SIDX = null; setTimeout(next, 30); };
+ setTimeout(next, 60); });
 function addCountry(j){
  if (!j || BGC) { if (!j) window._noBG = true; return; }
  BGC = j; PATCHES.push(j.dem);
@@ -620,5 +627,5 @@ bridge.connect(() => ({ lang: st.lang, grade: st.grade, season: st.season, weath
  setSeason(v) { st.season = v; save(); conditions.paint(); },
  setWeather(v) { st.weather = v; save(); conditions.paint(); },
 });
-BGP.then(j => setTimeout(() => { try { addCountry(j); } catch (e) { loop.showErr(e); } }, 400));
+BGP.then(j => regionsReady.then(() => setTimeout(() => { try { addCountry(j); } catch (e) { loop.showErr(e); } }, 100)));
 }

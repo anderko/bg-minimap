@@ -7,5 +7,10 @@ import { cloudflare } from '@cloudflare/vite-plugin';
 export default defineConfig({
   base: '/',
   plugins: [react(), cloudflare()],
-  build: { target: 'es2022', chunkSizeWarningLimit: 1500 },
+  build: {
+    target: 'es2022',
+    chunkSizeWarningLimit: 1500,
+    // three.js and React change rarely: in their own files they stay cached across app updates
+    rollupOptions: { output: { manualChunks: (id) => (id.includes('node_modules/three') ? 'three' : /node_modules\/(react|react-dom|scheduler)\//.test(id) ? 'react' : undefined) } },
+  },
 });
