@@ -63,7 +63,7 @@ export function installRide(E) {
     $('rhunt').onclick = startHunt; $('ex').onclick = E.eduClose;
   }
 
-  function open() { const tg = controls.target; R.on = true; R.x = tg.x; R.z = tg.z; R.v = 0; R.hop = 0; R.vy = 0; R.a = Math.atan2(tg.z - camera.position.z, tg.x - camera.position.x); document.body.classList.add('walking'); setKind(R.kind); render(); }
+  function open() { E.flight = null; /* a flight in progress would keep moving the camera */ const tg = controls.target; R.on = true; R.x = tg.x; R.z = tg.z; R.v = 0; R.hop = 0; R.vy = 0; R.a = Math.atan2(tg.z - camera.position.z, tg.x - camera.position.x); document.body.classList.add('walking'); setKind(R.kind); render(); }
   function exit() { if (!R.on) return; R.on = false; R.btn = {}; clearStars(); if (R.mesh) { scene.remove(R.mesh); R.mesh = null; } document.body.classList.remove('walking');
     const y = H(R.x, R.z); controls.target.set(R.x, y, R.z); camera.position.set(R.x - Math.cos(R.a) * 40, y + 35, R.z - Math.sin(R.a) * 40); }
 

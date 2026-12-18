@@ -1,6 +1,7 @@
 // The map engine as it was in the single-file version, running unchanged inside one function.
 // It is being split into modules step by step; see src/engine/README.md.
 import { THREE } from './three.js';
+import { installPets } from './pets.js';
 import { installRide } from './ride.js';
 import { installExtras } from './extras.js';
 import { installCity } from './city.js';
@@ -543,6 +544,7 @@ installGames(E);
 installBorders(E);
 installExtras(E);
 installRide(E); /* after the sound module, which starts the chain of per-frame hooks */
+installPets(E);
 /* ---------- every town and village can be collected by flying close to it ---------- */
 { const VT_ = ['Towns and villages visited','Посетени градове и села','Navštívená města a vesnice','Navštívené mestá a dediny','Besuchte Städte und Dörfer']; st.vil = st.vil || {}; let tk = 0, lg = -1, n0 = -1;
  const paintV = () => { const n = Object.keys(st.vil).length; lg = LI(); n0 = n; $('vilc').textContent = '🏘 ' + VT_[LI()] + ': ' + n; };
