@@ -16,8 +16,19 @@ How it is being split:
    Still drawn by the engine: the school tools' own panel (`#edu`: ruler, lessons,
    story, dig, timeline order, walk, tour, trails), the view buttons (`#nav`), and
    the markers on the map (labels, hero stars, challenge pins), which move every frame.
-3. **Engine parts** (terrain, towns, tiles, labels, audio, learning modes) become
-   modules that receive what they need instead of sharing one closure.
+3. **Engine parts** become modules. A section of `legacy.js` moves to its own file as
+   `installX(E)`, where `E` is the engine context: an object of getters (and a few
+   setters) over the engine's shared variables, defined in `legacy.js`.
+   Done: `sound.js`, `tiles.js` (live detail tiles), `share.js` (view links),
+   `games.js`, `borders.js`. Next candidates, in order of how cleanly they separate:
+   school tools, ground mode and tour, Pamporovo, Chirpan, province builders, then
+   the core (terrain, city, villages, labels, loop).
+
+   The move is done by `tools/refactor/extract.cjs`, which uses scope analysis to find
+   what a section reads from the engine, rewrites references to reassigned variables as
+   `E.name`, and refuses when something declared in the section is used outside it.
+   `tools/refactor/free.cjs` only reports a section's dependencies. Both need
+   `acorn` and `eslint-scope` (`npm i --no-save acorn eslint-scope`).
 
 Rules while this is in progress:
 

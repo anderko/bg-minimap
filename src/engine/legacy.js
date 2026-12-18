@@ -1,7 +1,11 @@
 // The map engine as it was in the single-file version, running unchanged inside one function.
 // It is being split into modules step by step; see src/engine/README.md.
-import * as T from 'three';
-import { MapControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { THREE } from './three.js';
+import { installBorders } from './borders.js';
+import { installGames } from './games.js';
+import { installShare } from './share.js';
+import { installSound } from './sound.js';
+import { installTiles } from './tiles.js';
 
 import { LANGS, TXT, LT, DYK, EDT, TIPS } from '../content/i18n';
 import { POI_RAW, GROUPS, FACTS, CFACTS, PCAT, AREA, ERA, RANKS } from '../content/places';
@@ -14,7 +18,6 @@ import { HT, TS_, CT } from '../content/games';
 import { bridge } from './bridge';
 import { TILES } from '../config';
 
-const THREE = Object.assign({}, T, { MapControls });
 
 export async function startEngine() {
 const $ = (id) => document.getElementById(id);
@@ -2002,246 +2005,48 @@ function frameBody(){
  if (window._liveStep) window._liveStep(dt);
  renderer.render(scene, camera);
 }
-/* ---------- ambient sound (synthesised in the browser, off until the visitor turns it on) and night stars ---------- */
-{ const sb = $('snd'), ST = ['Sounds of the landscape','Звуци на природата','Zvuky krajiny','Zvuky krajiny','Klänge der Landschaft']; let AC = null, N = null; const SND = { tB: 2, tBell: 3 }; st.sound = false;
- const noise = () => { const b = AC.createBuffer(1, AC.sampleRate*2, AC.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random()*2 - 1; const q = AC.createBufferSource(); q.buffer = b; q.loop = true; q.start(); return q; };
- const chain = (src, type, f, q) => { const fl = AC.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = AC.createGain(); g.gain.value = 0; src.connect(fl); fl.connect(g); g.connect(N); return g; };
- const start = () => { AC = new (window.AudioContext || window.webkitAudioContext)(); N = AC.createGain(); N.gain.value = 1; N.connect(AC.destination);
-  SND.wind = chain(noise(), 'bandpass', 650, .5); SND.water = chain(noise(), 'bandpass', 1500, .7);
-  const o = AC.createOscillator(); o.type = 'square'; o.frequency.value = 4300; const lf = AC.createOscillator(); lf.type = 'square'; lf.frequency.value = 26; const lg = AC.createGain(); lg.gain.value = .5; const am = AC.createGain(); am.gain.value = .5; lf.connect(lg); lg.connect(am.gain); o.connect(am); SND.cr = chain(am, 'bandpass', 4300, 6); o.start(); lf.start(); };
- const chirp = () => { const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(), f = 2400 + Math.random()*2200, n = 2 + Math.floor(Math.random()*4); o.type = 'sine'; g.gain.value = 0; o.connect(g); g.connect(N);
-  for (let k = 0; k < n; k++) { const a = t + k*.11; o.frequency.setValueAtTime(f, a); o.frequency.exponentialRampToValueAtTime(f*(1.25 + Math.random()*.3), a + .06); g.gain.setValueAtTime(0, a); g.gain.linearRampToValueAtTime(.22, a + .015); g.gain.linearRampToValueAtTime(0, a + .08); } o.start(t); o.stop(t + n*.11 + .1); };
- const bell = (vol) => { const t = AC.currentTime; [[1, 1], [2, .6], [2.4, .35], [3, .25], [4.2, .15]].forEach(([m, a]) => { const o = AC.createOscillator(), g = AC.createGain(); o.type = 'sine'; o.frequency.value = 330*m; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol*a, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + 3.2/m + .6); o.connect(g); g.connect(N); o.start(t); o.stop(t + 4.2); }); };
- const paintB = () => { sb.textContent = st.sound ? '🔊' : '🔇'; sb.setAttribute('aria-pressed', st.sound ? 'true' : 'false'); sb.title = ST[LI()]; sb.setAttribute('aria-label', ST[LI()]); }; paintB();
- const say = (m) => { const t = $('toast'); if (!t) return; t.textContent = m; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 3500); };
- sb.onclick = () => { st.sound = !st.sound; try { if (st.sound && !AC) start(); if (AC) { if (st.sound) { N.gain.value = 1; const pr = AC.resume(); chirp(); if (!st.music) mb.onclick();  const chk = () => { if (st.sound && AC.state !== 'running') say(['The browser is blocking sound in this view.','Браузърът блокира звука в този изглед.','Prohlížeč v tomto zobrazení blokuje zvuk.','Prehliadač v tomto zobrazení blokuje zvuk.','Der Browser blockiert hier den Ton.'][LI()]); }; if (pr && pr.then) pr.then(() => setTimeout(chk, 300), chk); else setTimeout(chk, 300); } else { N.gain.value = 0; if (st.music) mb.onclick(); else AC.suspend(); } } } catch (e) { st.sound = false; say('Sound: ' + (e && e.message || e)); } paintB(); };
-/* regional folk-style music, composed on the fly: metre, scale and instruments follow the folklore region under the camera */
- const mb = $('mus'), MT = ['Folk music of the region','Народна музика на областта','Lidová hudba regionu','Ľudová hudba regiónu','Volksmusik der Region']; let MG = null; st.music = false;
- const REG = {
-  rod: { n: ['Rhodopes – kaba gaida, slow song','Родопи – каба гайда, бавна песен','Rodopy – kaba gajda, pomalá píseň','Rodopy – kaba gajda, pomalá pieseň','Rhodopen – Kaba-Gaida, langsames Lied'], u: .46, m: [2, 2, 2, 2], sc: [0, 3, 5, 7, 10], f: 98, lead: 'gaida', drone: 1, drum: 0, split: .12 },
-  thr: { n: ['Thrace – rachenitsa in 7/8, kaval','Тракия – ръченица в 7/8, кавал','Thrákie – račenica v 7/8, kaval','Trácia – račenica v 7/8, kaval','Thrakien – Ratschenitza im 7/8, Kaval'], u: .15, m: [2, 2, 3], sc: [0, 1, 4, 5, 7, 8, 10], f: 146.8, lead: 'kaval', drone: 0, drum: 1, split: .55 },
-  shop: { n: ['Shopluk – fast horo, gadulka','Шоплук – бързо хоро, гъдулка','Šopsko – rychlé choro, gadulka','Šopsko – rýchle choro, gadulka','Schopluk – schnelles Horo, Gadulka'], u: .115, m: [2, 2], sc: [0, 2, 3, 5, 7], f: 164.8, lead: 'gadulka', drone: 2, drum: 1, split: .7 },
-  pir: { n: ['Pirin – 7/8 with tambura','Пирин – 7/8 с тамбура','Pirin – 7/8 s tamburou','Pirin – 7/8 s tamburou','Pirin – 7/8 mit Tambura'], u: .17, m: [3, 2, 2], sc: [0, 2, 3, 5, 7, 8, 10], f: 130.8, lead: 'tambura', drone: 1, drum: 1, split: .6 },
-  dob: { n: ['Dobrudzha – heavy slow dance, gadulka','Добруджа – тежък бавен танц, гъдулка','Dobrudža – těžký pomalý tanec, gadulka','Dobrudža – ťažký pomalý tanec, gadulka','Dobrudscha – schwerer langsamer Tanz, Gadulka'], u: .21, m: [2, 2, 3], sc: [0, 2, 4, 5, 7, 9, 10], f: 123.5, lead: 'gadulka', drone: 0, drum: 2, split: .3 },
-  nor: { n: ['Northern Bulgaria – kopanitsa in 11/8','Северна България – копаница в 11/8','Severní Bulharsko – kopanica v 11/8','Severné Bulharsko – kopanica v 11/8','Nordbulgarien – Kopanitza im 11/8'], u: .135, m: [2, 2, 3, 2, 2], sc: [0, 2, 4, 5, 7, 9, 11], f: 146.8, lead: 'kaval', drone: 0, drum: 1, split: .6 },
-  str: { n: ['Strandzha and the coast – gaida','Странджа и морето – гайда','Strandža a pobřeží – gajda','Strandža a pobrežie – gajda','Strandscha und Küste – Gaida'], u: .2, m: [2, 2], sc: [0, 2, 3, 5, 7, 8, 10], f: 146.8, lead: 'gaida', drone: 1, drum: 1, split: .4 } };
- const regAt = (x, z) => { const lon = 24.749 + x/8257, lat = 42.142 - z/11132; if (lon > 26.9 && lat > 43.3) return 'dob'; if (lon > 26.9 && lat < 42.75) return 'str'; if (lat > 42.75) return lon < 23.9 && lat < 43.2 ? 'shop' : 'nor'; if (lon < 23.9) return lat > 42.15 ? 'shop' : 'pir'; return lat < 41.93 ? 'rod' : 'thr'; };
- const MUS = { reg: null, ev: [], i: 0, t: 0, chk: 9, drone: [], bar: 0 };
- const fr = (R_, k) => { const L = R_.sc.length, o = Math.floor(k/L); return R_.f*2*Math.pow(2, (R_.sc[((k % L) + L) % L] + 12*o)/12); };
- const phrase = (R_, start, endOn) => { const ev = []; let k = start; for (let b = 0; b < 4; b++) R_.m.forEach((g, gi) => { const last = b === 3 && gi === R_.m.length - 1, parts = !last && Math.random() < R_.split ? (g === 3 ? (Math.random() < .5 ? [2, 1] : [1, 1, 1]) : [1, 1]) : [g];
-   parts.forEach((d, pi) => { if (last) k = endOn; else { k += [-2, -1, -1, 0, 1, 1, 2][Math.floor(Math.random()*7)]; if (b === 3) k += Math.sign(endOn - k); k = Math.max(-1, Math.min(R_.sc.length + 2, k)); } ev.push({ k, d, bar: gi === 0 && pi === 0 }); }); }); return ev; };
- const compose = (R_) => { const A = phrase(R_, 2, 0), B = phrase(R_, 4, 2); return A.concat(A, B, A); };
- const tone = (R_, e, t) => { const dur = e.d*R_.u, f = fr(R_, e.k), o = AC.createOscillator(), g = AC.createGain(), fl = AC.createBiquadFilter(); let peak = .14, a = .03, lead = R_.lead;
-  if (lead === 'gaida') { o.type = 'sawtooth'; fl.type = 'bandpass'; fl.frequency.value = 1150; fl.Q.value = 1.4; peak = .2; a = .015; if (Math.random() < .5) { o.frequency.setValueAtTime(fr(R_, e.k + 1), t); o.frequency.setValueAtTime(f, t + .045); } else o.frequency.setValueAtTime(f, t); }
-  else if (lead === 'kaval') { o.type = 'sine'; fl.type = 'lowpass'; fl.frequency.value = 3200; peak = .2; a = .04; o.frequency.setValueAtTime(f*2, t); if (Math.random() < .35) { o.frequency.setValueAtTime(fr(R_, e.k + 1)*2, t); o.frequency.setValueAtTime(f*2, t + .04); } }
-  else if (lead === 'gadulka') { o.type = 'sawtooth'; fl.type = 'lowpass'; fl.frequency.value = 2100; peak = .11; a = .035; o.frequency.setValueAtTime(f, t); o.frequency.setValueAtTime(f*1.006, t + dur*.5); }
-  else { o.type = 'triangle'; fl.type = 'lowpass'; fl.frequency.value = 2600; peak = .26; a = .004; o.frequency.setValueAtTime(f, t); }
-  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + a);
-  if (lead === 'tambura') g.gain.exponentialRampToValueAtTime(.001, t + Math.max(.28, dur*1.5)); else { g.gain.setValueAtTime(peak, t + Math.max(a, dur - .03)); g.gain.linearRampToValueAtTime(0, t + dur + .02); }
-  o.connect(fl); fl.connect(g); g.connect(MG); o.start(t); o.stop(t + Math.max(.35, dur*1.5) + .1); };
- const drum = (t, strong) => { const o = AC.createOscillator(), g = AC.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(strong ? 95 : 190, t); o.frequency.exponentialRampToValueAtTime(strong ? 48 : 120, t + .12); g.gain.setValueAtTime(strong ? .5 : .12, t); g.gain.exponentialRampToValueAtTime(.001, t + (strong ? .22 : .07)); o.connect(g); g.connect(MG); o.start(t); o.stop(t + .3); };
- const stopDrone = () => { MUS.drone.forEach(o => { try { o.stop(AC.currentTime + .6); } catch (e) {} }); MUS.drone = []; };
- const SEA = { jaro: { u: .92, sp: .12, n: ['spring','пролет','jaro','jar','Frühling'] }, leto: { u: 1, sp: 0, n: ['summer','лято','léto','leto','Sommer'] }, podzim: { u: 1.12, sp: -.12, n: ['autumn','есен','podzim','jeseň','Herbst'] }, zima: { u: 1.25, sp: -.22, n: ['winter, with bells','зима, със звънчета','zima, se zvonky','zima, so zvončekmi','Winter, mit Glöckchen'] } };
- let REC = {}, AU = null; fetch('music/manifest.json').then(r => r.ok ? r.json() : {}).then(j => { REC = j || {}; MUS.chk = 9; MUS.reg = MUS.reg && REC[MUS.reg] ? null : MUS.reg; }).catch(() => {});
- /* one audio element, first started inside the click on the sound button, so that phones allow it to keep playing */
- let AUel = null, AUtok = 0;
- const stopRec = () => { if (!AU) return; const a = AU, tk = ++AUtok; AU = null; let v = a.volume; const iv = setInterval(() => { v -= .08; if (tk !== AUtok) return clearInterval(iv); if (v <= 0) { clearInterval(iv); a.pause(); } else { try { a.volume = v; } catch (e) {} } }, 60); };
- const recFor = (key) => (REC[key] && REC[key].length ? REC[key] : REC.all && REC.all.length ? REC.all : null);
- const playRec = (key) => { const L = recFor(key), pool = L.length > 1 ? L.filter(q => q !== MUS.last) : L, tr = pool[Math.floor(Math.random()*pool.length)], T = AC.currentTime, tk = ++AUtok; MUS.last = tr; MUS.list = L; MUS.reg = key; MUS.cur = null; MUS.sea = st.season; stopDrone(); MG.gain.cancelScheduledValues(T); MG.gain.setTargetAtTime(0, T, .15);
-  if (!AUel) AUel = new Audio(); const a = AUel, drop = () => { if (tk !== AUtok) return; AU = null; const k = L.indexOf(tr); if (k >= 0) L.splice(k, 1); MUS.reg = null; MUS.chk = 9; };
-  a.onended = () => { if (tk === AUtok && st.music) playRec(key); }; a.onerror = drop; a.preload = 'auto'; a.onloadedmetadata = null;
-  a.loop = L.length === 1; try { a.volume = 0; } catch (e) {} a.src = /^https?:/.test(tr.f) ? tr.f : 'music/' + tr.f; AU = a; say(['♪ Loading music…','♪ Музиката се зарежда…','♪ Načítám hudbu…','♪ Načítavam hudbu…','♪ Musik wird geladen…'][LI()], 20000);
-  const pr = a.play(); const ok = () => { if (tk !== AUtok) return; say('♪ ' + tr.title + ' — ' + tr.author + ' (' + tr.licence + ')', 6000); let v = 0; const iv = setInterval(() => { v += .06; if (tk !== AUtok || v >= .75) { clearInterval(iv); if (tk === AUtok) { try { a.volume = .75; } catch (e) {} } } else { try { a.volume = v; } catch (e) {} } }, 60); };
-  if (pr && pr.then) pr.then(ok, (e) => { if (tk !== AUtok) return; if (e && e.name === 'NotAllowedError') { AU = null; MUS.reg = null; MUS.chk = -3; } else if (!e || e.name !== 'AbortError') drop(); }); else ok(); };
- const NOM = ['Music plays on the website: anderko.github.io/bg-minimap','Музиката звучи на сайта: anderko.github.io/bg-minimap','Hudba hraje na webu: anderko.github.io/bg-minimap','Hudba hrá na webe: anderko.github.io/bg-minimap','Musik läuft auf der Website: anderko.github.io/bg-minimap'];
- const startReg = (key) => { if (recFor(key)) { if (AU && MUS.list === recFor(key)) { MUS.reg = key; MUS.sea = st.season; return; } return playRec(key); } stopRec(); stopDrone(); MUS.reg = key; MUS.cur = null; MUS.sea = st.season; MUS.list = null; if (!MUS.told) { MUS.told = 1; say('♪ ' + NOM[LI()], 6000); } return; const B_ = REG[key], sf = SEA[st.season] || SEA.leto, R_ = Object.assign({}, B_, { u: B_.u*sf.u, split: Math.max(.05, Math.min(.85, B_.split + sf.sp)), bells: st.season === 'zima' }), T = AC.currentTime; MUS.cur = R_; MUS.sea = st.season; MUS.reg = key; MUS.ev = compose(R_); MUS.i = 0; MUS.t = T + .9; MUS.loops = 0; MG.gain.cancelScheduledValues(T); MG.gain.setTargetAtTime(0, T, .15); MG.gain.setTargetAtTime(.9, T + .8, .3); stopDrone();
-  if (R_.drone) [1, 1.5].forEach((m, n) => { const o = AC.createOscillator(), fl = AC.createBiquadFilter(), g = AC.createGain(); o.type = 'sawtooth'; o.frequency.value = R_.f*(R_.drone === 2 ? 2 : 1)*(n ? m : 1); fl.type = 'lowpass'; fl.frequency.value = 600; g.gain.setValueAtTime(0, T); g.gain.setTargetAtTime(n ? .025 : .06, T + .9, .4); o.connect(fl); fl.connect(g); g.connect(MG); o.start(T); MUS.drone.push(o); });
-  say('♪ ' + R_.n[LI()] + ' · ' + sf.n[LI()], 4500); };
- const musStep = (dt) => { MUS.chk += dt; if (MUS.chk > 2) { MUS.chk = 0; const k = regAt(controls.target.x, controls.target.z); if (k !== MUS.reg || (MUS.sea !== st.season && !AU)) startReg(k); } const R_ = MUS.reg && MUS.cur; if (!R_) return; if (MUS.t < AC.currentTime - .5) MUS.t = AC.currentTime + .1;
-  while (MUS.t < AC.currentTime + .3) { const e = MUS.ev[MUS.i]; if (e.bar && R_.drum) { let off = 0; R_.m.forEach((g, gi) => { drum(MUS.t + off*R_.u, gi === 0 || R_.drum === 2); if (g === 3 || R_.drum === 2) drum(MUS.t + (off + g - 1)*R_.u, false); off += g; }); } if (e.bar && R_.bells) [0, .5].forEach(q => { const o = AC.createOscillator(), g = AC.createGain(), a = MUS.t + q*R_.u*R_.m[0]; o.type = 'sine'; o.frequency.value = 2350 + q*600; g.gain.setValueAtTime(.07, a); g.gain.exponentialRampToValueAtTime(.001, a + .3); o.connect(g); g.connect(MG); o.start(a); o.stop(a + .35); }); tone(R_, e, MUS.t); MUS.t += e.d*R_.u; MUS.i++; if (MUS.i >= MUS.ev.length) { MUS.i = 0; MUS.ev = compose(R_); MUS.t += R_.u*R_.m.reduce((a, b) => a + b, 0); } } };
- const paintM = () => { mb.style.opacity = st.music ? 1 : .55; mb.setAttribute('aria-pressed', st.music ? 'true' : 'false'); mb.title = MT[LI()]; mb.setAttribute('aria-label', MT[LI()]); }; paintM();
- mb.onclick = () => { st.music = !st.music; try { if (st.music) { if (!AC) { start(); N.gain.value = st.sound ? 1 : 0; } if (!MG) { MG = AC.createGain(); MG.gain.value = 0; MG.connect(AC.destination); } AC.resume(); MUS.reg = null; MUS.chk = 0; try { startReg(regAt(controls.target.x, controls.target.z)); } catch (e) {} } else if (AC) { MG.gain.setTargetAtTime(0, AC.currentTime, .1); stopDrone(); stopRec(); MUS.reg = null; if (!st.sound) setTimeout(() => { if (!st.music && !st.sound) AC.suspend(); }, 700); } } catch (e) { st.music = false; say('Music: ' + (e && e.message || e)); } paintM(); };
- const CHURCH = () => { const out = []; SG.forEach(q => { if (q.c === 'ch') out.push([q.x, q.z]); }); TOWN_MAN.forEach(m => m.named.forEach(n => { if (n[2] === 'place_of_worship') out.push([n[0], n[1]]); })); Object.values(LMK).forEach(L => L.forEach(l => out.push([l.x, l.z]))); return out; }; let CH = null;
- const WF = SG.filter(q => q.c === 'wf').map(q => [q.x, q.z]);
- window._sndStep = (dt) => { if (AC && st.music) musStep(dt); if (!AC || !st.sound) return; const tg = controls.target, cp = camera.position, dist = Math.hypot(cp.x - tg.x, cp.y - tg.y, cp.z - tg.z), near = 1 - sm(120, 900, dist);
-  const day = sm(-.12, .25, Math.sin((st.time - 6)/12*Math.PI)), rain = st.weather === 'dest', T = AC.currentTime, set = (g, v) => g.gain.setTargetAtTime(v, T, .5);
-  let wd = 1e9; WF.forEach(q => { wd = Math.min(wd, Math.hypot(q[0] - tg.x, q[1] - tg.z)); }); if (tg.x > -362 && tg.x < -138) wd = Math.min(wd, Math.abs(tg.z + 156) + 6);
-  const sea = BGC && patchH(BGC.dem, tg.x, tg.z) <= -15.6 && tg.x > 20000;
-  set(SND.wind, .012 + .1*sm(400, 4000, dist) + (rain ? .1 : 0) + (st.weather === 'snih' ? .08 : 0) + (st.season === 'podzim' ? .03 + .03*Math.sin(T*.45) : st.season === 'zima' ? .04 + .03*Math.sin(T*.3) : 0));
-  set(SND.water, Math.max(.5*(1 - sm(6, 60, wd))*near, sea ? .3*(.6 + .4*Math.sin(T*.9))*(1 - sm(300, 2500, dist)) : 0, rain ? .25 : 0));
-  set(SND.cr, day < .2 && !rain && (st.season === 'leto' || st.season === 'jaro') ? .05*near : 0);
-  SND.tB -= dt; if (SND.tB < 0) { SND.tB = .4 + Math.random()*2.2; if (day > .4 && !rain && st.season !== 'zima' && dist < 1500 && !sea) chirp(); }
-  const hgt = H(tg.x, tg.z), lonT = 24.749 + tg.x/8257, coast = lonT > 27.35 && hgt < 8;
-  SND.tR = (SND.tR || 3) - dt; if (SND.tR < 0) { SND.tR = 2.5 + Math.random()*5; if (day > .3 && dist < 1500) {
-   if (coast) { const n = 2 + Math.floor(Math.random()*3); for (let k = 0; k < n; k++) { const o = AC.createOscillator(), g = AC.createGain(), a = T + k*.33; o.type = 'triangle'; o.frequency.setValueAtTime(1500 + Math.random()*300, a); o.frequency.exponentialRampToValueAtTime(950, a + .26); g.gain.setValueAtTime(0, a); g.gain.linearRampToValueAtTime(.12, a + .04); g.gain.linearRampToValueAtTime(0, a + .28); o.connect(g); g.connect(N); o.start(a); o.stop(a + .3); } }
-   else if (hgt > 95 && st.season !== 'zima') { const n = 3 + Math.floor(Math.random()*5); for (let k = 0; k < n; k++) { const o = AC.createOscillator(), g = AC.createGain(), a = T + k*(.18 + Math.random()*.2); o.type = 'sine'; o.frequency.value = 1700 + Math.random()*900; g.gain.setValueAtTime(.09, a); g.gain.exponentialRampToValueAtTime(.001, a + .35); o.connect(g); g.connect(N); o.start(a); o.stop(a + .4); } } } }
-  if (day > .6 && !rain && st.season === 'leto' && hgt < 45 && tg.z > -8000 && !coast) set(SND.cr, .025*near);
-  SND.tS = (SND.tS || 4) - dt; if (SND.tS < 0) { SND.tS = 5 + Math.random()*7; if (day > .4 && dist < 1500 && !rain && !coast) {
-   if (st.season === 'jaro') [[0, 659], [.42, 523]].forEach(([q, f]) => { const o = AC.createOscillator(), g = AC.createGain(), a = T + q; o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0, a); g.gain.linearRampToValueAtTime(.14, a + .04); g.gain.linearRampToValueAtTime(0, a + .3); o.connect(g); g.connect(N); o.start(a); o.stop(a + .35); });
-   else if (st.season === 'zima' || st.season === 'podzim') for (let k = 0; k < 2 + Math.floor(Math.random()*2); k++) { const o = AC.createOscillator(), fl = AC.createBiquadFilter(), g = AC.createGain(), a = T + k*.38; o.type = 'sawtooth'; o.frequency.setValueAtTime(520, a); o.frequency.linearRampToValueAtTime(430, a + .22); fl.type = 'bandpass'; fl.frequency.value = 1300; fl.Q.value = 2.5; g.gain.setValueAtTime(0, a); g.gain.linearRampToValueAtTime(.16, a + .03); g.gain.linearRampToValueAtTime(0, a + .25); o.connect(fl); fl.connect(g); g.connect(N); o.start(a); o.stop(a + .3); } } }
-  SND.tBell -= dt; if (SND.tBell < 0) { SND.tBell = 25 + Math.random()*30; if (!CH || CH.n !== TOWN_MAN.length) { CH = CHURCH(); CH.n = TOWN_MAN.length; } let d = 1e9; for (const q of CH) { const e = Math.hypot(q[0] - tg.x, q[1] - tg.z); if (e < d) d = e; } if (d < 14 && dist < 200 && day > .3) { const v = .12*(1 - sm(3, 14, d)) + .04; bell(v); setTimeout(() => { if (st.sound) bell(v*.8); }, 1400); } }
- };
- const SN = 900, sp = new Float32Array(SN*3); for (let i = 0; i < SN; i++) { const y = .04 + .96*Math.random(), a = Math.random()*6.283, r = Math.sqrt(1 - y*y); sp[i*3] = Math.cos(a)*r*18000; sp[i*3+1] = y*18000; sp[i*3+2] = Math.sin(a)*r*18000; }
- const sgm = new THREE.BufferGeometry(); sgm.setAttribute('position', new THREE.BufferAttribute(sp, 3)); const stars = new THREE.Points(sgm, new THREE.PointsMaterial({ color: '#ffffff', size: 1.7, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false })); stars.frustumCulled = false; stars.visible = false; scene.add(stars);
- const snd0 = window._sndStep; window._sndStep = (dt) => { const day = sm(-.12, .25, Math.sin((st.time - 6)/12*Math.PI)), clear = st.weather === 'jasno' ? 1 : st.weather === 'oblacno' ? .3 : 0, o = Math.max(0, 1 - day*2.5)*clear; stars.visible = o > .01; if (stars.visible) { stars.material.opacity = o; stars.position.set(camera.position.x, camera.position.y, camera.position.z); } snd0(dt); };
-}
-/* ---------- live detail from OpenStreetMap: real buildings, streets and named places for any spot in the country.
-   It needs permission to fetch from the internet (e.g. on GitHub Pages); where that is blocked it switches itself off. ---------- */
-{ const TS = 240, LIVE = new Map(), EMPTY = new Set(), DEMT = new Map(); let busy = false, okNet = null, cool = 0, tk = 0, fails = 0;
- const EPS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
- const LON = x => 24.749 + x/8257, LAT = z => 42.142 - z/11132, PX = lon => Math.round((lon - 24.749)*82570)/10, PZ = lat => Math.round((42.142 - lat)*111320)/10;
- const LT_ = { load: ['Loading details from OpenStreetMap…','Зареждане на детайли от OpenStreetMap…','Načítám detaily z OpenStreetMap…','Načítavam detaily z OpenStreetMap…','Lade Details von OpenStreetMap…'], busy: ['The map server is busy, trying again soon.','Сървърът е зает, нов опит след малко.','Mapový server je vytížený, zkusím to znovu.','Mapový server je vyťažený, skúsim to znova.','Der Kartenserver ist ausgelastet, neuer Versuch folgt.'] };
- const say = (m, ms) => { const t = $('toast'); if (!t) return; t.textContent = m; t.classList.add('show'); clearTimeout(say.t); say.t = setTimeout(() => t.classList.remove('show'), ms || 2500); };
- const fetchT = async (url, opt, ms) => { const c = new AbortController(), t = setTimeout(() => c.abort(), ms); try { return await fetch(url, Object.assign({ signal: c.signal }, opt)); } finally { clearTimeout(t); } };
- const getOSM = (b) => { const q = `[out:json][timeout:25][bbox:${LAT(b[3]).toFixed(5)},${LON(b[0]).toFixed(5)},${LAT(b[2]).toFixed(5)},${LON(b[1]).toFixed(5)}];(way[building];way[highway];way[waterway];way[natural~"^(water|wood|beach)$"];way[landuse];way[leisure~"^(park|garden|pitch|stadium)$"];way[railway=rail];node[name][~"^(amenity|tourism|historic|place)$"~"."];);out geom qt;`;
-  /* ask all map servers at once and take the first good answer; the main OSM API joins after a short head start */
-  return new Promise((res) => { const cs = []; let left = EPS.length + 1, done = false, net = 0; const body = 'data=' + encodeURIComponent(q);
-   const fin = (els) => { if (done) return; if (els) { done = true; cs.forEach(c => { try { c.abort(); } catch (e) {} }); res(els); } else if (--left === 0) { if (!net && okNet === null) okNet = false; res(null); } };
-   EPS.forEach(ep => { const c = new AbortController(), t = setTimeout(() => c.abort(), 30000); cs.push(c); fetch(ep, { method: 'POST', body, headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, signal: c.signal }).then(r => { net++; return r.ok ? r.json() : null; }).then(j => fin(j && j.elements ? j.elements : null)).catch(e => { if (e && e.name === 'AbortError') net++; fin(null); }).then(() => clearTimeout(t)); });
-   setTimeout(() => { if (done) return; osmApi([LON(b[0]), LAT(b[3]), LON(b[1]), LAT(b[2])], 0).then(e => { if (e) net++; fin(e); }).catch(() => fin(null)); }, 1200); }); };
- /* tiles are kept in the browser (IndexedDB) for 30 days, so a second visit is instant */
- const dbp = new Promise((res) => { try { const rq = indexedDB.open('bg3d-live', 1); rq.onupgradeneeded = () => rq.result.createObjectStore('t'); rq.onsuccess = () => res(rq.result); rq.onerror = () => res(null); } catch (e) { res(null); } });
- const dbGet = (k) => dbp.then(db => db ? new Promise((res) => { try { const g = db.transaction('t').objectStore('t').get(k); g.onsuccess = () => res(g.result && Date.now() - g.result.at < 2592e6 ? g.result.T : null); g.onerror = () => res(null); } catch (e) { res(null); } }) : null);
- const dbPut = (k, T) => dbp.then(db => { if (db) try { db.transaction('t', 'readwrite').objectStore('t').put({ at: Date.now(), T }, k); } catch (e) {} });
- let TIDXS = null; fetch(TILES + 'index.json').then(r => r.ok ? r.json() : null).then(j => { if (j && j.v === 2 && j.keys) { TIDXS = new Set(j.keys.split(' ')); EMPTY.clear(); } }).catch(() => {});
- const unpack = (J_, b) => { const P = (f) => { const o = []; for (let k = 0; k < f.length; k += 2) o.push([b[0] + f[k]/10, b[2] + f[k+1]/10]); return o; };
-  return { name: J_.n || '', nameEn: J_.e || '', place: 'village', bld: J_.b.map(q => ({ lv: q[0], t: q[1] || 'yes', a: q[2], p: P(q[3]) })), roads: J_.r.map(q => ({ t: q[0], p: P(q[1]) })), wl: J_.w.map(q => ({ t: q[0], n: q[1], p: P(q[2]) })), water: J_.a.map(P), lu: J_.l.map(q => [q[0], P(q[1])]), rail: J_.t.map(P), named: (() => { const c = {}; return J_.m.filter(q => { c[q[2]] = (c[q[2]] || 0) + 1; return c[q[2]] <= (['restaurant', 'cafe', 'bar', 'pub', 'fast_food', 'hotel', 'guest_house', 'pharmacy', 'artwork', 'memorial', 'school'].includes(q[2]) ? 10 : 30); }).map(q => [b[0] + q[0]/10, b[2] + q[1]/10, q[2], q[3], q[4], q[5]]); })() }; };
- const PRE = new Map(), want = (i, j) => { const key = 'live' + i + '_' + j; if (!PRE.has(key)) { const b = [i*TS, i*TS + TS, j*TS, j*TS + TS]; PRE.set(key, (async () => { if (TIDXS) { if (!TIDXS.has(i + '_' + j)) return { bld: [], roads: [] }; const [r, dem] = await Promise.all([fetch(TILES + '' + i + '_' + j + '.json'), getDEM(b)]); if (!r.ok || !dem) return null; const T = unpack(await r.json(), b); T.dem = dem; return T; } const c = await dbGet(key); if (c) return c; const [els, dem] = await Promise.all([getOSM(b), getDEM(b)]); if (!els || !dem) return null; okNet = true; const T = parse(els, b); T.dem = dem; dbPut(key, T); return T; })().catch(() => null)); if (PRE.size > 40) PRE.delete(PRE.keys().next().value); } return PRE.get(key); };
- /* fallback: the main OpenStreetMap API (XML); big areas are split into quarters */
- const osmApi = async (q, depth) => { const r = await fetchT('https://api.openstreetmap.org/api/0.6/map?bbox=' + q.map(v => v.toFixed(5)).join(','), {}, 30000);
-  if (r.status === 400 && depth < 2) { const mx = (q[0] + q[2])/2, my = (q[1] + q[3])/2; let out = []; for (const s of [[q[0], q[1], mx, my], [mx, q[1], q[2], my], [q[0], my, mx, q[3]], [mx, my, q[2], q[3]]]) { const e = await osmApi(s, depth + 1); if (!e) return null; out = out.concat(e); } const seen = new Set(); return out.filter(e => { const k = e.type + e.id; if (seen.has(k)) return false; seen.add(k); return true; }); }
-  if (!r.ok) return null; const d = new DOMParser().parseFromString(await r.text(), 'text/xml'), N = new Map(), out = [], tags = (n) => { const t = {}; for (const c of n.children) if (c.tagName === 'tag') t[c.getAttribute('k')] = c.getAttribute('v'); return t; };
-  for (const n of d.getElementsByTagName('node')) { const lat = +n.getAttribute('lat'), lon = +n.getAttribute('lon'); N.set(n.getAttribute('id'), { lat, lon }); if (n.children.length) { const t = tags(n); if (t.name) out.push({ type: 'node', id: n.getAttribute('id'), lat, lon, tags: t }); } }
-  for (const w of d.getElementsByTagName('way')) { const g = []; for (const c of w.children) if (c.tagName === 'nd') { const p = N.get(c.getAttribute('ref')); if (p) g.push(p); } out.push({ type: 'way', id: w.getAttribute('id'), geometry: g, tags: tags(w) }); }
-  return out; };
- const demTile = (tx, ty) => { const k = tx + '/' + ty; if (DEMT.has(k)) return DEMT.get(k); const pr = new Promise((res) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => { try { const cv = document.createElement('canvas'); cv.width = cv.height = 256; const c2 = cv.getContext('2d'); c2.drawImage(im, 0, 0); res(c2.getImageData(0, 0, 256, 256).data); } catch (e) { res(null); } }; im.onerror = () => res(null); im.src = `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/12/${tx}/${ty}.png`; }); DEMT.set(k, pr); if (DEMT.size > 24) DEMT.delete(DEMT.keys().next().value); return pr; };
- const getDEM = async (b) => { const n = 4096, l2x = lo => (lo + 180)/360*n, l2y = la => (1 - Math.log(Math.tan(la*Math.PI/180) + 1/Math.cos(la*Math.PI/180))/Math.PI)/2*n, nx = TS/5 + 1, el = new Array(nx*nx), T = {};
-  for (let tx = Math.floor(l2x(LON(b[0]))); tx <= Math.floor(l2x(LON(b[1]))); tx++) for (let ty = Math.floor(l2y(LAT(b[2]))); ty <= Math.floor(l2y(LAT(b[3]))); ty++) T[tx + '/' + ty] = await demTile(tx, ty);
-  for (let j = 0; j < nx; j++) for (let i = 0; i < nx; i++) { const fx = l2x(LON(b[0] + i*5)), fy = l2y(LAT(b[2] + j*5)), tx = Math.floor(fx), ty = Math.floor(fy), d = T[tx + '/' + ty]; if (!d) return null; const k = (Math.min(255, Math.floor((fy - ty)*256))*256 + Math.min(255, Math.floor((fx - tx)*256)))*4; el[j*nx + i] = Math.round(d[k]*256 + d[k+1] + d[k+2]/256 - 32768); }
-  return { x0: b[0], z0: b[2], dx: 5, nx, nz: nx, el }; };
- const LUK = { residential: 'r', industrial: 'i', commercial: 'c', retail: 'c', cemetery: 'cm', grass: 'g', meadow: 'g', forest: 'w', railway: 'i', construction: 'i', religious: 'c', vineyard: 'v', orchard: 'o', farmland: 'f' };
- const AM = ['restaurant', 'cafe', 'bar', 'pub', 'fast_food', 'theatre', 'library', 'place_of_worship', 'townhall', 'university', 'school', 'cinema', 'marketplace', 'fountain', 'pharmacy', 'hospital', 'community_centre'], TO = ['museum', 'hotel', 'guest_house', 'attraction', 'viewpoint', 'artwork', 'gallery'];
- const parse = (els, b) => { const ins = (x, z, m) => x >= b[0] - m && x <= b[1] + m && z >= b[2] - m && z <= b[3] + m, T = { name: '', nameEn: '', place: 'village', bld: [], roads: [], wl: [], water: [], lu: [], rail: [], named: [] }, seen = new Set();
-  const runs = (p) => { const out = []; let cur = []; p.forEach(q => { if (ins(q[0], q[1], 0)) cur.push(q); else { if (cur.length > 1) out.push(cur); cur = []; } }); if (cur.length > 1) out.push(cur); return out; };
-  const clampP = (p) => p.map(q => [Math.min(b[1], Math.max(b[0], q[0])), Math.min(b[3], Math.max(b[2], q[1]))]);
-  const addN = (x, z, t) => { const c = t.historic || (TO.includes(t.tourism) && t.tourism) || (AM.includes(t.amenity) && t.amenity) || (t.leisure === 'park' && 'park') || ((t.place === 'town' || t.place === 'village' || t.place === 'city') && 'town'); if (!c || !t.name || seen.has(t.name) || !ins(x, z, 0)) return; seen.add(t.name); T.named.push([x, z, c, t.name, t['name:en'] || '', t.religion || '']); if (c === 'town' && !T.name) { T.name = t.name; T.nameEn = t['name:en'] || ''; } };
-  els.forEach(e => { const t = e.tags || {}; if (e.type === 'node') { addN(PX(e.lon), PZ(e.lat), t); return; } if (e.type !== 'way' || !e.geometry) return; const p = e.geometry.filter(Boolean).map(g => [PX(g.lon), PZ(g.lat)]); if (p.length < 2) return;
-   if (t.name) addN(Math.round(p.reduce((a, q) => a + q[0], 0)/p.length*10)/10, Math.round(p.reduce((a, q) => a + q[1], 0)/p.length*10)/10, t);
-   if (t.building) { if (ins(p[0][0], p[0][1], 0)) T.bld.push({ p, lv: +(t['building:levels'] || 0) || 0, t: t.building, a: t.amenity || t.historic || t.tourism || '' }); }
-   else if (t.highway) { if (!['footway', 'path', 'steps', 'cycleway', 'service', 'track', 'corridor', 'elevator', 'platform', 'proposed', 'construction'].includes(t.highway)) runs(p).forEach(r => T.roads.push({ t: t.highway, p: r })); }
-   else if (t.waterway) runs(p).forEach(r => T.wl.push({ t: t.waterway, p: r, n: t.name || '' }));
-   else if (t.railway === 'rail') runs(p).forEach(r => T.rail.push(r));
-   else if (p.length > 2 && p.some(q => ins(q[0], q[1], 0))) { const c = clampP(p); if (t.natural === 'water') T.water.push(c); else if (t.landuse && LUK[t.landuse]) T.lu.push([LUK[t.landuse], c]); else if (t.leisure === 'park' || t.leisure === 'garden') T.lu.push(['p', c]); else if (t.leisure === 'pitch' || t.leisure === 'stadium') T.lu.push(['s', c]); else if (t.natural === 'wood') T.lu.push(['w', c]); else if (t.natural === 'beach') T.lu.push(['r', c]); } });
-  return T; };
- const hideInst = (b) => { const sv = []; REGIONS.forEach(r => r.pv.traverse(o => { if (!o.isInstancedMesh || !o.instanceMatrix) return; const a = o.instanceMatrix.array; let ch = false; for (let i = 0; i < o.count; i++) { const k = i*16, x = a[k+12], z = a[k+14]; if (x > b[0] && x < b[1] && z > b[2] && z < b[3] && (a[k] || a[k+5] || a[k+10])) { sv.push([o, i, a.slice(k, k + 12)]); for (let n = 0; n < 12; n++) a[k+n] = 0; ch = true; } } if (ch) o.instanceMatrix.needsUpdate = true; })); return sv; };
- const showInst = (sv) => { const touched = new Set(); sv.forEach(([o, i, m]) => { o.instanceMatrix.array.set(m, i*16); touched.add(o); }); touched.forEach(o => { o.instanceMatrix.needsUpdate = true; }); };
- const blocked = (b) => (b[1] > -1900 && b[0] < 880 && b[3] > -480 && b[2] < 2660) || TOWN_MAN.concat(RES_MAN).some(m => b[1] > m.bbox[0] && b[0] < m.bbox[1] && b[3] > m.bbox[2] && b[2] < m.bbox[3]) || [PAMP, CHEP].filter(Boolean).some(j => { const D = j.dem; return b[1] > D.x0 && b[0] < D.x0 + (D.nx-1)*D.dx && b[3] > D.z0 && b[2] < D.z0 + (D.nz-1)*D.dx; });
- const loadTile = async (i, j, quiet) => { const key = 'live' + i + '_' + j, b = [i*TS, i*TS + TS, j*TS, j*TS + TS]; busy = true; if (!quiet) say(LT_.load[LI()], 20000);
-  try { const T = await want(i, j); if (!T) { PRE.delete(key); if (okNet !== false) { fails++; cool = performance.now() + 15000; if (!quiet) say(LT_.busy[LI()]); else $('toast').classList.remove('show'); } else $('toast').classList.remove('show'); return; }
-   if (T.bld.length + T.roads.length < 3) { EMPTY.add(key); $('toast').classList.remove('show'); return; }
-   const fineR = [PROV, EAST].filter(Boolean).find(q => { const D = q.dem; return b[0] > D.x0 && b[1] < D.x0 + (D.nx-1)*D.dx && b[2] > D.z0 && b[3] < D.z0 + (D.nz-1)*D.dx; });
-   const m = { key, bbox: b, island: !fineR, named: [], name: T.name, nameEn: T.nameEn, live: true }; REGIONS.forEach(r => r.addBox(key, b));
-   const h = installTown(m, T); h.sv = hideInst(b); LIVE.set(key, { m, h, cx: b[0] + TS/2, cz: b[2] + TS/2 }); $('toast').classList.remove('show');
-  } catch (e) { EMPTY.add(key); showErr(e); } finally { busy = false; } };
- const dropTile = (key) => { const L = LIVE.get(key); LIVE.delete(key); showInst(L.h.sv || []); unloadTown(L.m); REGIONS.forEach(r => r.dropBox(key)); };
- window._liveStep = (dt) => { tk += dt; if (tk < .5) return; tk = 0; if (okNet === false || !BGC) return; const tg = controls.target, cp = camera.position, dist = Math.hypot(cp.x - tg.x, cp.y - tg.y, cp.z - tg.z);
-  LIVE.forEach((L, key) => { if (Math.hypot(L.cx - tg.x, L.cz - tg.z) > 1100 + Math.min(600, dist)) dropTile(key); });
-  const D = BGC.dem, tileOK = (i, j) => { const key = 'live' + i + '_' + j, b = [i*TS, i*TS + TS, j*TS, j*TS + TS]; return !LIVE.has(key) && !EMPTY.has(key) && !blocked(b) && b[0] > D.x0 && b[1] < D.x0 + (D.nx-1)*D.dx && b[2] > D.z0 && b[3] < D.z0 + (D.nz-1)*D.dx; };
-  /* while flying somewhere, start fetching the destination tile right away */
-  if (flight && flight.tt && flight.tc && performance.now() > cool && Math.hypot(flight.tc.x - flight.tt.x, flight.tc.y - flight.tt.y, flight.tc.z - flight.tt.z) < 650) { const i = Math.floor(flight.tt.x/TS), j = Math.floor(flight.tt.z/TS); if (tileOK(i, j)) want(i, j); }
-  if (busy || flight || dist > 650 || performance.now() < cool) return; if (tg.x < D.x0 || tg.x > D.x0 + (D.nx-1)*D.dx || tg.z < D.z0 || tg.z > D.z0 + (D.nz-1)*D.dx) return;
-  const ci = Math.floor(tg.x/TS), cj = Math.floor(tg.z/TS); let best = null, bd = 1e9; for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) { const i = ci + a, j = cj + c, key = 'live' + i + '_' + j; if (LIVE.has(key) || EMPTY.has(key)) continue; if (TIDXS && !TIDXS.has(i + '_' + j)) { EMPTY.add(key); continue; } const d = Math.hypot((i + .5)*TS - tg.x, (j + .5)*TS - tg.z); if (d < bd && (a === 0 && c === 0 || d < (TIDXS ? 330 : 250))) { const b = [i*TS, i*TS + TS, j*TS, j*TS + TS]; if (blocked(b) || [.1, .5, .9].every(u => [.1, .5, .9].every(w => patchH(D, (i + u)*TS, (j + w)*TS) <= -15.95))) { EMPTY.add(key); continue; } bd = d; best = [i, j, !(a === 0 && c === 0)]; } }
-  if (best) loadTile(best[0], best[1], best[2]); };
-}
-/* ---------- shareable view: the address carries position, zoom, direction, season, time and weather ---------- */
-{ const SL = { copied: ['Link to this view copied','Връзката към този изглед е копирана','Odkaz na tento pohled zkopírován','Odkaz na tento pohľad skopírovaný','Link zu dieser Ansicht kopiert'], share: ['Share this view','Сподели този изглед','Sdílet tento pohled','Zdieľať tento pohľad','Diese Ansicht teilen'] };
- const BASE = /github\.io$/.test(location.hostname) ? location.origin + location.pathname : 'https://anderko.github.io/bg-minimap/';
- const viewHash = () => { const t = controls.target, c = camera.position, dx = c.x - t.x, dy = c.y - t.y, dz = c.z - t.z, d = Math.hypot(dx, dy, dz) || 1; return '#' + [(42.142 - t.z/11132).toFixed(5), (24.749 + t.x/8257).toFixed(5), Math.round(d*10), Math.round(Math.atan2(dx, dz)*180/Math.PI), Math.round(Math.acos(Math.max(-1, Math.min(1, dy/d)))*180/Math.PI), st.season, st.time, st.weather].join(','); };
- const applyHash = () => { const p = decodeURIComponent(location.hash.slice(1)).split(','); if (p.length < 5) return false; const lat = +p[0], lon = +p[1], d = Math.max(12, Math.min(34000, +p[2]/10)), az = +p[3]*Math.PI/180, po = Math.max(.05, Math.min(1.42, +p[4]*Math.PI/180)); if (![lat, lon, d, az, po].every(isFinite) || lat < 41 || lat > 44.5 || lon < 22 || lon > 29) return false;
-  const x = (lon - 24.749)*8257, z = (42.142 - lat)*11132, y = H(x, z); controls.target.set(x, y, z); camera.position.set(x + d*Math.sin(po)*Math.sin(az), y + d*Math.cos(po), z + d*Math.sin(po)*Math.cos(az)); controls.update(); flight = null; if (!BGC) window._hv = 1;
-  if (SEASONS.includes(p[5])) st.season = p[5]; if (isFinite(+p[6]) && p[6] !== undefined && p[6] !== '') st.time = Math.max(0, Math.min(24, +p[6])); if (WEATHER.includes(p[7])) st.weather = p[7];
-  try { applyLang(); paint(); light(); } catch (e) {} return true; };
- try { if (location.hash.length > 8) applyHash(); } catch (e) {}
- addEventListener('hashchange', () => { try { if (location.hash !== last) applyHash(); } catch (e) {} });
- let last = '', tk = 0; const step0 = window._liveStep; window._liveStep = (dt) => { if (step0) step0(dt); tk += dt; if (tk < 1.2 || flight) return; tk = 0; const h = viewHash(); if (h !== last) { last = h; try { history.replaceState(null, '', h); } catch (e) {} } };
- const sh = $('shr'); sh.title = SL.share[LI()]; sh.onclick = async () => { const url = BASE + viewHash(), t = $('toast'), done = (m) => { t.textContent = m; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 3500); };
-  try { if (navigator.share && /Mobi|Android|iPhone|iPad/.test(navigator.userAgent)) { await navigator.share({ title: document.title, url }); return; } } catch (e) {}
-  try { await navigator.clipboard.writeText(url); done(SL.copied[LI()]); } catch (e) { const i = document.createElement('input'); i.value = url; i.style.cssText = 'position:fixed;left:10px;right:10px;bottom:10px;z-index:99999;padding:10px;font-size:14px'; document.body.appendChild(i); i.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e2) {} if (ok) { i.remove(); done(SL.copied[LI()]); } else { done(url); setTimeout(() => i.remove(), 15000); } } };
-}
-
-/* ---------- Heroes of Bulgaria: collectible cards for primary-school children (album, guessing game, share) ---------- */
-{ 
- st.heroes = st.heroes || {}; const L = () => LI(), cnt = () => HEROES.filter((h, i) => st.heroes[i]).length;
- const confetti = () => { for (let k = 0; k < 46; k++) { const c = document.createElement('i'); c.className = 'cf'; c.style.left = Math.random()*100 + 'vw'; c.style.background = ['#e0245e', '#f5a623', '#17bf63', '#1da1f2', '#794bc4', '#ffd75e'][k % 6]; c.style.animationDuration = (1.2 + Math.random()*1.4) + 's'; c.style.animationDelay = Math.random()*.3 + 's'; document.body.appendChild(c); setTimeout(() => c.remove(), 3200); } };
- const flyH = (h) => { flyTo({ x: h.x, z: h.z, y: H(h.x, h.z) + 2, sight: true }); };
- const shareAlbum = async () => { const url = 'https://anderko.github.io/bg-minimap/', text = HT.msg[L()].replace('{n}', cnt()).replace('{m}', HEROES.length); try { if (navigator.share) { await navigator.share({ title: HT.ttl[L()], text, url }); return; } } catch (e) {} try { await navigator.clipboard.writeText(text + ' ' + url); const t = $('toast'); t.textContent = '🔗 ✓'; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2500); } catch (e) {} };
- /* the panels of all three games are drawn by React (src/ui/Games.tsx) from HOOKS.hv / sv / cv */
- const setH = (v) => { HOOKS.hv = v; bridge.notify(); };
- const close = () => setH(null);
- const paintBtn = () => { HEROES.forEach((h, i) => { if (h.el) { h.el.classList.toggle('got', !!st.heroes[i]); h.el.title = h.n[L()]; } }); bridge.notify(); };
- const card = (i) => { const fresh = !st.heroes[i]; if (fresh) { st.heroes[i] = 1; save(); confetti(); } paintBtn(); setH({ view: 'card', i, fresh, next: HEROES.findIndex((q, k) => !st.heroes[k]) }); };
- const album = () => setH({ view: 'album' });
- const game = () => { const i = Math.floor(Math.random()*HEROES.length), o = [i]; while (o.length < 3) { const k = Math.floor(Math.random()*HEROES.length); if (!o.includes(k)) o.push(k); } o.sort(() => Math.random() - .5); setH({ view: 'quiz', i, options: o }); };
- const answer = (k) => { const v = HOOKS.hv; if (!v || v.view !== 'quiz') return; const ok = k === v.i; if (ok) { confetti(); st.heroQ = (st.heroQ || 0) + 1; save(); if (window.questProg) { try { window.questProg('quiz'); } catch (e) {} } } setH({ view: 'answer', i: v.i, ok }); };
- Object.assign(HOOKS, { heroAlbum: album, heroPick: (i) => { close(); if (st.heroes[i]) card(i); else flyH(HEROES[i]); }, heroGame: game, heroAnswer: answer, heroFly: (i) => { close(); flyH(HEROES[i]); }, heroClose: close, heroShare: shareAlbum });
- HEROES.forEach((h, i) => { const b = document.createElement('button'); b.className = 'hero'; b.textContent = h.e; b.onclick = (e) => { e.stopPropagation(); card(i); }; $('labels').appendChild(b); h.el = b; h.y = H(h.x, h.z) + 6; h.vis = false; });
- paintBtn(); let lang0 = L(), hv = new THREE.Vector3(), yk = 0;
- const s0 = window._sndStep; window._sndStep = (dt) => { if (s0) s0(dt); if (L() !== lang0) { lang0 = L(); paintBtn(); } const cp = camera.position, W = innerWidth, Hh = innerHeight; yk += dt; const re = yk > 3; if (re) yk = 0;
-  HEROES.forEach(h => { if (re) h.y = H(h.x, h.z) + 6; const d = Math.hypot(h.x - cp.x, h.y - cp.y, h.z - cp.z); let vis = d < 9000; if (vis) { hv.set(h.x, h.y, h.z).project(camera); vis = hv.z < 1 && Math.abs(hv.x) < 1.05 && Math.abs(hv.y) < 1.05; } if (vis) { const sc = d > 2500 ? .7 : 1; h.el.style.transform = `translate(${(hv.x*.5+.5)*W}px, ${(-hv.y*.5+.5)*Hh}px) translate(-50%,-100%) scale(${sc})`; if (!h.vis) { h.el.style.display = 'block'; h.vis = true; } } else if (h.vis) { h.el.style.display = 'none'; h.vis = false; } }); };
-
- /* "History in 60 seconds": a flight through ten moments with short captions, like social-media stories */
- 
- let si = -1, sT = 0, sOn = false; const DUR = 7, setS = (v) => { HOOKS.sv = v; bridge.notify(); };
- const sShow = (i) => { si = i; sT = 0; if (i >= TSTORY.length) { sOn = false; setS({ end: true }); confetti(); document.body.classList.remove('cine'); return; }
-  const q = TSTORY[i], to = new THREE.Vector3(q.x, H(q.x, q.z), q.z), a = i*.9 + .6; flight = { t: 0, ft: controls.target.clone(), fc: camera.position.clone(), tt: to, tc: new THREE.Vector3(q.x + q.d*Math.sin(a)*.8, to.y + q.d*.5 + 60, q.z + q.d*Math.cos(a)*.8), p: null, dur: 3 };
-  setS({ i }); };
- const sEnd = () => { sOn = false; setS(null); document.body.classList.remove('cine'); if (SP_) { sky(SP_[0], SP_[1]); SP_ = null; save(); } }; let SP_ = null;
- const sStart = () => { HOOKS.hv = null; HOOKS.cv = null; sOn = true; if (!SP_) SP_ = [st.weather, st.time]; sky('jasno', 14); document.body.classList.add('cine'); sShow(0); };
- Object.assign(HOOKS, { storyStart: sStart, storyGo: (d) => sShow(Math.max(0, si + d)), storyEnd: sEnd, storyHeroes: () => { sEnd(); album(); } });
- const s1 = window._sndStep; window._sndStep = (dt) => { if (s1) s1(dt); if (!sOn || si < 0 || si >= TSTORY.length) return; sT += dt; if (sT > DUR) sShow(si + 1); };
-
- /* Map challenge: a place is named, the player taps where it is; points by distance. Question pools depend on the school grade. */
- 
- const DANUBE = [[-15455, -20524], [-12471, -18681], [-8419, -18180], [-451, -16685], [3112, -16762], [4913, -16431], [9951, -18992], [12031, -20058], [20733, -22000]], COAST = [[29800, -14200], [27200, -11700], [25800, -8200], [25000, -5700], [23500, -4000], [25200, -1200]];
- const segD = (x, z, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0])*dx + (z - a[1])*dz)/(dx*dx + dz*dz || 1))); return [a[0] + dx*t, a[1] + dz*t]; };
- const nearLine = (x, z, Lp) => { let best = null, bd = 1e12; for (let k = 1; k < Lp.length; k++) { const q = segD(x, z, Lp[k-1], Lp[k]), d = Math.hypot(q[0] - x, q[1] - z); if (d < bd) { bd = d; best = q; } } return best; };
- const setC = (v) => { HOOKS.cv = v; bridge.notify(); };
- const pinG = document.createElement('div'), pinT = document.createElement('div'); pinG.className = pinT.className = 'cpin'; pinG.textContent = '📍'; pinT.innerHTML = '✅<span></span>'; $('labels').appendChild(pinG); $('labels').appendChild(pinT);
- const CH = { on: false, wait: false, i: 0, sc: 0, list: [], g: null, t: null }; st.chalBest = st.chalBest || {};
- const cTarget = (id) => { if (typeof id === 'object') return id; if (typeof id === 'number') { const p = POI.find(q => q.id === id); return { x: p.x, z: p.z, n: p.name, r: 250, fact: p.desc }; } const q = CHX[id]; return { kind: typeof q[0] === 'string' ? q[0] : '', x: +q[0] || 0, z: q[1], n: q[2][L()], r: q[3] || 250, fact: '' }; };
- const overview = () => { if (CH.loc) { const y = H(CH.loc[0], CH.loc[1]); flight = { t: 0, ft: controls.target.clone(), fc: camera.position.clone(), tt: new THREE.Vector3(CH.loc[0], y, CH.loc[1]), tc: new THREE.Vector3(CH.loc[0], y + 5200, CH.loc[1] + 1500), p: null, dur: 1.4 }; return; } flight = { t: 0, ft: controls.target.clone(), fc: camera.position.clone(), tt: new THREE.Vector3(6150, 0, -6600), tc: new THREE.Vector3(6150, 27000, 9000), p: null, dur: 1.6 }; };
- const pickFar = (cx, cy) => { const r = $('gl').getBoundingClientRect(), v = new THREE.Vector3((cx - r.left)/r.width*2 - 1, -(cy - r.top)/r.height*2 + 1, .5).unproject(camera).sub(camera.position).normalize(), o = camera.position; let t = 0, prev = 0; for (let i = 0; i < 6000 && t < 90000; i++) { t += Math.max(2, t*.01); const x = o.x + v.x*t, y = o.y + v.y*t, z = o.z + v.z*t; if (y < Math.max(H(x, z), -15.9)) { let a = prev, b = t; for (let k = 0; k < 18; k++) { const m = (a + b)/2; if (o.y + v.y*m < Math.max(H(o.x + v.x*m, o.z + v.z*m), -15.9)) b = m; else a = m; } return [o.x + v.x*b, o.z + v.z*b]; } prev = t; } return null; };
- const cPaintBtn = () => bridge.notify();
- const sky = (w, t) => { st.weather = w; st.time = t; try { applyLang(); paint(); light(); } catch (e) {} };
- const cEndGame = () => { if (CH.prev) { sky(CH.prev[0], CH.prev[1]); CH.prev = null; save(); } CH.on = false; CH.wait = false; setC(null); pinG.style.display = pinT.style.display = 'none'; document.body.classList.remove('chal-h'); };
- const cAsk = () => { const id = CH.list[CH.i]; CH.t = cTarget(id); CH.g = null; CH.wait = true; pinG.style.display = pinT.style.display = 'none'; overview();
-  setC({ view: 'ask', round: CH.i + 1, score: CH.sc, name: CH.t.n }); };
- const cAnswer = (x, z) => { const T_ = CH.t, g = st.grade || 'all', R_ = CH.loc ? (g === 'g1' ? 2500 : 1500) : g === 'g1' ? 9000 : g === 'g2' ? 6000 : 4000, r = T_.r + (g === 'g1' ? (CH.loc ? 80 : 800) : 0); let tx = T_.x, tz = T_.z;
-  if (T_.kind === 'dan') { const q = nearLine(x, z, DANUBE); tx = q[0]; tz = q[1]; } else if (T_.kind === 'sea') { if (BGC && patchH(BGC.dem, x, z) <= -15.9 && x > 21000) { tx = x; tz = z; } else { const q = nearLine(x, z, COAST); tx = q[0]; tz = q[1]; } }
-  const d = Math.hypot(tx - x, tz - z), pts = d <= r ? 100 : Math.max(0, Math.round(100*(1 - (d - r)/R_))), stars = pts >= 80 ? 3 : pts >= 50 ? 2 : pts >= 20 ? 1 : 0; CH.sc += pts; CH.wait = false; CH.g = [x, z]; CH.tp = [tx, tz]; pinT.lastChild.textContent = T_.n; if (pts >= 80) confetti();
-  setC({ view: 'answer', round: CH.i + 1, score: CH.sc, hit: d <= r, km: d < 2000 ? (d/100).toFixed(1) : String(Math.round(d/100)), stars, pts, fact: T_.fact || '' }); };
- const cFinish = () => { CH.wait = false; pinG.style.display = pinT.style.display = 'none'; CH.g = null; const g = st.grade || 'all'; if (CH.sc > (st.chalBest[g] || 0)) { st.chalBest[g] = CH.sc; save(); } cPaintBtn(); bridge.emit('score', { game: 'challenge', grade: g, score: CH.sc }); if (CH.sc >= 300) confetti(); const stars = CH.sc >= 400 ? 3 : CH.sc >= 250 ? 2 : CH.sc >= 100 ? 1 : 0;
-  setC({ view: 'end', score: CH.sc, best: st.chalBest[g] || CH.sc, stars }); };
- const cShare = async () => { const url = location.origin + location.pathname, text = CT.msg[L()].replace('{s}', CH.sc); try { if (navigator.share) { await navigator.share({ title: CT.ttl[L()], text, url }); return; } } catch (e) {} try { await navigator.clipboard.writeText(text + ' ' + url); const t = $('toast'); t.textContent = '🔗 ✓'; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2500); } catch (e) {} };
- const cStart = () => { const g = st.grade || 'all'; let pool = (g === 'all' ? CHP.g2.concat(CHP.g3) : CHP[g]).slice(); CH.loc = null;
-  { const tg = controls.target, cp = camera.position, dist = Math.hypot(cp.x - tg.x, cp.y - tg.y, cp.z - tg.z); if (dist < 5000) { const near = []; REGIONS.forEach(r => r.places.forEach(q => { if (q[3] && q[2] !== 'peak' && q[2] !== 'hamlet' && Math.hypot(q[0] - tg.x, q[1] - tg.z) < 2600) near.push(q); })); if (near.length >= 8) { CH.loc = [tg.x, tg.z]; pool = near.map(q => ({ x: q[0], z: q[1], n: bgName(q[3], q[4]), r: 60, fact: '' })); } } } CH.list = []; while (CH.list.length < 5 && pool.length) CH.list.push(pool.splice(Math.floor(Math.random()*pool.length), 1)[0]); CH.i = 0; CH.sc = 0; CH.on = true; if (!CH.prev) CH.prev = [st.weather, st.time]; sky('jasno', 13); HOOKS.hv = null; sOn = false; HOOKS.sv = null; document.body.classList.toggle('chal-h', g !== 'g1' || !!CH.loc); if (innerWidth <= 700) $('brand').classList.add('min'); cAsk(); };
- Object.assign(HOOKS, { chalStart: cStart, chalNext: () => { CH.i++; if (CH.i >= 5) cFinish(); else cAsk(); }, chalEnd: cEndGame, chalShare: cShare });
- { let d0 = null; const gl = $('gl'); gl.addEventListener('pointerdown', e => { d0 = [e.clientX, e.clientY, performance.now()]; }); gl.addEventListener('pointerup', e => { if (!d0 || !CH.on || !CH.wait || flight) { d0 = null; return; } const mv = Math.hypot(e.clientX - d0[0], e.clientY - d0[1]), dt = performance.now() - d0[2]; d0 = null; if (mv > 8 || dt > 700) return; const q = pickFar(e.clientX, e.clientY); if (q) cAnswer(q[0], q[1]); }); }
- let cl_ = -1, cg_ = ''; const s2 = window._sndStep; window._sndStep = (dt) => { if (s2) s2(dt); if (cl_ !== L() || cg_ !== st.grade) { cl_ = L(); cg_ = st.grade; cPaintBtn(); } if (!CH.on || !CH.g) return; const W = innerWidth, Hh = innerHeight; [[pinG, CH.g], [pinT, CH.tp]].forEach(([el, q]) => { hv.set(q[0], Math.max(H(q[0], q[1]), -15.9), q[1]).project(camera); const vis = hv.z < 1 && Math.abs(hv.x) < 1.1 && Math.abs(hv.y) < 1.1; el.style.display = vis ? 'block' : 'none'; if (vis) el.style.transform = `translate(${(hv.x*.5+.5)*W}px, ${(-hv.y*.5+.5)*Hh}px) translate(-50%,-100%)`; }); };
-}
-/* ---------- borders of provinces and municipalities (built with the detail tiles: tiles/borders.json) ---------- */
-{ const BT = ['Borders of provinces and municipalities','Граници на области и общини','Hranice oblastí a obcí','Hranice oblastí a obcí','Grenzen der Provinzen und Gemeinden']; let J_ = null, grp = null, bl_ = -1; const labs = [], bv = new THREE.Vector3(); if (st.borders === undefined) st.borders = true;
- fetch(TILES + 'borders.json').then(r => r.ok ? r.json() : null).then(j => { if (j && j.v === 1) J_ = j; }).catch(() => {});
- const build = () => { grp = new THREE.Group(); const hy = (x, z) => Math.max(H(x, z), -15.9) + 2;
-  const mk = (L, col, op) => { const P = []; L.forEach(f => { for (let k = 2; k < f.length; k += 2) { const ax = f[k-2], az = f[k-1], bx = f[k], bz = f[k+1], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az)/150)); for (let q = 0; q < n; q++) { const x1 = ax + (bx - ax)*q/n, z1 = az + (bz - az)*q/n, x2 = ax + (bx - ax)*(q + 1)/n, z2 = az + (bz - az)*(q + 1)/n; P.push(x1, hy(x1, z1), z1, x2, hy(x2, z2), z2); } } }); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); const m = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: op, depthTest: false })); m.frustumCulled = false; m.renderOrder = 5; grp.add(m); };
-  mk(J_.l8, '#7b3fa0', .5); mk(J_.l6, '#c0392b', .9); scene.add(grp); grp.visible = !!st.borders;
-  [[J_.p, 'p'], [J_.m, 'm']].forEach(([L, k]) => L.forEach(q => labs.push({ x: q[0], z: q[1], y: H(q[0], q[1]) + 30, n: q[2], ne: q[3], k, el: null, vis: false }))); };
- HOOKS.setBorders = (on) => { st.borders = !!on; save(); if (grp) grp.visible = st.borders; bridge.notify(); }; HOOKS.bordersLabel = () => BT[LI()];
- const s3 = window._sndStep; window._sndStep = (dt) => { if (s3) s3(dt); if (bl_ !== LI()) { bl_ = LI(); bridge.notify(); labs.forEach(l => { if (l.el) l.el.textContent = bgName(l.n, l.ne); }); }
-  if (!grp) { if (J_ && BGC) build(); return; } const cp = camera.position, tg = controls.target, dist = Math.hypot(cp.x - tg.x, cp.y - tg.y, cp.z - tg.z), W = innerWidth, Hh = innerHeight;
-  labs.forEach(l => { let vis = st.borders && (l.k === 'p' ? dist > 1500 && dist < 60000 : dist > 300 && dist < 7000 && Math.hypot(l.x - tg.x, l.z - tg.z) < 5000); if (vis) { bv.set(l.x, l.y, l.z).project(camera); vis = bv.z < 1 && Math.abs(bv.x) < 1.05 && Math.abs(bv.y) < 1.05; }
-   if (vis) { if (!l.el) { l.el = document.createElement('div'); l.el.className = 'adm' + (l.k === 'm' ? ' m' : ''); l.el.textContent = bgName(l.n, l.ne); $('labels').appendChild(l.el); } l.el.style.transform = `translate(${(bv.x*.5+.5)*W}px, ${(-bv.y*.5+.5)*Hh}px) translate(-50%,-50%)`; if (!l.vis) { l.el.style.display = 'block'; l.vis = true; } } else if (l.vis) { l.el.style.display = 'none'; l.vis = false; } }); };
-}
+/* What the engine's modules may read and change. Getters, so a module always sees the current value
+   and nothing is touched before it exists. Add a name here when a module needs it. */
+const E = {
+ get $() { return $; },
+ get BGC() { return BGC; }, set BGC(v) { BGC = v; },
+ get CHEP() { return CHEP; }, set CHEP(v) { CHEP = v; },
+ get EAST() { return EAST; }, set EAST(v) { EAST = v; },
+ get H() { return H; },
+ get HOOKS() { return HOOKS; },
+ get LI() { return LI; },
+ get LMK() { return LMK; },
+ get PAMP() { return PAMP; }, set PAMP(v) { PAMP = v; },
+ get POI() { return POI; },
+ get PROV() { return PROV; }, set PROV(v) { PROV = v; },
+ get REGIONS() { return REGIONS; },
+ get RES_MAN() { return RES_MAN; }, set RES_MAN(v) { RES_MAN = v; },
+ get SEASONS() { return SEASONS; },
+ get SG() { return SG; },
+ get TOWN_MAN() { return TOWN_MAN; }, set TOWN_MAN(v) { TOWN_MAN = v; },
+ get WEATHER() { return WEATHER; },
+ get applyLang() { return applyLang; },
+ get bgName() { return bgName; },
+ get camera() { return camera; },
+ get controls() { return controls; },
+ get flight() { return flight; }, set flight(v) { flight = v; },
+ get flyTo() { return flyTo; },
+ get installTown() { return installTown; },
+ get light() { return light; },
+ get paint() { return paint; },
+ get patchH() { return patchH; },
+ get save() { return save; },
+ get scene() { return scene; },
+ get showErr() { return showErr; },
+ get sm() { return sm; },
+ get st() { return st; },
+ get unloadTown() { return unloadTown; },
+};
+installSound(E);
+installTiles(E);
+installShare(E);
+installGames(E);
+installBorders(E);
 /* ---------- every town and village can be collected by flying close to it ---------- */
 { const VT_ = ['Towns and villages visited','Посетени градове и села','Navštívená města a vesnice','Navštívené mestá a dediny','Besuchte Städte und Dörfer']; st.vil = st.vil || {}; let tk = 0, lg = -1, n0 = -1;
  const paintV = () => { const n = Object.keys(st.vil).length; lg = LI(); n0 = n; $('vilc').textContent = '🏘 ' + VT_[LI()] + ': ' + n; };
