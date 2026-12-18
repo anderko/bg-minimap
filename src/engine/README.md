@@ -22,12 +22,19 @@ How it is being split:
    What a section declares and the rest of the engine uses comes back as an object of
    accessors (`const tools = installTools(E)`, then `tools.renderTools()`).
 
-   Done: `pamporovo.js`, `chirpan.js` (detailed towns), `province.js` (regions),
-   `tools.js` (school tools), `ground.js` (walk and tour), `sound.js`, `tiles.js`,
-   `share.js`, `games.js`, `borders.js`.
-   Left in `legacy.js` (about 1,440 lines): content wiring, terrain, the Plovdiv city
-   and village builders, OSM villages, animals and life, conditions (season, light,
-   weather), UI glue, modes and quests, navigation, the loop, country layer and labels.
+   Done (20 modules): `city.js`, `villages.js`, `osm.js` (Plovdiv and the Rodopi
+   villages), `animals.js`, `life.js` (traffic, people, birds, clouds), `conditions.js`
+   (season, light, weather), `modes.js` (grades, quests), `places.js` (cards, search
+   index, flights, collecting), `navigation.js`, `loop.js`, `pamporovo.js`,
+   `chirpan.js` (detailed towns), `province.js`, `tools.js`, `ground.js`, `sound.js`,
+   `tiles.js`, `share.js`, `games.js`, `borders.js`.
+   Left in `legacy.js` (about 620 lines): loading the data files, state and settings,
+   terrain and the scene, UI glue (language, diary data, layers), the country layer
+   with all settlements, and the wiring that installs the modules.
+
+   Module handles (`let city, villages, …`) are declared at the top of `startEngine()`
+   and set where each module is installed. Code that runs before a module exists must
+   check the handle, as `applyLang()` does for `modes` and `places`.
 
    The move is done by `tools/refactor/extract.cjs <legacy.js> <name> <first line>
    <last line>`. It uses scope analysis to find what the section reads from the engine,
