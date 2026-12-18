@@ -1,5 +1,10 @@
 # Bulgaria 3D
 
+> **Branch `app-v2`: rewrite in progress.** The map is being turned into an app with a
+> React UI and, later, an API on Cloudflare Workers. `npm install`, then `npm run dev`
+> to work on it and `npm run build` to build it. The public site is still built from
+> `mapa-v1`. See `src/engine/README.md` for the plan.
+
 Interactive 3D map of Bulgaria in the browser (three.js r128, no build step): detailed Plovdiv and Rodopi municipality, Plovdiv and Stara Zagora provinces, mountain resorts, big cities, and every town and village of the country. Formerly called Rodopi 3D.
 
 Live: https://anderko.github.io/bg-minimap/

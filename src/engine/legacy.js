@@ -10,6 +10,8 @@ import { HEROES } from '../content/heroes';
 import { TSTORY, HCRED } from '../content/history';
 import { CHX } from '../content/challenge';
 
+import { bridge } from './bridge';
+
 const THREE = Object.assign({}, T, { MapControls });
 
 export async function startEngine() {
@@ -839,6 +841,7 @@ scene.fog = new THREE.Fog('#93c6ea', 400, 1200);
 /* ---------- conditions ---------- */
 let LUV = null;
 function paint(){
+ bridge.notify();
  const P = PAL[st.season], snow = st.season === 'zima' ? 1 : st.weather === 'snih' ? .85 : 0;
  const line = (DEM ? { jaro:95*VEX, leto:999, podzim:100*VEX, zima:32*VEX } : { jaro:150, leto:400, podzim:165, zima:60 })[st.season] - (st.weather === 'snih' ? 30 : 0);
  const col = tg.attributes.color, c = new THREE.Color(), tn = tg.attributes.normal;
@@ -906,7 +909,7 @@ function light(){
  pMat.size = st.weather === 'snih' ? 1.1 : .45;
  pMat.color.set(st.weather === 'snih' ? '#ffffff' : '#b9cde0');
  window._sunDir = new THREE.Vector3(Math.cos(a)*300, Math.max(30, elev*300), 140);
- $('tlab').textContent = `${String(Math.floor(t)%24).padStart(2,'0')}:${String(Math.round((t%1)*60)).padStart(2,'0')}`;
+ bridge.notify();
 }
 
 /* ---------- UI ---------- */
@@ -923,15 +926,18 @@ function applyLang(){
  $('lttl').textContent = t.layers; renderLayers();
  seg($('mode'), GRADES, [LT.mode[LI()][0], '1–4', '5–7', '8–12'], 'grade', applyGrade); { const gl_ = ['School grade','Клас','Ročník','Ročník','Klassenstufe'][LI()]; $('mode').setAttribute('aria-label', gl_); $('mode').title = gl_; }
  if (typeof renderQuests === 'function') { $('qttl').textContent = lt('quests'); $('qask').textContent = lt('ask'); $('tlttl').textContent = lt('tl'); renderQuests(); applyEra(); }
- $('cfly').textContent = t.fly; $('cclose').textContent = t.close; $('ltime').textContent = t.time; $('lseason').textContent = t.season; $('lweather').textContent = t.weather;
- seg($('season'), SEASONS, t.seasons, 'season', paint); seg($('weather'), WEATHER, t.wx, 'weather', paint);
+ $('cfly').textContent = t.fly; $('cclose').textContent = t.close;
+ bridge.notify();
  seg($('lang'), LANGS, LANGS.map(l => l.toUpperCase()), 'lang', applyLang);
  POI.forEach(p => { if (p.el) p.el.lastChild.textContent = p.name; });
  if (typeof renderDiary === 'function' && POI[0].el) renderDiary();
  if (cur) { if (cur.sight) selectSight(cur.sight, false); else select(cur, false); }
 }
-$('time').value = st.time;
-$('time').oninput = (e) => { st.time = +e.target.value; save(); light(); };
+bridge.connect(() => ({ lang: st.lang, season: st.season, weather: st.weather, time: st.time }), {
+ setTime(t) { st.time = t; save(); light(); },
+ setSeason(v) { st.season = v; save(); paint(); },
+ setWeather(v) { st.weather = v; save(); paint(); },
+});
 
 let cur = null;
 const poiY = p => H(p.x, p.z) + (p.id === 10 ? 12 : p.id === 7 ? 10 : 4), sgY = q => H(q.x, q.z) + (q.c === 'wf' ? 7 : q.c === 'mo' ? 3.4 : q.c === 'an' ? (q.sp === 'stork' ? 3.2 : 1.8) : 2.5);
@@ -2200,7 +2206,7 @@ function frameBody(){
  const applyHash = () => { const p = decodeURIComponent(location.hash.slice(1)).split(','); if (p.length < 5) return false; const lat = +p[0], lon = +p[1], d = Math.max(12, Math.min(34000, +p[2]/10)), az = +p[3]*Math.PI/180, po = Math.max(.05, Math.min(1.42, +p[4]*Math.PI/180)); if (![lat, lon, d, az, po].every(isFinite) || lat < 41 || lat > 44.5 || lon < 22 || lon > 29) return false;
   const x = (lon - 24.749)*8257, z = (42.142 - lat)*11132, y = H(x, z); controls.target.set(x, y, z); camera.position.set(x + d*Math.sin(po)*Math.sin(az), y + d*Math.cos(po), z + d*Math.sin(po)*Math.cos(az)); controls.update(); flight = null; if (!BGC) window._hv = 1;
   if (SEASONS.includes(p[5])) st.season = p[5]; if (isFinite(+p[6]) && p[6] !== undefined && p[6] !== '') st.time = Math.max(0, Math.min(24, +p[6])); if (WEATHER.includes(p[7])) st.weather = p[7];
-  try { $('time').value = st.time; applyLang(); paint(); light(); } catch (e) {} return true; };
+  try { applyLang(); paint(); light(); } catch (e) {} return true; };
  try { if (location.hash.length > 8) applyHash(); } catch (e) {}
  addEventListener('hashchange', () => { try { if (location.hash !== last) applyHash(); } catch (e) {} });
  let last = '', tk = 0; const step0 = window._liveStep; window._liveStep = (dt) => { if (step0) step0(dt); tk += dt; if (tk < 1.2 || flight) return; tk = 0; const h = viewHash(); if (h !== last) { last = h; try { history.replaceState(null, '', h); } catch (e) {} } };
@@ -2278,7 +2284,7 @@ body.chal-h .vtx,body.chal-h .lbl,body.chal-h .plbl,body.chal-h .hero,body.chal-
  const overview = () => { if (CH.loc) { const y = H(CH.loc[0], CH.loc[1]); flight = { t: 0, ft: controls.target.clone(), fc: camera.position.clone(), tt: new THREE.Vector3(CH.loc[0], y, CH.loc[1]), tc: new THREE.Vector3(CH.loc[0], y + 5200, CH.loc[1] + 1500), p: null, dur: 1.4 }; return; } flight = { t: 0, ft: controls.target.clone(), fc: camera.position.clone(), tt: new THREE.Vector3(6150, 0, -6600), tc: new THREE.Vector3(6150, 27000, 9000), p: null, dur: 1.6 }; };
  const pickFar = (cx, cy) => { const r = $('gl').getBoundingClientRect(), v = new THREE.Vector3((cx - r.left)/r.width*2 - 1, -(cy - r.top)/r.height*2 + 1, .5).unproject(camera).sub(camera.position).normalize(), o = camera.position; let t = 0, prev = 0; for (let i = 0; i < 6000 && t < 90000; i++) { t += Math.max(2, t*.01); const x = o.x + v.x*t, y = o.y + v.y*t, z = o.z + v.z*t; if (y < Math.max(H(x, z), -15.9)) { let a = prev, b = t; for (let k = 0; k < 18; k++) { const m = (a + b)/2; if (o.y + v.y*m < Math.max(H(o.x + v.x*m, o.z + v.z*m), -15.9)) b = m; else a = m; } return [o.x + v.x*b, o.z + v.z*b]; } prev = t; } return null; };
  const cPaintBtn = () => { $('hct').textContent = '🎯 ' + CT.ttl[L()]; const b = st.chalBest[st.grade || 'all']; $('hcb').textContent = b ? CT.best[L()] + ' ' + b : ''; };
- const sky = (w, t) => { st.weather = w; st.time = t; try { $('time').value = t; applyLang(); paint(); light(); } catch (e) {} };
+ const sky = (w, t) => { st.weather = w; st.time = t; try { applyLang(); paint(); light(); } catch (e) {} };
  const cEndGame = () => { if (CH.prev) { sky(CH.prev[0], CH.prev[1]); CH.prev = null; save(); } CH.on = false; CH.wait = false; cb.hidden = true; pinG.style.display = pinT.style.display = 'none'; document.body.classList.remove('chal-h'); };
  const cAsk = () => { const id = CH.list[CH.i]; CH.t = cTarget(id); CH.g = null; CH.wait = true; pinG.style.display = pinT.style.display = 'none'; overview();
   cb.innerHTML = `<div class="rd">🎯 ${CT.ttl[L()]} · ${CT.round[L()]} ${CH.i + 1}/5 · ${CH.sc}</div><h3>${esc(CT.ask[L()].replace('{n}', CH.t.n))}</h3><div class="rw"><button class="m" data-a="x">${HT.close[L()]}</button></div>`; cb.querySelector('[data-a=x]').onclick = cEndGame; };

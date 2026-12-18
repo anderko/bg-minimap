@@ -1,0 +1,29 @@
+# Type-checks and builds the new app on its branch. It does not deploy anything:
+# the public site is still built from mapa-v1 by deploy.yml.
+name: Build app (v2)
+
+on:
+  push:
+    branches: [app-v2]
+  pull_request:
+    branches: [app-v2]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist
+          retention-days: 7
