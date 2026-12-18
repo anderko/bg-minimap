@@ -12,10 +12,10 @@ How it is being split:
    the element the old markup used, reads engine state with `useEngine()` and
    calls `bridge.actions`. The engine must not touch that panel's DOM any more.
    Done so far: time / season / weather bar, language and grade switches, the whole
-   diary (header, tabs, places, quests, timeline, layers, borders, reset), the place
-   card, search, and the class leaderboard. Still in the engine: quiz, lessons,
-   heroes album, history flight, map challenge, the tool buttons, the view buttons
-   and the mobile diary button.
+   diary, the place card, search, the class leaderboard, and the three games (heroes
+   album and guessing game, history flight, map challenge): the engine runs the game
+   and publishes what to show, React draws it. Still in the engine: quiz, lessons and
+   the other school tools, the tool buttons, the view buttons, the mobile diary button.
 3. **Engine parts** (terrain, towns, tiles, labels, audio, learning modes) become
    modules that receive what they need instead of sharing one closure.
 

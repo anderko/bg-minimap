@@ -2,12 +2,14 @@ import { createRoot } from 'react-dom/client';
 import './styles/base.css';
 import './styles/panels.css';
 import './styles/classbox.css';
+import './styles/games.css';
 import { applyContentOverrides } from './api';
 import { startEngine } from './engine/legacy.js';
 import { Card } from './ui/Card';
 import { ClassBox } from './ui/ClassBox';
 import { ControlBar } from './ui/ControlBar';
 import { Diary } from './ui/Diary';
+import { GameButtons, Games } from './ui/Games';
 import { Search } from './ui/Search';
 import { Selectors } from './ui/Selectors';
 
@@ -19,7 +21,8 @@ mount('selectors', <Selectors />);
 mount('classbox', <ClassBox />);
 mount('card', <Card />);
 mount('srch', <Search />);
-mount('ui-root', <Diary />);
+mount('kidrow', <GameButtons />);
+mount('ui-root', <><Diary /><Games /></>);
 
 // Text corrections from the database have to be in place before the engine reads the content.
 applyContentOverrides()

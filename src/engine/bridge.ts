@@ -27,6 +27,39 @@ export interface Quest { icon: string; name: string; desc: string; value: number
 /** A category of points of interest that can be shown or hidden on the map. */
 export interface Layer { c: string; icon: string; label: string; on: boolean }
 
+/** Heroes of Bulgaria panel. i is an index into HEROES. */
+export type HeroView =
+  | { view: 'album' }
+  | { view: 'card'; i: number; fresh: boolean; /** next uncollected hero, or -1 */ next: number }
+  | { view: 'quiz'; i: number; options: number[] }
+  | { view: 'answer'; i: number; ok: boolean };
+/** History in 60 seconds: a moment (index into TSTORY) or the closing screen. */
+export type StoryView = { i: number } | { end: true };
+/** Map challenge: five rounds, then the result. */
+export type ChallengeView =
+  | { view: 'ask'; round: number; score: number; name: string }
+  | { view: 'answer'; round: number; score: number; hit: boolean; km: string; stars: number; pts: number; fact: string }
+  | { view: 'end'; score: number; best: number; stars: number };
+
+export interface GameActions {
+  heroAlbum(): void;
+  /** From the album: open the card if collected, otherwise fly to the hero. */
+  heroPick(i: number): void;
+  heroGame(): void;
+  heroAnswer(i: number): void;
+  heroFly(i: number): void;
+  heroClose(): void;
+  heroShare(): void;
+  storyStart(): void;
+  storyGo(delta: number): void;
+  storyEnd(): void;
+  storyHeroes(): void;
+  chalStart(): void;
+  chalNext(): void;
+  chalEnd(): void;
+  chalShare(): void;
+}
+
 export interface SearchResult {
   /** Icon markup comes from the engine's own icon set. */
   hits: { label: string; sub: string; icon: string }[];
@@ -57,6 +90,13 @@ export interface EngineState {
   borders: boolean;
   bordersLabel: string;
   card: CardData | null;
+  hero: HeroView | null;
+  story: StoryView | null;
+  chal: ChallengeView | null;
+  /** Indexes of collected heroes, comma-separated. */
+  heroesGot: string;
+  /** Best Map challenge score for the current grade. */
+  chalBest: number;
   searchPlaceholder: string;
 }
 
@@ -74,6 +114,7 @@ export interface EngineActions {
   flyOverview(): void;
   toggleDiaryCollapsed(): void;
   hideDiary(): void;
+  games: GameActions;
   askQuiz(): void;
   setEra(era: number): void;
   toggleLayer(category: string): void;
@@ -98,13 +139,15 @@ type Reader = () => Omit<EngineState, 'ready'>;
 
 let state: EngineState = {
   ready: false, lang: 'en', grade: 'all', season: 'leto', weather: 'jasno', time: 15,
-  visited: '', diaryTab: 'p', openGroups: '0', diaryCollapsed: false, quests: { items: [], done: 0 }, layers: [], era: 0, borders: true, bordersLabel: '', card: null, searchPlaceholder: '',
+  visited: '', diaryTab: 'p', openGroups: '0', diaryCollapsed: false, quests: { items: [], done: 0 }, layers: [], era: 0, borders: true, bordersLabel: '', card: null, hero: null, story: null, chal: null, heroesGot: '', chalBest: 0, searchPlaceholder: '',
 };
 let read: Reader | null = null;
 const listeners = new Set<() => void>();
 const handlers: { [K in keyof EngineEvents]?: Set<(e: EngineEvents[K]) => void> } = {};
 const nothing = () => {};
+const idleGames = new Proxy({}, { get: () => nothing }) as GameActions;
 const idle: EngineActions = {
+  games: idleGames,
   setTime: nothing, setSeason: nothing, setWeather: nothing, setLang: nothing, setGrade: nothing, selectPlace: nothing, setDiaryTab: nothing,
   setGroupOpen: nothing, flyOverview: nothing, toggleDiaryCollapsed: nothing, hideDiary: nothing,
   askQuiz: nothing, setEra: nothing, toggleLayer: nothing, setBorders: nothing, resetDiary: nothing,
