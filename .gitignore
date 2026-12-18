@@ -1,3 +1,11 @@
 node_modules
 dist
 *.local
+.wrangler
+.dev.vars
+
+.dev.vars*
+!.dev.vars.example
+.env*
+!.env.example
+.cloudflare/

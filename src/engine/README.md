@@ -20,6 +20,7 @@ How it is being split:
 
 Rules while this is in progress:
 
-- `bridge.ts` is the only link between React and the engine.
+- `bridge.ts` is the only link between React and the engine: state snapshot, actions,
+  and events (`bridge.emit` / `bridge.on`, e.g. a finished game).
 - Keep three.js at r128 until the engine is split; upgrading is a separate step.
 - After each move, load the build and check the browser console is clean.

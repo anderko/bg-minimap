@@ -43,6 +43,12 @@ export interface EngineActions {
   hideDiary(): void;
 }
 
+/** Things that happen in the engine and that the UI or the API may care about. */
+export interface EngineEvents {
+  /** A game was finished. */
+  score: { game: 'challenge'; grade: Grade; score: number };
+}
+
 type Reader = () => Omit<EngineState, 'ready'>;
 
 let state: EngineState = {
@@ -51,6 +57,7 @@ let state: EngineState = {
 };
 let read: Reader | null = null;
 const listeners = new Set<() => void>();
+const handlers: { [K in keyof EngineEvents]?: Set<(e: EngineEvents[K]) => void> } = {};
 const nothing = () => {};
 const idle: EngineActions = {
   setTime: nothing, setSeason: nothing, setWeather: nothing, setLang: nothing, setGrade: nothing, selectPlace: nothing, setDiaryTab: nothing,
@@ -75,6 +82,18 @@ export const bridge = {
     if (keys.every((k) => next[k] === state[k])) return;
     state = next;
     listeners.forEach((l) => l());
+  },
+
+  /** Called by the engine. */
+  emit<K extends keyof EngineEvents>(name: K, event: EngineEvents[K]) {
+    handlers[name]?.forEach((h) => h(event));
+  },
+
+  /** Listen for an engine event; returns the function that stops listening. */
+  on<K extends keyof EngineEvents>(name: K, handler: (e: EngineEvents[K]) => void) {
+    const set = (handlers[name] ??= new Set()) as Set<(e: EngineEvents[K]) => void>;
+    set.add(handler);
+    return () => { set.delete(handler); };
   },
 
   getState: () => state,

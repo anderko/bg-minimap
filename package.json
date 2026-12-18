@@ -5,17 +5,26 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && tsc --noEmit -p worker && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit && tsc --noEmit -p worker",
+    "db:local": "cf d1 migrations apply 00000000-0000-4000-8000-000000000000 --local",
+    "db:remote": "cf d1 migrations apply 00000000-0000-4000-8000-000000000000",
+    "deploy": "npm run build && cf deploy --prebuilt"
   },
   "dependencies": {
+    "hono": "^5.0.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.128.0"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "^2.0.0",
+    "@cloudflare/workers-types": "^5.20261217.1",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "three": "^0.128.0",
+    "cf": "^1.2.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.4"
   }

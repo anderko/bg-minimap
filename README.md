@@ -1,9 +1,25 @@
 # Bulgaria 3D
 
-> **Branch `app-v2`: rewrite in progress.** The map is being turned into an app with a
-> React UI and, later, an API on Cloudflare Workers. `npm install`, then `npm run dev`
-> to work on it and `npm run build` to build it. The public site is still built from
-> `mapa-v1`. See `src/engine/README.md` for the plan.
+> **Branch `app-v2`: the map as an app.** React UI, the map engine, and an API on
+> Cloudflare Workers (Hono, D1, R2). The public site is still built from `mapa-v1`.
+>
+> ```sh
+> npm install
+> npm run db:local     # create the local database tables (once, and after new migrations)
+> npm run dev          # frontend + API + local database and bucket
+> npm run build        # type-check and build
+> ```
+>
+> - `src/ui/` React panels, `src/engine/` the 3D map (see its README for the split plan),
+>   `src/content/` texts and places, `src/api.ts` calls to the backend.
+> - `worker/index.ts` the API: text corrections (`/api/content/overrides`), classes and
+>   leaderboards (`/api/classes`), and detail tiles from R2 (`/tiles/*`), which are copied
+>   from the old site the first time each one is requested.
+> - `migrations/` database schema. `cloudflare.config.ts` Worker, database and bucket.
+> - To edit texts through the API, set the `ADMIN_TOKEN` secret (locally: copy
+>   `.dev.vars.example` to `.dev.vars`).
+> - First deploy: create the D1 database, put its id in `cloudflare.config.ts` and the `db:*`
+>   scripts, run `npm run db:remote`, then `npm run deploy`. R2 must be enabled on the account.
 
 Interactive 3D map of Bulgaria in the browser (three.js r128, no build step): detailed Plovdiv and Rodopi municipality, Plovdiv and Stara Zagora provinces, mountain resorts, big cities, and every town and village of the country. Formerly called Rodopi 3D.
 
