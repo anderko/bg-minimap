@@ -20,6 +20,12 @@
 >   language; it needs the access key below.
 > - To edit texts through the API, set the `ADMIN_TOKEN` secret (locally: copy
 >   `.dev.vars.example` to `.dev.vars`).
+> - **Mobile apps (Android, iOS)** are the same web app packaged with Capacitor 9, which
+>   needs Node 24. Copy `.env.mobile.example` to `.env.mobile` and set the address of the
+>   deployed site, then `npm run mobile:sync` (builds `dist-mobile` and copies it into
+>   `android/` and `ios/`), then `npm run mobile:android` (Android Studio) or
+>   `npm run mobile:ios` (Xcode, on a Mac). The app id is `com.anderko.bulgaria3d` in
+>   `capacitor.config.ts`; decide on it before the first store release, it cannot change later.
 > - First deploy: create the D1 database, put its id in `cloudflare.config.ts` and the `db:*`
 >   scripts, run `npm run db:remote`, then `npm run deploy`. R2 must be enabled on the account.
 

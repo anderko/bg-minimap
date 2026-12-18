@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Bulgaria 3D</string>
+    <string name="title_activity_main">Bulgaria 3D</string>
+    <string name="package_name">com.anderko.bulgaria3d</string>
+    <string name="custom_url_scheme">com.anderko.bulgaria3d</string>
+</resources>

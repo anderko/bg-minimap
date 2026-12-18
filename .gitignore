@@ -9,3 +9,5 @@ dist
 .env*
 !.env.example
 .cloudflare/
+dist-mobile
+!.env.mobile.example

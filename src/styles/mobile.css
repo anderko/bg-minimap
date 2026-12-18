@@ -1,0 +1,13 @@
+/* Keep the panels clear of the notch, rounded corners and the home indicator.
+   On ordinary screens every inset is 0 and these rules change nothing. */
+#brand{top:max(14px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left))}
+#dtoggle{top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right))}
+#diary{right:max(14px,env(safe-area-inset-right))}
+#ctl{bottom:max(14px,env(safe-area-inset-bottom))}
+#card{left:max(14px,env(safe-area-inset-left))}
+@media(max-width:700px){
+ #diary{top:calc(56px + max(14px,env(safe-area-inset-top)))}
+ #nav{bottom:max(14px,env(safe-area-inset-bottom))!important;right:max(14px,env(safe-area-inset-right))}
+ #card,#chal,#tstory{bottom:max(14px,env(safe-area-inset-bottom))!important}
+ body.ctl-on #card{bottom:170px!important}
+}

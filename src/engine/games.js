@@ -5,6 +5,7 @@ import { HEROES } from '../content/heroes';
 import { THREE } from './three.js';
 import { TSTORY } from '../content/history';
 import { bridge } from './bridge';
+import { PUBLIC_URL } from '../config';
 
 /** @param {import('./context').EngineContext} E engine state and functions shared between the engine's modules */
 export function installGames(E) {
@@ -13,7 +14,7 @@ export function installGames(E) {
  st.heroes = st.heroes || {}; const L = () => LI(), cnt = () => HEROES.filter((h, i) => st.heroes[i]).length;
  const confetti = () => { for (let k = 0; k < 46; k++) { const c = document.createElement('i'); c.className = 'cf'; c.style.left = Math.random()*100 + 'vw'; c.style.background = ['#e0245e', '#f5a623', '#17bf63', '#1da1f2', '#794bc4', '#ffd75e'][k % 6]; c.style.animationDuration = (1.2 + Math.random()*1.4) + 's'; c.style.animationDelay = Math.random()*.3 + 's'; document.body.appendChild(c); setTimeout(() => c.remove(), 3200); } };
  const flyH = (h) => { flyTo({ x: h.x, z: h.z, y: H(h.x, h.z) + 2, sight: true }); };
- const shareAlbum = async () => { const url = location.origin + location.pathname, text = HT.msg[L()].replace('{n}', cnt()).replace('{m}', HEROES.length); try { if (navigator.share) { await navigator.share({ title: HT.ttl[L()], text, url }); return; } } catch (e) {} try { await navigator.clipboard.writeText(text + ' ' + url); const t = $('toast'); t.textContent = '🔗 ✓'; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2500); } catch (e) {} };
+ const shareAlbum = async () => { const url = PUBLIC_URL, text = HT.msg[L()].replace('{n}', cnt()).replace('{m}', HEROES.length); try { if (navigator.share) { await navigator.share({ title: HT.ttl[L()], text, url }); return; } } catch (e) {} try { await navigator.clipboard.writeText(text + ' ' + url); const t = $('toast'); t.textContent = '🔗 ✓'; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2500); } catch (e) {} };
  /* the panels of all three games are drawn by React (src/ui/Games.tsx) from HOOKS.hv / sv / cv */
  const setH = (v) => { HOOKS.hv = v; bridge.notify(); };
  const close = () => setH(null);
@@ -61,7 +62,7 @@ export function installGames(E) {
   setC({ view: 'answer', round: CH.i + 1, score: CH.sc, hit: d <= r, km: d < 2000 ? (d/100).toFixed(1) : String(Math.round(d/100)), stars, pts, fact: T_.fact || '' }); };
  const cFinish = () => { CH.wait = false; pinG.style.display = pinT.style.display = 'none'; CH.g = null; const g = st.grade || 'all'; if (CH.sc > (st.chalBest[g] || 0)) { st.chalBest[g] = CH.sc; save(); } cPaintBtn(); bridge.emit('score', { game: 'challenge', grade: g, score: CH.sc }); if (CH.sc >= 300) confetti(); const stars = CH.sc >= 400 ? 3 : CH.sc >= 250 ? 2 : CH.sc >= 100 ? 1 : 0;
   setC({ view: 'end', score: CH.sc, best: st.chalBest[g] || CH.sc, stars }); };
- const cShare = async () => { const url = location.origin + location.pathname, text = CT.msg[L()].replace('{s}', CH.sc); try { if (navigator.share) { await navigator.share({ title: CT.ttl[L()], text, url }); return; } } catch (e) {} try { await navigator.clipboard.writeText(text + ' ' + url); const t = $('toast'); t.textContent = '🔗 ✓'; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2500); } catch (e) {} };
+ const cShare = async () => { const url = PUBLIC_URL, text = CT.msg[L()].replace('{s}', CH.sc); try { if (navigator.share) { await navigator.share({ title: CT.ttl[L()], text, url }); return; } } catch (e) {} try { await navigator.clipboard.writeText(text + ' ' + url); const t = $('toast'); t.textContent = '🔗 ✓'; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2500); } catch (e) {} };
  const cStart = () => { const g = st.grade || 'all'; let pool = (g === 'all' ? CHP.g2.concat(CHP.g3) : CHP[g]).slice(); CH.loc = null;
   { const tg = controls.target, cp = camera.position, dist = Math.hypot(cp.x - tg.x, cp.y - tg.y, cp.z - tg.z); if (dist < 5000) { const near = []; REGIONS.forEach(r => r.places.forEach(q => { if (q[3] && q[2] !== 'peak' && q[2] !== 'hamlet' && Math.hypot(q[0] - tg.x, q[1] - tg.z) < 2600) near.push(q); })); if (near.length >= 8) { CH.loc = [tg.x, tg.z]; pool = near.map(q => ({ x: q[0], z: q[1], n: bgName(q[3], q[4]), r: 60, fact: '' })); } } } CH.list = []; while (CH.list.length < 5 && pool.length) CH.list.push(pool.splice(Math.floor(Math.random()*pool.length), 1)[0]); CH.i = 0; CH.sc = 0; CH.on = true; if (!CH.prev) CH.prev = [st.weather, st.time]; sky('jasno', 13); HOOKS.hv = null; sOn = false; HOOKS.sv = null; document.body.classList.toggle('chal-h', g !== 'g1' || !!CH.loc); if (innerWidth <= 700) $('brand').classList.add('min'); cAsk(); };
  Object.assign(HOOKS, { chalStart: cStart, chalNext: () => { CH.i++; if (CH.i >= 5) cFinish(); else cAsk(); }, chalEnd: cEndGame, chalShare: cShare });

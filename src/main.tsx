@@ -3,6 +3,7 @@ import './styles/base.css';
 import './styles/panels.css';
 import './styles/classbox.css';
 import './styles/games.css';
+import './styles/mobile.css';
 import { applyContentOverrides } from './api';
 import { startEngine } from './engine/legacy.js';
 import { Card } from './ui/Card';

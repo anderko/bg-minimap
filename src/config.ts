@@ -8,3 +8,6 @@ export const API = `${SERVER}/api/v1`;
 
 /** Detail tiles and the files built next to them (borders, districts, places abroad). */
 export const TILES = SERVER ? `${SERVER}/tiles/` : 'tiles/';
+
+/** Address to put into shared links: the site itself, also when running inside a mobile app. */
+export const PUBLIC_URL = SERVER ? `${SERVER}/` : location.origin + location.pathname;
