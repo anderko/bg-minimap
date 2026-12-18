@@ -147,9 +147,61 @@ def add_named(x, z, t):
 DISTRICTS = []  # city districts and neighbourhoods: [x, z, 'q', name, English name, population]
 
 
+# Extra points of interest for the whole country, written to extras.json:
+# [x, z, category, name, English name, kind, start date, 1 if abandoned / disused / ruined]
+# categories: bu = bunker, mi = military site, mn = mine (kind is 'type:resource'), ab = abandoned village or building
+EXTRAS = []
+LIFE = ('abandoned:', 'disused:', 'ruins:')
+MIL = ('barracks', 'airfield', 'base', 'naval_base', 'range', 'training_area', 'danger_area', 'checkpoint')
+PLACES = ('village', 'hamlet', 'isolated_dwelling', 'town')
+ORES = ('gold', 'silver', 'copper', 'lead', 'zinc', 'iron', 'iron_ore', 'uranium', 'manganese', 'chromium', 'coal', 'lignite')
+
+
+def lifecycle(t, key):
+    """Value of a tag whether it is current or carries a lifecycle prefix: (value, is_old)."""
+    if t.get(key): return t[key], False
+    for pre in LIFE:
+        if t.get(pre + key): return t[pre + key], True
+    return None, False
+
+
+def extra(t):
+    """(category, kind, old) for an object that belongs to extras.json, else None."""
+    gone = t.get('abandoned') == 'yes' or t.get('ruins') == 'yes' or t.get('disused') == 'yes'
+    mil, old = lifecycle(t, 'military')
+    if mil == 'bunker' or t.get('historic') == 'bunker':
+        if t.get('bunker_type') in ('munitions', 'hardened_aircraft_shelter', 'storage'): return None
+        return 'bu', t.get('bunker_type', ''), old or gone
+    land, lold = lifecycle(t, 'landuse')
+    if mil in MIL or land == 'military':
+        return 'mi', mil or 'area', old or lold or gone
+    mm, mold = lifecycle(t, 'man_made')
+    res = (t.get('resource') or '').split(';')[0].strip().lower()
+    if mm in ('adit', 'mineshaft') or t.get('historic') in ('mine', 'mine_shaft', 'adit') or t.get('industrial') == 'mine':
+        return 'mn', (mm or 'mine') + ':' + res, mold or gone or 'historic' in t
+    if land == 'quarry' and (res in ORES or (res and t.get('name'))):
+        return 'mn', 'quarry:' + res, lold or gone
+    place, pold = lifecycle(t, 'place')
+    if place in PLACES and (pold or gone or t.get('population') == '0'):
+        return 'ab', place, True
+    b, bold = lifecycle(t, 'building')
+    if b and (bold or gone or b == 'ruins') and (t.get('name') or b not in ('yes', 'ruins', 'roof', 'shed', 'hut', 'garage')):
+        return 'ab', 'building', True
+    return None
+
+
+def add_extra(t, x, z):
+    e = extra(t)
+    if not e: return
+    EXTRAS.append([round(x), round(z), e[0], t.get('name:bg') or t.get('name', ''), t.get('name:en') or t.get('int_name') or '',
+                   e[1], (t.get('start_date') or '')[:20], 1 if e[2] else 0])
+
+
 def add_node(t, lon, lat):
     STATS['nodes'] += 1
     x, z = px(lon), pz(lat)
+    add_extra(t, x, z)
+    if not t.get('name'): return
     if t.get('place') in ('suburb', 'quarter', 'neighbourhood') and t.get('name'):
         try: pop = int(float(t.get('population', 0) or 0))
         except ValueError: pop = 0
@@ -161,6 +213,7 @@ def add_way(t, lonlat):
     if len(lonlat) < 2: return
     STATS['ways'] += 1
     p = [(px(lo), pz(la)) for lo, la in lonlat]
+    add_extra(t, sum(q[0] for q in p) / len(p), sum(q[1] for q in p) / len(p))
     if all(in_main(x, z) for x, z in p): return
     if t.get('name'):
         add_named(sum(q[0] for q in p) / len(p), sum(q[1] for q in p) / len(p), t)
@@ -231,6 +284,18 @@ def simplify(pts, tol):
             keep[bi] = True
             stack.append((a, bi)); stack.append((bi, b))
     return [p for p, k in zip(pts, keep) if k]
+
+
+def write_extras(out):
+    """Bunkers, military sites and abandoned places; two of a kind closer than 30 m count once."""
+    seen, rows, n = set(), [], {}
+    for b in EXTRAS:
+        k = (b[2], round(b[0] / 3), round(b[1] / 3))
+        if k in seen: continue
+        seen.add(k); rows.append(b); n[b[2]] = n.get(b[2], 0) + 1
+    with open(os.path.join(out, 'extras.json'), 'w', encoding='utf-8') as fh:
+        json.dump(rows, fh, ensure_ascii=False, separators=(',', ':'))
+    print('extras:', n)
 
 
 def write_districts(out):
@@ -308,7 +373,7 @@ def from_pbf(path):
         def node(self, n):
             if len(n.tags) == 0: return
             t = {tag.k: tag.v for tag in n.tags}
-            if 'name' in t:
+            if 'name' in t or extra(t):
                 try: add_node(t, n.location.lon, n.location.lat)
                 except Exception: pass
 
@@ -322,7 +387,7 @@ def from_pbf(path):
             if len(w.tags) == 0: return
             t = {tag.k: tag.v for tag in w.tags}
             if not ('building' in t or 'highway' in t or 'waterway' in t or 'railway' in t or 'landuse' in t
-                    or 'leisure' in t or 'natural' in t): return
+                    or 'leisure' in t or 'natural' in t or extra(t)): return
             pts = []
             for nd in w.nodes:
                 try: pts.append((nd.lon, nd.lat))
@@ -335,7 +400,7 @@ def from_pbf(path):
 if __name__ == '__main__':
     a = sys.argv[1:]
     t0 = time.time()
-    if a and a[0] == '--json': from_json(a[1]); write(a[2]); write_borders(a[2]); write_districts(a[2])
-    elif len(a) == 2: from_pbf(a[0]); write(a[1]); write_borders(a[1]); write_districts(a[1])
+    if a and a[0] == '--json': from_json(a[1]); write(a[2]); write_borders(a[2]); write_districts(a[2]); write_extras(a[2])
+    elif len(a) == 2: from_pbf(a[0]); write(a[1]); write_borders(a[1]); write_districts(a[1]); write_extras(a[1])
     else: sys.exit(__doc__)
     print('done in %.0f s' % (time.time() - t0))
