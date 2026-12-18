@@ -1,10 +1,13 @@
 import { Hono } from 'hono';
+import { cors } from 'hono/cors';
 
 type Env = {
   DB: D1Database;
   FILES: R2Bucket;
   ASSETS: Fetcher;
   TILE_ORIGIN: string;
+  /** Extra origins allowed to call the API, comma-separated (besides the packaged mobile apps). */
+  APP_ORIGINS?: string;
   /** Secret. Set with `wrangler secret put ADMIN_TOKEN`; without it content cannot be edited. */
   ADMIN_TOKEN?: string;
 };
@@ -16,7 +19,25 @@ const GRADES = ['all', 'g1', 'g2', 'g3'];
 // No 0/O, 1/I/L: codes are read out loud in a classroom.
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
+// Origins a packaged (Capacitor) app runs from on iOS and Android, plus local development.
+const APP_ORIGINS = ['capacitor://localhost', 'ionic://localhost', 'https://localhost', 'http://localhost'];
+
 const app = new Hono<{ Bindings: Env }>();
+/** Version 1 of the API. Breaking changes go into a new router mounted at /api/v2; this one stays. */
+const v1 = new Hono<{ Bindings: Env }>();
+
+// The website calls the API from its own address and needs none of this; the mobile apps do.
+app.use('/api/*', cors({
+  origin: (origin, c) => {
+    const extra = (c.env.APP_ORIGINS ?? '').split(',').map((o: string) => o.trim()).filter(Boolean);
+    return APP_ORIGINS.includes(origin) || extra.includes(origin) || /^http:\/\/localhost:\d+$/.test(origin) ? origin : null;
+  },
+  allowMethods: ['GET', 'POST', 'PUT'],
+  allowHeaders: ['Content-Type', 'Authorization'],
+  maxAge: 86400,
+}));
+// Tiles are public map data.
+app.use('/tiles/*', cors({ origin: '*', allowMethods: ['GET'] }));
 const bad = (message: string, status: 400 | 401 | 404 | 503 = 400) => Response.json({ error: message }, { status });
 const text = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().replace(/\s+/g, ' ').slice(0, max) : '');
 
@@ -24,12 +45,12 @@ app.get('/api/health', (c) => c.json({ ok: true }));
 
 /* ---------- content corrections ---------- */
 
-app.get('/api/content/overrides', async (c) => {
+v1.get('/content/overrides', async (c) => {
   const { results } = await c.env.DB.prepare('SELECT kind, key, field, lang, value FROM content_override').all();
   return c.json(results, 200, { 'Cache-Control': 'public, max-age=60' });
 });
 
-app.put('/api/content/overrides', async (c) => {
+v1.put('/content/overrides', async (c) => {
   if (!c.env.ADMIN_TOKEN) return bad('Editing is not set up on this deployment.', 503);
   if (c.req.header('Authorization') !== `Bearer ${c.env.ADMIN_TOKEN}`) return bad('Not allowed.', 401);
   const b = await c.req.json().catch(() => null) as Record<string, unknown> | null;
@@ -50,7 +71,7 @@ app.put('/api/content/overrides', async (c) => {
 
 /* ---------- classes and leaderboards ---------- */
 
-app.post('/api/classes', async (c) => {
+v1.post('/classes', async (c) => {
   const b = await c.req.json().catch(() => null) as Record<string, unknown> | null;
   const name = text(b?.name, 40);
   if (!name) return bad('Give the class a name.');
@@ -63,7 +84,7 @@ app.post('/api/classes', async (c) => {
   return bad('Could not create a class code, try again.', 503);
 });
 
-app.get('/api/classes/:code', async (c) => {
+v1.get('/classes/:code', async (c) => {
   const code = c.req.param('code').toUpperCase();
   const cls = await c.env.DB.prepare('SELECT code, name FROM class WHERE code = ?').bind(code).first();
   if (!cls) return bad('No class with this code.', 404);
@@ -75,7 +96,7 @@ app.get('/api/classes/:code', async (c) => {
   return c.json({ ...cls, game, grade, scores: results });
 });
 
-app.post('/api/classes/:code/scores', async (c) => {
+v1.post('/classes/:code/scores', async (c) => {
   const code = c.req.param('code').toUpperCase();
   const b = await c.req.json().catch(() => null) as Record<string, unknown> | null;
   const nick = text(b?.nick, 20), game = text(b?.game, 20), grade = text(b?.grade, 3);
@@ -92,6 +113,7 @@ app.post('/api/classes/:code/scores', async (c) => {
   return c.json({ saved: true });
 });
 
+app.route('/api/v1', v1);
 app.all('/api/*', () => bad('Not found.', 404));
 
 /* ---------- detail tiles ---------- */

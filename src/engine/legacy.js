@@ -11,6 +11,7 @@ import { TSTORY, HCRED } from '../content/history';
 import { CHX } from '../content/challenge';
 
 import { bridge } from './bridge';
+import { TILES } from '../config';
 
 const THREE = Object.assign({}, T, { MapControls });
 
@@ -2137,10 +2138,10 @@ function frameBody(){
  const dbp = new Promise((res) => { try { const rq = indexedDB.open('bg3d-live', 1); rq.onupgradeneeded = () => rq.result.createObjectStore('t'); rq.onsuccess = () => res(rq.result); rq.onerror = () => res(null); } catch (e) { res(null); } });
  const dbGet = (k) => dbp.then(db => db ? new Promise((res) => { try { const g = db.transaction('t').objectStore('t').get(k); g.onsuccess = () => res(g.result && Date.now() - g.result.at < 2592e6 ? g.result.T : null); g.onerror = () => res(null); } catch (e) { res(null); } }) : null);
  const dbPut = (k, T) => dbp.then(db => { if (db) try { db.transaction('t', 'readwrite').objectStore('t').put({ at: Date.now(), T }, k); } catch (e) {} });
- let TIDXS = null; fetch('tiles/index.json').then(r => r.ok ? r.json() : null).then(j => { if (j && j.v === 2 && j.keys) { TIDXS = new Set(j.keys.split(' ')); EMPTY.clear(); } }).catch(() => {});
+ let TIDXS = null; fetch(TILES + 'index.json').then(r => r.ok ? r.json() : null).then(j => { if (j && j.v === 2 && j.keys) { TIDXS = new Set(j.keys.split(' ')); EMPTY.clear(); } }).catch(() => {});
  const unpack = (J_, b) => { const P = (f) => { const o = []; for (let k = 0; k < f.length; k += 2) o.push([b[0] + f[k]/10, b[2] + f[k+1]/10]); return o; };
   return { name: J_.n || '', nameEn: J_.e || '', place: 'village', bld: J_.b.map(q => ({ lv: q[0], t: q[1] || 'yes', a: q[2], p: P(q[3]) })), roads: J_.r.map(q => ({ t: q[0], p: P(q[1]) })), wl: J_.w.map(q => ({ t: q[0], n: q[1], p: P(q[2]) })), water: J_.a.map(P), lu: J_.l.map(q => [q[0], P(q[1])]), rail: J_.t.map(P), named: (() => { const c = {}; return J_.m.filter(q => { c[q[2]] = (c[q[2]] || 0) + 1; return c[q[2]] <= (['restaurant', 'cafe', 'bar', 'pub', 'fast_food', 'hotel', 'guest_house', 'pharmacy', 'artwork', 'memorial', 'school'].includes(q[2]) ? 10 : 30); }).map(q => [b[0] + q[0]/10, b[2] + q[1]/10, q[2], q[3], q[4], q[5]]); })() }; };
- const PRE = new Map(), want = (i, j) => { const key = 'live' + i + '_' + j; if (!PRE.has(key)) { const b = [i*TS, i*TS + TS, j*TS, j*TS + TS]; PRE.set(key, (async () => { if (TIDXS) { if (!TIDXS.has(i + '_' + j)) return { bld: [], roads: [] }; const [r, dem] = await Promise.all([fetch('tiles/' + i + '_' + j + '.json'), getDEM(b)]); if (!r.ok || !dem) return null; const T = unpack(await r.json(), b); T.dem = dem; return T; } const c = await dbGet(key); if (c) return c; const [els, dem] = await Promise.all([getOSM(b), getDEM(b)]); if (!els || !dem) return null; okNet = true; const T = parse(els, b); T.dem = dem; dbPut(key, T); return T; })().catch(() => null)); if (PRE.size > 40) PRE.delete(PRE.keys().next().value); } return PRE.get(key); };
+ const PRE = new Map(), want = (i, j) => { const key = 'live' + i + '_' + j; if (!PRE.has(key)) { const b = [i*TS, i*TS + TS, j*TS, j*TS + TS]; PRE.set(key, (async () => { if (TIDXS) { if (!TIDXS.has(i + '_' + j)) return { bld: [], roads: [] }; const [r, dem] = await Promise.all([fetch(TILES + '' + i + '_' + j + '.json'), getDEM(b)]); if (!r.ok || !dem) return null; const T = unpack(await r.json(), b); T.dem = dem; return T; } const c = await dbGet(key); if (c) return c; const [els, dem] = await Promise.all([getOSM(b), getDEM(b)]); if (!els || !dem) return null; okNet = true; const T = parse(els, b); T.dem = dem; dbPut(key, T); return T; })().catch(() => null)); if (PRE.size > 40) PRE.delete(PRE.keys().next().value); } return PRE.get(key); };
  /* fallback: the main OpenStreetMap API (XML); big areas are split into quarters */
  const osmApi = async (q, depth) => { const r = await fetchT('https://api.openstreetmap.org/api/0.6/map?bbox=' + q.map(v => v.toFixed(5)).join(','), {}, 30000);
   if (r.status === 400 && depth < 2) { const mx = (q[0] + q[2])/2, my = (q[1] + q[3])/2; let out = []; for (const s of [[q[0], q[1], mx, my], [mx, q[1], q[2], my], [q[0], my, mx, q[3]], [mx, my, q[2], q[3]]]) { const e = await osmApi(s, depth + 1); if (!e) return null; out = out.concat(e); } const seen = new Set(); return out.filter(e => { const k = e.type + e.id; if (seen.has(k)) return false; seen.add(k); return true; }); }
@@ -2292,7 +2293,7 @@ body.chal-h .vtx,body.chal-h .lbl,body.chal-h .plbl,body.chal-h .hero,body.chal-
 }
 /* ---------- borders of provinces and municipalities (built with the detail tiles: tiles/borders.json) ---------- */
 { const BT = ['Borders of provinces and municipalities','Граници на области и общини','Hranice oblastí a obcí','Hranice oblastí a obcí','Grenzen der Provinzen und Gemeinden']; let J_ = null, grp = null, bl_ = -1; const labs = [], bv = new THREE.Vector3(); if (st.borders === undefined) st.borders = true;
- fetch('tiles/borders.json').then(r => r.ok ? r.json() : null).then(j => { if (j && j.v === 1) J_ = j; }).catch(() => {});
+ fetch(TILES + 'borders.json').then(r => r.ok ? r.json() : null).then(j => { if (j && j.v === 1) J_ = j; }).catch(() => {});
  const build = () => { grp = new THREE.Group(); const hy = (x, z) => Math.max(H(x, z), -15.9) + 2;
   const mk = (L, col, op) => { const P = []; L.forEach(f => { for (let k = 2; k < f.length; k += 2) { const ax = f[k-2], az = f[k-1], bx = f[k], bz = f[k+1], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az)/150)); for (let q = 0; q < n; q++) { const x1 = ax + (bx - ax)*q/n, z1 = az + (bz - az)*q/n, x2 = ax + (bx - ax)*(q + 1)/n, z2 = az + (bz - az)*(q + 1)/n; P.push(x1, hy(x1, z1), z1, x2, hy(x2, z2), z2); } } }); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); const m = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: op, depthTest: false })); m.frustumCulled = false; m.renderOrder = 5; grp.add(m); };
   mk(J_.l8, '#7b3fa0', .5); mk(J_.l6, '#c0392b', .9); scene.add(grp); grp.visible = !!st.borders;
@@ -2322,7 +2323,7 @@ function addCountry(j){
  const far = (x, z) => x < -1899 || x > 879 || z < -479 || z > 2659;
  POI.forEach(p => { if (far(p.x, p.z)) p.y = poiY(p); }); SG.forEach(q => { if (far(q.x, q.z)) q.y = sgY(q); });
  horizon.visible = false; SIDX = null; if (window._hv) { const dy = H(controls.target.x, controls.target.z) - controls.target.y; controls.target.y += dy; camera.position.y += dy; window._hv = 0; }
- fetch('bg-villages.json').then(q => q.ok ? q.json() : null).then(V => { try { if (V) addVillages(V, r); } catch (e) { showErr(e); } }).catch(() => {}).then(() => fetch('tiles/abroad.json')).then(q => q && q.ok ? q.json() : null).then(V => { try { if (V && V.length) addVillages(V, r); } catch (e) { showErr(e); } }).catch(() => {}).then(() => fetch('tiles/districts.json')).then(q => q && q.ok ? q.json() : null).then(V => { try { if (V && V.length) addVillages(V, r); } catch (e) { showErr(e); } }).catch(() => {});
+ fetch('bg-villages.json').then(q => q.ok ? q.json() : null).then(V => { try { if (V) addVillages(V, r); } catch (e) { showErr(e); } }).catch(() => {}).then(() => fetch(TILES + 'abroad.json')).then(q => q && q.ok ? q.json() : null).then(V => { try { if (V && V.length) addVillages(V, r); } catch (e) { showErr(e); } }).catch(() => {}).then(() => fetch(TILES + 'districts.json')).then(q => q && q.ok ? q.json() : null).then(V => { try { if (V && V.length) addVillages(V, r); } catch (e) { showErr(e); } }).catch(() => {});
 }
 /* every town, village and hamlet of the country: house clusters in map chunks and labels created only near the camera */
 function addVillages(V, RG){

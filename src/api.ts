@@ -1,5 +1,6 @@
 // Everything the frontend asks the backend for. Each call fails soft: on a static host
 // without the API (or offline) the app keeps working with what it was built with.
+import { API } from './config';
 import { LANGS } from './content/i18n';
 import { POI_RAW } from './content/places';
 import { HEROES } from './content/heroes';
@@ -20,7 +21,7 @@ async function call<T>(path: string, init?: RequestInit, timeoutMs = 4000): Prom
 
 /** Replace bundled texts with corrections saved in the database. Must run before the engine starts. */
 export async function applyContentOverrides() {
-  const rows = await call<Override[]>('/api/content/overrides', undefined, 1500);
+  const rows = await call<Override[]>(`${API}/content/overrides`, undefined, 1500);
   if (!Array.isArray(rows)) return 0;
   let applied = 0;
   for (const r of rows) {
@@ -40,12 +41,12 @@ export async function applyContentOverrides() {
 }
 
 export const createClass = (name: string) =>
-  call<{ code: string; name: string }>('/api/classes', { method: 'POST', body: JSON.stringify({ name }) });
+  call<{ code: string; name: string }>(`${API}/classes`, { method: 'POST', body: JSON.stringify({ name }) });
 
 export const loadBoard = (code: string, grade: string) =>
-  call<Board>(`/api/classes/${encodeURIComponent(code)}?game=challenge&grade=${grade}`);
+  call<Board>(`${API}/classes/${encodeURIComponent(code)}?game=challenge&grade=${grade}`);
 
 export const sendScore = (code: string, nick: string, grade: string, score: number) =>
-  call<{ saved: boolean }>(`/api/classes/${encodeURIComponent(code)}/scores`, {
+  call<{ saved: boolean }>(`${API}/classes/${encodeURIComponent(code)}/scores`, {
     method: 'POST', body: JSON.stringify({ nick, game: 'challenge', grade, score }),
   });
