@@ -4,9 +4,11 @@ import './styles/panels.css';
 import './styles/classbox.css';
 import { applyContentOverrides } from './api';
 import { startEngine } from './engine/legacy.js';
+import { Card } from './ui/Card';
 import { ClassBox } from './ui/ClassBox';
 import { ControlBar } from './ui/ControlBar';
 import { Diary } from './ui/Diary';
+import { Search } from './ui/Search';
 import { Selectors } from './ui/Selectors';
 
 // Panels are moved to React one at a time; each renders into the element the old markup used,
@@ -15,6 +17,8 @@ const mount = (id: string, node: React.ReactNode) => createRoot(document.getElem
 mount('ctl', <ControlBar />);
 mount('selectors', <Selectors />);
 mount('classbox', <ClassBox />);
+mount('card', <Card />);
+mount('srch', <Search />);
 mount('ui-root', <Diary />);
 
 // Text corrections from the database have to be in place before the engine reads the content.

@@ -8,6 +8,28 @@ export type Grade = 'all' | 'g1' | 'g2' | 'g3';
 export type DiaryTab = 'p' | 'q' | 'm';
 export type Weather = 'jasno' | 'oblacno' | 'mlha' | 'dest' | 'snih';
 
+/** What the place card shows. A new object is published every time a place is selected. */
+export interface CardData {
+  name: string;
+  /** Second line: the name in the other script, or the category. */
+  sub: string;
+  desc: string;
+  /** Visitor information rows as HTML built by the engine from its own texts and numbers. */
+  info: string[];
+  factTitle: string;
+  /** "Did you know?" texts; the first belongs to the place, the rest to its region. */
+  facts: string[];
+  more: string;
+  photo: { src: string; alt: string; credit: string; href: string } | null;
+}
+
+export interface SearchResult {
+  /** Icon markup comes from the engine's own icon set. */
+  hits: { label: string; sub: string; icon: string }[];
+  /** Text to show when there are no hits. */
+  none: string;
+}
+
 export interface EngineState {
   ready: boolean;
   lang: Lang;
@@ -25,6 +47,8 @@ export interface EngineState {
   diaryCollapsed: boolean;
   /** Quest progress as shown on the Quests tab, e.g. '3/12'. */
   questCount: string;
+  card: CardData | null;
+  searchPlaceholder: string;
 }
 
 export interface EngineActions {
@@ -41,6 +65,13 @@ export interface EngineActions {
   flyOverview(): void;
   toggleDiaryCollapsed(): void;
   hideDiary(): void;
+  closeCard(): void;
+  /** Fly to the place the card is showing. */
+  flyToCard(): void;
+  /** Hits for a query, or null when it is too short. Valid until the next search. */
+  search(text: string): SearchResult | null;
+  /** Go to hit number i of the last search. */
+  pickHit(i: number): void;
 }
 
 /** Things that happen in the engine and that the UI or the API may care about. */
@@ -53,7 +84,7 @@ type Reader = () => Omit<EngineState, 'ready'>;
 
 let state: EngineState = {
   ready: false, lang: 'en', grade: 'all', season: 'leto', weather: 'jasno', time: 15,
-  visited: '', diaryTab: 'p', openGroups: '0', diaryCollapsed: false, questCount: '',
+  visited: '', diaryTab: 'p', openGroups: '0', diaryCollapsed: false, questCount: '', card: null, searchPlaceholder: '',
 };
 let read: Reader | null = null;
 const listeners = new Set<() => void>();
@@ -62,6 +93,7 @@ const nothing = () => {};
 const idle: EngineActions = {
   setTime: nothing, setSeason: nothing, setWeather: nothing, setLang: nothing, setGrade: nothing, selectPlace: nothing, setDiaryTab: nothing,
   setGroupOpen: nothing, flyOverview: nothing, toggleDiaryCollapsed: nothing, hideDiary: nothing,
+  closeCard: nothing, flyToCard: nothing, search: () => null, pickHit: nothing,
 };
 
 export const bridge = {

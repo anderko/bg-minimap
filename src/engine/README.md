@@ -11,10 +11,10 @@ How it is being split:
 2. **UI panels** move to React in `src/ui/`, one at a time. A panel renders into
    the element the old markup used, reads engine state with `useEngine()` and
    calls `bridge.actions`. The engine must not touch that panel's DOM any more.
-   Done so far: time / season / weather bar, language and grade switches, and the
-   diary's header, tabs and list of places. Still in the engine: search, the place
-   card, quests, timeline, layers, quiz, lessons, heroes, history flight, map
-   challenge, the tool buttons and the mobile diary button.
+   Done so far: time / season / weather bar, language and grade switches, the
+   diary's header, tabs and list of places, the place card, search, and the class
+   leaderboard. Still in the engine: quests, timeline, layers, quiz, lessons, heroes,
+   history flight, map challenge, the tool buttons and the mobile diary button.
 3. **Engine parts** (terrain, towns, tiles, labels, audio, learning modes) become
    modules that receive what they need instead of sharing one closure.
 
@@ -23,4 +23,6 @@ Rules while this is in progress:
 - `bridge.ts` is the only link between React and the engine: state snapshot, actions,
   and events (`bridge.emit` / `bridge.on`, e.g. a finished game).
 - Keep three.js at r128 until the engine is split; upgrading is a separate step.
-- After each move, load the build and check the browser console is clean.
+- `bridge.connect()` runs at the end of engine start-up, so its reader may use anything.
+- After each move, load the build and check the browser console is clean. Restart
+  `vite preview` after every build: it serves the assets it started with.
