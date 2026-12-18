@@ -11,11 +11,11 @@ How it is being split:
 2. **UI panels** move to React in `src/ui/`, one at a time. A panel renders into
    the element the old markup used, reads engine state with `useEngine()` and
    calls `bridge.actions`. The engine must not touch that panel's DOM any more.
-   Done so far: time / season / weather bar, language and grade switches, the whole
-   diary, the place card, search, the class leaderboard, and the three games (heroes
-   album and guessing game, history flight, map challenge): the engine runs the game
-   and publishes what to show, React draws it. Still in the engine: quiz, lessons and
-   the other school tools, the tool buttons, the view buttons, the mobile diary button.
+   Done so far: every panel except the three listed below. For games and the quiz
+   the engine keeps the logic and publishes what to show; React draws it.
+   Still drawn by the engine: the school tools' own panel (`#edu`: ruler, lessons,
+   story, dig, timeline order, walk, tour, trails), the view buttons (`#nav`), and
+   the markers on the map (labels, hero stars, challenge pins), which move every frame.
 3. **Engine parts** (terrain, towns, tiles, labels, audio, learning modes) become
    modules that receive what they need instead of sharing one closure.
 

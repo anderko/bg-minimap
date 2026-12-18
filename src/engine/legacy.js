@@ -923,7 +923,7 @@ function applyLang(){
 
 /* published to the React UI through the bridge */
 let QDATA = { items: [], done: 0 }, LDATA = [];
-const HOOKS = { setBorders() {}, bordersLabel: () => '', hv: null, sv: null, cv: null };
+const HOOKS = { setBorders() {}, bordersLabel: () => '', hv: null, sv: null, cv: null, quiz: null, tools: [], tool: null };
 let cur = null;
 const poiY = p => H(p.x, p.z) + (p.id === 10 ? 12 : p.id === 7 ? 10 : 4), sgY = q => H(q.x, q.z) + (q.c === 'wf' ? 7 : q.c === 'mo' ? 3.4 : q.c === 'an' ? (q.sp === 'stork' ? 3.2 : 1.8) : 2.5);
 const labels = POI.map(p => { const b = document.createElement('button'); b.className = 'lbl' + ([21,22,23,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,54,58].includes(p.id) ? ' vil' : ''); b.innerHTML = `<span class="dot">${p.id}</span><span></span>`; b.lastChild.textContent = p.name; b.onclick = () => select(p, true); $('labels').appendChild(b); p.el = b; p.y = poiY(p); return b; });
@@ -1073,19 +1073,11 @@ function makeQuestion(){
  for (let k = 0; k < 6; k++) { const q = pick(pool, 1)[0](); if (q) return q; }
  return null;
 }
+/* the quiz panel is drawn by React (src/ui/Quiz.tsx); a new object is published for every question */
 function showQuiz(){
  const q = makeQuestion(); if (!q) return;
- $('qzt').textContent = lt('quiz'); $('qzq').textContent = q.q; $('qzr').textContent = ''; $('qzc').textContent = TT().close;
- $('qzo').innerHTML = q.o.map((_, i) => `<button data-i="${i}"></button>`).join('');
- [...$('qzo').children].forEach((b, i) => { b.textContent = q.o[i]; b.onclick = () => {
-  if ($('qzo').dataset.done) return; $('qzo').dataset.done = 1;
-  const ok = i === q.a; b.classList.add(ok ? 'ok' : 'bad'); $('qzo').children[q.a].classList.add('ok');
-  $('qzr').textContent = ok ? lt('ok') : lt('no') + q.o[q.a];
-  if (ok) { st.qok++; save(); renderQuests(); }
- }; });
- delete $('qzo').dataset.done; $('quiz').hidden = false;
+ HOOKS.quiz = { q: q.q, options: q.o, answer: q.a }; $('quiz').hidden = false; bridge.notify();
 }
-$('qzc').onclick = () => { $('quiz').hidden = true; };
 /* search: diary places, points of interest, Pamporovo hotels, peaks, lifts and pistes */
 const norm = (t) => translit(String(t || '')).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 function searchIndex(){
@@ -1761,7 +1753,7 @@ function pickGround(cx, cy){
 let EDU = { tool: null }; const edu = $('edu');
 const eduOpen = (html) => { edu.innerHTML = html; edu.hidden = false; };
 let eduClose = () => { edu.hidden = true; EDU = { tool: null }; rulerClear(); lessonMarks([]); document.body.classList.remove('picking'); renderTools(); };
-function renderTools(){ const box = $('tools'); box.innerHTML = ''; [['ruler','📏'],['lesson','🎓'],['story','📜'],['dig','⛏'],['order','🕰']].forEach(([k, ic]) => { const b = document.createElement('button'); b.innerHTML = '<i>' + ic + '</i><span>' + ET(k) + '</span>'; b.title = ET(k); b.setAttribute('data-k', k); b.setAttribute('aria-pressed', EDU.tool === k); b.onclick = () => { if (EDU.tool === k) eduClose(); else openTool(k); }; box.appendChild(b); }); }
+function renderTools(){ HOOKS.tools = [['ruler','📏'],['lesson','🎓'],['story','📜'],['dig','⛏'],['order','🕰']].map(([k, icon]) => ({ k, icon, label: ET(k) })); HOOKS.tool = EDU.tool; bridge.notify(); }
 function openTool(k){ eduClose(); EDU.tool = k; renderTools(); ({ ruler: rulerOpen, lesson: lessonHome, story: storyOpen, dig: digOpen, order: orderOpen })[k](); }
 /* click detection on the map (short tap without dragging) */
 { let d0 = null; $('gl').addEventListener('pointerdown', e => { d0 = [e.clientX, e.clientY, performance.now()]; });
@@ -1920,7 +1912,7 @@ window._tourStep = (dt) => { if (!TOURS) return; if (flight) return; TOURS.t += 
 $('gl').addEventListener('pointerdown', () => { if (TOURS) eduClose(); });
 { const ec = eduClose; eduClose = function(){ walkExit(); TOURS = null; ec(); }; }
 { const ot = openTool; openTool = function(k){ if (k === 'walk' || k === 'tour' || k === 'trails') { eduClose(); EDU.tool = k; renderTools(); (k === 'walk' ? walkOpen : k === 'tour' ? tourOpen : trailsOpen)(); } else ot(k); }; }
-{ const rt = renderTools; renderTools = function(){ rt(); const box = $('tools'); [['walk', '🚶'], ['tour', '🎬'], ['trails', '🥾']].forEach(([k, ic]) => { const b = document.createElement('button'); b.innerHTML = '<i>' + ic + '</i><span>' + ET(k) + '</span>'; b.title = ET(k); b.setAttribute('data-k', k); b.setAttribute('aria-pressed', EDU.tool === k); b.onclick = () => { if (EDU.tool === k) eduClose(); else openTool(k); }; box.appendChild(b); }); }; }
+{ const rt = renderTools; renderTools = function(){ rt(); HOOKS.tools = HOOKS.tools.concat([['walk', '🚶'], ['tour', '🎬'], ['trails', '🥾']].map(([k, icon]) => ({ k, icon, label: ET(k) }))); bridge.notify(); }; }
 renderTools();
 window.WALKON = () => WALK.on;
 /* ---------- loop ---------- */
@@ -2306,12 +2298,16 @@ bridge.connect(() => ({ lang: st.lang, grade: st.grade, season: st.season, weath
   visited: Object.keys(st.visited).filter(k => st.visited[k]).sort((a, b) => a - b).join(','),
   diaryTab: st.dtab || 'p', openGroups: Object.keys(st.grp || { 0: true }).filter(k => (st.grp || { 0: true })[k]).join(','),
   card: CARD, searchPlaceholder: QL.search[LI()],
+  quiz: HOOKS.quiz, tools: HOOKS.tools, activeTool: HOOKS.tool,
   hero: HOOKS.hv, story: HOOKS.sv, chal: HOOKS.cv, heroesGot: Object.keys(st.heroes || {}).filter(k => st.heroes[k]).join(','), chalBest: (st.chalBest || {})[st.grade || 'all'] || 0,
   diaryCollapsed: !!st.dCol, quests: QDATA, layers: LDATA, era: st.era || 0, borders: !!st.borders, bordersLabel: HOOKS.bordersLabel() }), {
  setLang(l) { st.lang = l; save(); applyLang(); },
  setGrade(g) { st.grade = g; save(); applyGrade(); },
  games: HOOKS,
  askQuiz() { showQuiz(); },
+ quizCorrect() { st.qok++; save(); renderQuests(); },
+ closeQuiz() { $('quiz').hidden = true; },
+ toggleTool(k) { if (EDU.tool === k) eduClose(); else openTool(k); },
  setEra(e) { st.era = e; save(); applyEra(); },
  toggleLayer(c) { st.layers[c] = st.layers[c] ? 0 : 1; save(); renderLayers(); },
  setBorders(on) { HOOKS.setBorders(on); },

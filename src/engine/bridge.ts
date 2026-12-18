@@ -90,6 +90,11 @@ export interface EngineState {
   borders: boolean;
   bordersLabel: string;
   card: CardData | null;
+  /** The current quiz question; answer is the index of the right option. */
+  quiz: { q: string; options: string[]; answer: number } | null;
+  /** School tools available in the main panel, and the one that is open. */
+  tools: { k: string; icon: string; label: string }[];
+  activeTool: string | null;
   hero: HeroView | null;
   story: StoryView | null;
   chal: ChallengeView | null;
@@ -116,6 +121,11 @@ export interface EngineActions {
   hideDiary(): void;
   games: GameActions;
   askQuiz(): void;
+  /** A quiz question was answered correctly (counts towards a quest). */
+  quizCorrect(): void;
+  closeQuiz(): void;
+  /** Open a school tool, or close it when it is the open one. */
+  toggleTool(k: string): void;
   setEra(era: number): void;
   toggleLayer(category: string): void;
   setBorders(on: boolean): void;
@@ -139,7 +149,7 @@ type Reader = () => Omit<EngineState, 'ready'>;
 
 let state: EngineState = {
   ready: false, lang: 'en', grade: 'all', season: 'leto', weather: 'jasno', time: 15,
-  visited: '', diaryTab: 'p', openGroups: '0', diaryCollapsed: false, quests: { items: [], done: 0 }, layers: [], era: 0, borders: true, bordersLabel: '', card: null, hero: null, story: null, chal: null, heroesGot: '', chalBest: 0, searchPlaceholder: '',
+  visited: '', diaryTab: 'p', openGroups: '0', diaryCollapsed: false, quests: { items: [], done: 0 }, layers: [], era: 0, borders: true, bordersLabel: '', card: null, quiz: null, tools: [], activeTool: null, hero: null, story: null, chal: null, heroesGot: '', chalBest: 0, searchPlaceholder: '',
 };
 let read: Reader | null = null;
 const listeners = new Set<() => void>();
@@ -150,7 +160,7 @@ const idle: EngineActions = {
   games: idleGames,
   setTime: nothing, setSeason: nothing, setWeather: nothing, setLang: nothing, setGrade: nothing, selectPlace: nothing, setDiaryTab: nothing,
   setGroupOpen: nothing, flyOverview: nothing, toggleDiaryCollapsed: nothing, hideDiary: nothing,
-  askQuiz: nothing, setEra: nothing, toggleLayer: nothing, setBorders: nothing, resetDiary: nothing,
+  askQuiz: nothing, quizCorrect: nothing, closeQuiz: nothing, toggleTool: nothing, setEra: nothing, toggleLayer: nothing, setBorders: nothing, resetDiary: nothing,
   closeCard: nothing, flyToCard: nothing, search: () => null, pickHit: nothing,
 };
 

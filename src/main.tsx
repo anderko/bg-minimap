@@ -10,7 +10,9 @@ import { ClassBox } from './ui/ClassBox';
 import { ControlBar } from './ui/ControlBar';
 import { Diary } from './ui/Diary';
 import { GameButtons, Games } from './ui/Games';
+import { Quiz } from './ui/Quiz';
 import { Search } from './ui/Search';
+import { Tools } from './ui/Tools';
 import { Selectors } from './ui/Selectors';
 
 // Panels are moved to React one at a time; each renders into the element the old markup used,
@@ -21,6 +23,8 @@ mount('selectors', <Selectors />);
 mount('classbox', <ClassBox />);
 mount('card', <Card />);
 mount('srch', <Search />);
+mount('quiz', <Quiz />);
+mount('tools', <Tools />);
 mount('kidrow', <GameButtons />);
 mount('ui-root', <><Diary /><Games /></>);
 
